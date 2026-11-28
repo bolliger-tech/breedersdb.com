@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -75,26 +76,15 @@ test('mother plants show their label id, are found by it and offer printing', as
   seed,
 }) => {
   const motherPlant = await seed.motherPlant();
-  const labelId = `M${String(motherPlant.id).padStart(8, '0')}`;
-
-  // list: label id column, search by (lowercase) label id
-  await page.goto(
-    `/#/mother-plants?s=${encodeURIComponent(labelId.toLowerCase())}`,
-  );
-  await expect(listRow(page, motherPlant.name)).toHaveCount(1);
-  await expect(listRow(page, motherPlant.name)).toContainText(labelId);
 
   // digits alone also match the label id
   await page.goto(`/#/mother-plants?s=${motherPlant.id}`);
   await expect(listRow(page, motherPlant.name)).toHaveCount(1);
 
-  // view shows the label id and offers printing
-  await listRow(page, motherPlant.name).click();
-  const dialog = page.locator('.q-dialog');
-  await expect(
-    dialog.getByRole('row').filter({ hasText: 'Label ID' }),
-  ).toContainText(labelId);
-  await expect(
-    dialog.getByRole('button', { name: 'Print', exact: true }),
-  ).toBeVisible();
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/mother-plants',
+    motherPlant.name,
+    motherPlant.label_id,
+  );
 });

@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -98,22 +99,13 @@ test('lots show their label id, are found by it and offer printing', async ({
   seed,
 }) => {
   const lot = await seed.lot();
-  const labelId = `L${String(lot.id).padStart(8, '0')}`;
 
-  // list: label id column, search by (lowercase) label id
-  await page.goto(`/#/lots?s=${encodeURIComponent(labelId.toLowerCase())}`);
-  await expect(listRow(page, lot.full_name)).toHaveCount(1);
-  await expect(listRow(page, lot.full_name)).toContainText(labelId);
-
-  // view shows the label id and offers printing
-  await listRow(page, lot.full_name).click();
-  const dialog = page.locator('.q-dialog');
-  await expect(
-    dialog.getByRole('row').filter({ hasText: 'Label ID' }),
-  ).toContainText(labelId);
-  await expect(
-    dialog.getByRole('button', { name: 'Print', exact: true }),
-  ).toBeVisible();
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/lots',
+    lot.full_name,
+    lot.label_id,
+  );
 });
 
 // The lot picker resolves a typed lot label ID to the lot, and a full code
@@ -149,7 +141,7 @@ test('the lot picker selects the lot of a plant group label id', async ({
     seed,
     '/#/lots/attribute',
     'lot',
-    `G${String(group.id).padStart(8, '0')}`,
+    group.label_id,
   );
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     lot.full_name,
@@ -205,7 +197,7 @@ test('the lot picker rejects a crossing label', async ({ page, seed }) => {
   );
 });
 
-test('the lot picker shows the lot prefix in front of the label id', async ({
+test('the lot picker shows the lot prefix and rejects a malformed label id', async ({
   page,
   seed,
 }) => {
@@ -213,10 +205,6 @@ test('the lot picker shows the lot prefix in front of the label id', async ({
   await expect(
     formField(page, 'Label ID').locator('.q-field__prefix'),
   ).toHaveText('L');
-});
-
-test('the lot picker rejects a malformed label id', async ({ page, seed }) => {
-  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'abc');
   await expect(formField(page, 'Label ID')).toContainText('Invalid label ID');
 });
 

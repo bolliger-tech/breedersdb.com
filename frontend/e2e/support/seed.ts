@@ -169,19 +169,19 @@ export class Seeder {
 
   async plantRow(
     opts: { orchardId?: number } = {},
-  ): Promise<IdRow & { name: string }> {
+  ): Promise<IdRow & { label_id: string; name: string }> {
     const orchardId = opts.orchardId ?? (await this.orchard()).id;
     return this.insertOne(
       'plant_rows',
       'plant_rows_insert_input',
       { name: `E2E Row ${this.uid()}`, orchard_id: orchardId },
-      'id name',
+      'id name label_id',
     );
   }
 
   async crossing(
     opts: { motherCultivarId?: number; fatherCultivarId?: number } = {},
-  ): Promise<IdRow & { name: string }> {
+  ): Promise<IdRow & { label_id: string; name: string }> {
     return this.insertOne(
       'crossings',
       'crossings_insert_input',
@@ -190,13 +190,15 @@ export class Seeder {
         mother_cultivar_id: opts.motherCultivarId,
         father_cultivar_id: opts.fatherCultivarId,
       },
-      'id name',
+      'id name label_id',
     );
   }
 
   async lot(
     opts: { crossingId?: number; orchardId?: number } = {},
-  ): Promise<IdRow & { name_segment: string; full_name: string }> {
+  ): Promise<
+    IdRow & { label_id: string; name_segment: string; full_name: string }
+  > {
     const crossingId = opts.crossingId ?? (await this.crossing()).id;
     const orchardId = opts.orchardId ?? (await this.orchard()).id;
     const segment = `${String(this.created.length % 100).padStart(2, '0')}Z`;
@@ -204,26 +206,30 @@ export class Seeder {
       'lots',
       'lots_insert_input',
       { name_segment: segment, crossing_id: crossingId, orchard_id: orchardId },
-      'id name_segment full_name',
+      'id name_segment full_name label_id',
     );
   }
 
   async cultivar(
     opts: { lotId?: number } = {},
-  ): Promise<IdRow & { name_segment: string; display_name: string }> {
+  ): Promise<
+    IdRow & { label_id: string; name_segment: string; display_name: string }
+  > {
     const lotId = opts.lotId ?? (await this.lot()).id;
     const segment = String(this.created.length % 1000).padStart(3, '0');
     return this.insertOne(
       'cultivars',
       'cultivars_insert_input',
       { name_segment: segment, lot_id: lotId },
-      'id name_segment display_name',
+      'id name_segment display_name label_id',
     );
   }
 
   async plantGroup(
     opts: { cultivarId?: number; nameSegment?: string } = {},
-  ): Promise<IdRow & { name_segment: string; display_name: string }> {
+  ): Promise<
+    IdRow & { label_id: string; name_segment: string; display_name: string }
+  > {
     const cultivarId = opts.cultivarId ?? (await this.cultivar()).id;
     return this.insertOne(
       'plant_groups',
@@ -233,7 +239,7 @@ export class Seeder {
           opts.nameSegment ?? `E2E-${String(this.created.length % 1000)}`,
         cultivar_id: cultivarId,
       },
-      'id name_segment display_name',
+      'id name_segment display_name label_id',
     );
   }
 
@@ -272,19 +278,19 @@ export class Seeder {
 
   async pollen(
     opts: { cultivarId?: number } = {},
-  ): Promise<IdRow & { name: string }> {
+  ): Promise<IdRow & { label_id: string; name: string }> {
     const cultivarId = opts.cultivarId ?? (await this.cultivar()).id;
     return this.insertOne(
       'pollen',
       'pollen_insert_input',
       { name: `E2E Pollen ${this.uid()}`, cultivar_id: cultivarId },
-      'id name',
+      'id name label_id',
     );
   }
 
   async motherPlant(
     opts: { plantId?: number; crossingId?: number } = {},
-  ): Promise<IdRow & { name: string }> {
+  ): Promise<IdRow & { label_id: string; name: string }> {
     const plantId = opts.plantId ?? (await this.plant()).id;
     let crossingId = opts.crossingId;
     if (!crossingId) {
@@ -313,7 +319,7 @@ export class Seeder {
         plant_id: plantId,
         crossing_id: crossingId,
       },
-      'id name',
+      'id name label_id',
     );
   }
 

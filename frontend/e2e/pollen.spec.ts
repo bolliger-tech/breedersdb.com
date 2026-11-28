@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -70,20 +71,11 @@ test('pollen shows its label id, is found by it and offers printing', async ({
   seed,
 }) => {
   const pollen = await seed.pollen();
-  const labelId = `P${String(pollen.id).padStart(8, '0')}`;
 
-  // list: label id column, search by (lowercase) label id
-  await page.goto(`/#/pollen?s=${encodeURIComponent(labelId.toLowerCase())}`);
-  await expect(listRow(page, pollen.name)).toHaveCount(1);
-  await expect(listRow(page, pollen.name)).toContainText(labelId);
-
-  // view shows the label id and offers printing
-  await listRow(page, pollen.name).click();
-  const dialog = page.locator('.q-dialog');
-  await expect(
-    dialog.getByRole('row').filter({ hasText: 'Label ID' }).first(),
-  ).toContainText(labelId);
-  await expect(
-    dialog.getByRole('button', { name: 'Print', exact: true }),
-  ).toBeVisible();
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/pollen',
+    pollen.name,
+    pollen.label_id,
+  );
 });

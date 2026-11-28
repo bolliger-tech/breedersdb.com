@@ -83,7 +83,7 @@ test('the plant group picker selects a group by its label id', async ({
     String(group.id),
   );
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    `G${String(group.id).padStart(8, '0')}`,
+    group.label_id,
   );
 });
 
@@ -149,7 +149,7 @@ test('the plant group picker does not look up a rejected label', async ({
   await input.fill(String(group.id));
   await input.press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    `G${String(group.id).padStart(8, '0')}`,
+    group.label_id,
   );
   expect(emptyLookups).toBe(0);
 });

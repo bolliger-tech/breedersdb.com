@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -94,24 +95,13 @@ test('cultivars show their label id, are found by it and offer printing', async 
   seed,
 }) => {
   const cultivar = await seed.cultivar();
-  const labelId = `C${String(cultivar.id).padStart(8, '0')}`;
 
-  // list: label id column, search by (lowercase) label id
-  await page.goto(
-    `/#/cultivars?s=${encodeURIComponent(labelId.toLowerCase())}`,
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/cultivars',
+    cultivar.display_name,
+    cultivar.label_id,
   );
-  await expect(listRow(page, cultivar.display_name)).toHaveCount(1);
-  await expect(listRow(page, cultivar.display_name)).toContainText(labelId);
-
-  // view shows the label id and offers printing
-  await listRow(page, cultivar.display_name).click();
-  const dialog = page.locator('.q-dialog');
-  await expect(
-    dialog.getByRole('row').filter({ hasText: 'Label ID' }),
-  ).toContainText(labelId);
-  await expect(
-    dialog.getByRole('button', { name: 'Print', exact: true }),
-  ).toBeVisible();
 });
 
 // The cultivar picker resolves a typed cultivar label ID to the cultivar,
@@ -148,7 +138,7 @@ test('the cultivar picker selects the cultivar of a plant group label id', async
     seed,
     '/#/cultivars/attribute',
     'cultivar',
-    `G${String(group.id).padStart(8, '0')}`,
+    group.label_id,
   );
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     cultivar.display_name,

@@ -113,6 +113,16 @@ test('insert', async () => {
   });
 });
 
+test('label_id is G followed by the id zero-filled to 8 digits', async () => {
+  const { data } = await postOrFail({
+    query: insertMutation,
+    variables: { name_segment: 'A' },
+  });
+
+  const { id, label_id } = data.insert_plant_groups_one;
+  expect(label_id).toBe(`G${String(id).padStart(8, '0')}`);
+});
+
 test('changing the display_name of the cultivar changes the cultivar_name, full_name and display_name of the plant group', async () => {
   const { data: data1 } = await postOrFail({
     query: insertMutation,

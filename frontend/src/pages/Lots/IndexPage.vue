@@ -218,7 +218,7 @@ watch(
 
 const queryLotIdByScannedCode = graphql(`
   query LotIdByScannedCode($where: lots_bool_exp!) {
-    lots(where: $where) {
+    lots(where: { _and: [$where, { is_variety: { _eq: false } }] }) {
       id
     }
   }

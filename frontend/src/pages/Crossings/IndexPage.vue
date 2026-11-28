@@ -171,7 +171,7 @@ watch(
 
 const queryCrossingIdByScannedCode = graphql(`
   query CrossingIdByScannedCode($where: crossings_bool_exp!) {
-    crossings(where: $where) {
+    crossings(where: { _and: [$where, { is_variety: { _eq: false } }] }) {
       id
     }
   }

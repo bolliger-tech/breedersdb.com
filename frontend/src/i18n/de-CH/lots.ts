@@ -1,5 +1,6 @@
 export const lots = {
   title: 'Los | Lose',
+  searchPlaceholder: 'Nach Namen oder Etiketten-ID suchen',
   fields: {
     dateSowed: 'Datum Aussaat',
     numbSeedsSowed: 'Anzahl ausgesäter Samen',

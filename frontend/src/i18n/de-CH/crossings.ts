@@ -1,5 +1,6 @@
 export const crossings = {
   title: 'Kreuzung | Kreuzungen',
+  searchPlaceholder: 'Nach Namen oder Etiketten-ID suchen',
   fields: {
     motherCultivar: 'Mutter-Cultivar',
     fatherCultivar: 'Vater-Cultivar',

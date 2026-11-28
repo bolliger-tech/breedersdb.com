@@ -5,7 +5,7 @@
       v-model:pagination="pagination"
       v-model:visible-columns="visibleColumns"
       :title="t('crossings.title', 2)"
-      :search-placeholder="t('entity.searchPlaceholderName')"
+      :search-placeholder="t('crossings.searchPlaceholder')"
       :rows="data?.crossings || []"
       :loading="fetching"
       :all-columns="columns"

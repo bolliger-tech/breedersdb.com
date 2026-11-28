@@ -1,5 +1,6 @@
 export const lots = {
   title: 'Lot | Lots',
+  searchPlaceholder: 'Search by name or label ID',
 
   fields: {
     dateSowed: 'Date sowed',

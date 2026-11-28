@@ -1,5 +1,6 @@
 export const crossings = {
   title: 'Crossing | Crossings',
+  searchPlaceholder: 'Search by name or label ID',
 
   fields: {
     motherCultivar: 'Mother Cultivar',

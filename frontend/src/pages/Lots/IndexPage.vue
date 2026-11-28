@@ -5,7 +5,7 @@
       v-model:pagination="pagination"
       v-model:visible-columns="visibleColumns"
       :title="t('lots.title', 2)"
-      :search-placeholder="t('entity.searchPlaceholderName')"
+      :search-placeholder="t('lots.searchPlaceholder')"
       :rows="data?.lots || []"
       :loading="fetching"
       :all-columns="columns"

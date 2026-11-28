@@ -84,3 +84,31 @@ test('a cultivar cannot move to a lot that descends from it', async ({
   await expect(field).toContainText(message);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 });
+
+// Cultivars get a generated label ID (C + id zero-filled to 8 digits), shown
+// on the detail page and in the list, found by the search and printed as a QR
+// label.
+test('cultivars show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const cultivar = await seed.cultivar();
+  const labelId = `C${String(cultivar.id).padStart(8, '0')}`;
+
+  // list: label id column, search by (lowercase) label id
+  await page.goto(
+    `/#/cultivars?s=${encodeURIComponent(labelId.toLowerCase())}`,
+  );
+  await expect(listRow(page, cultivar.display_name)).toHaveCount(1);
+  await expect(listRow(page, cultivar.display_name)).toContainText(labelId);
+
+  // view shows the label id and offers printing
+  await listRow(page, cultivar.display_name).click();
+  const dialog = page.locator('.q-dialog');
+  await expect(
+    dialog.getByRole('row').filter({ hasText: 'Label ID' }),
+  ).toContainText(labelId);
+  await expect(
+    dialog.getByRole('button', { name: 'Print', exact: true }),
+  ).toBeVisible();
+});

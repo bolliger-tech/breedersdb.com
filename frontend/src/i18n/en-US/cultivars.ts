@@ -7,6 +7,7 @@ export const cultivars = {
   },
 
   fields: {
+    labelId: 'Label ID',
     acronym: 'Acronym',
     breeder: 'Breeder',
     lot: 'Lot',

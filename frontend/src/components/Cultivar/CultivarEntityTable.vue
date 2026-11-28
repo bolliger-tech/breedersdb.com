@@ -1,5 +1,8 @@
 <template>
   <EntityViewTable :dense="dense">
+    <EntityViewTableRow :label="t('cultivars.fields.labelId')">
+      {{ cultivar.label_id }}
+    </EntityViewTableRow>
     <template v-if="cultivar.name_override">
       <EntityViewTableRow
         v-if="!cultivar.is_variety"

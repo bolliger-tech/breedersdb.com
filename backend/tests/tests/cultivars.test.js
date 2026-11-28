@@ -42,6 +42,7 @@ const insertMutation = /* GraphQL */ `
         name_segment
         cultivars {
           id
+          label_id
           name_segment
           name_override
           full_name
@@ -98,6 +99,7 @@ test('insert', async () => {
   const cultivar = resp.data.insert_crossings_one.lots[0].cultivars[0];
 
   expect(cultivar.id).toBeGreaterThan(0);
+  expect(cultivar.label_id).toMatch(/^C\d{8}$/);
   expect(cultivar.name_segment).toBe('001');
   expect(cultivar.full_name).toBe('Abcd.24A.001');
   expect(cultivar.display_name).toBe('Abcd.24A.001');
@@ -107,6 +109,93 @@ test('insert', async () => {
   expect(cultivar.created).toMatch(iso8601dateRegex);
   expect(cultivar.modified).toEqual(cultivar.created);
   expect(cultivar.is_variety).toBe(false);
+});
+
+test('label_id is C followed by the id zero-filled to 8 digits', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      name_segment: '001',
+    },
+  });
+
+  const { id, label_id } = resp.data.insert_crossings_one.lots[0].cultivars[0];
+  expect(label_id).toBe(`C${String(id).padStart(8, '0')}`);
+});
+
+test('label_id cannot be inserted', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertCultivar {
+        insert_cultivars_one(
+          object: { label_id: "C00000001", name_override: "Abcd" }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'cultivars_insert_input'",
+  );
+});
+
+test('label_id cannot be updated', async () => {
+  const resp1 = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      name_segment: '001',
+    },
+  });
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdateCultivar($id: Int!) {
+        update_cultivars_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: "C00000001" }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { id: resp1.data.insert_crossings_one.lots[0].cultivars[0].id },
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'cultivars_set_input'",
+  );
+});
+
+test('filtering by label_id is case-insensitive', async () => {
+  const resp1 = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      name_segment: '001',
+    },
+  });
+
+  const { id, label_id } = resp1.data.insert_crossings_one.lots[0].cultivars[0];
+
+  const resp = await postOrFail({
+    query: /* GraphQL */ `
+      query CultivarByLabelId($label_id: citext!) {
+        cultivars(where: { label_id: { _eq: $label_id } }) {
+          id
+        }
+      }
+    `,
+    variables: { label_id: label_id.toLowerCase() },
+  });
+
+  expect(resp.data.cultivars).toEqual([{ id }]);
 });
 
 test('name is unique', async () => {

@@ -5,6 +5,7 @@ export const cultivars = {
     all: 'Suche nach Name, Kürzel oder ID',
   },
   fields: {
+    labelId: 'Etiketten-ID',
     acronym: 'Kürzel',
     breeder: 'Züchter/in',
     lot: 'Los',

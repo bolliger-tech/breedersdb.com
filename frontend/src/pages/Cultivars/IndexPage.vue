@@ -18,7 +18,13 @@
       :export-progress="exportProgress"
       @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="cultivar" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -43,6 +49,8 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import type { ScannedEntityType } from 'src/utils/scannedCodeUtils';
 import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { cultivarLabelIdUtils } from 'src/utils/labelIdUtils';
 
 const { t } = useI18n();
 
@@ -134,6 +142,16 @@ const variables = computed(() => {
       { acronym: { _ilike: `%${search.value}%` } },
     );
 
+    if (search.value.match(/^C?\d+$/i)) {
+      or._or.push({
+        label_id: {
+          _eq: cultivarLabelIdUtils.addPrefix(
+            cultivarLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
+          ),
+        },
+      });
+    }
+
     const searchNumber = parseInt(search.value);
     if (!isNaN(searchNumber)) {
       or._or.push({ id: { _eq: searchNumber } });
@@ -167,6 +185,13 @@ const columns = computed(() => [
     label: t('entity.commonColumns.displayName'),
     align: 'left' as const,
     field: 'display_name',
+    sortable: true,
+  },
+  {
+    name: 'label_id',
+    label: t('cultivars.fields.labelId'),
+    align: 'left' as const,
+    field: 'label_id',
     sortable: true,
   },
   {

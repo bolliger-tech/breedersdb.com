@@ -79,6 +79,7 @@ select_permissions:
         - full_name
         - id
         - is_variety
+        - label_id
         - lot_id
         - modified
         - name_override
@@ -115,3 +116,5 @@ configuration:
       comment: Set by triggers.
     is_variety:
       comment: Set by triggers.
+    label_id:
+      comment: Generated.

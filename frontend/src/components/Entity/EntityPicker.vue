@@ -229,7 +229,14 @@ function onTypedLabelIdInput() {
 }
 
 function selectTypedLabelId() {
-  const typed = parseTypedLabelId(typedLabelId.value ?? '', props.entityType);
+  // an empty input is reported by the input's required rule, not as invalid
+  if (!typedLabelId.value) {
+    wrongLabelError.value = null;
+    acceptedLabelId.value = null;
+    return false;
+  }
+
+  const typed = parseTypedLabelId(typedLabelId.value, props.entityType);
   if (!typed) {
     wrongLabelError.value = t('entity.picker.labelIdInvalid');
     acceptedLabelId.value = null;

@@ -1,4 +1,13 @@
 import type { TFunc } from 'src/composables/useI18n';
+import {
+  plantGroupLabelIdUtils,
+  lotLabelIdUtils,
+  cultivarLabelIdUtils,
+  crossingLabelIdUtils,
+  motherPlantLabelIdUtils,
+  pollenLabelIdUtils,
+  plantRowLabelIdUtils,
+} from 'src/utils/labelIdUtils';
 
 export type ScannedEntityType =
   | 'plant'
@@ -10,15 +19,14 @@ export type ScannedEntityType =
   | 'pollen'
   | 'plantRow';
 
-// Prefixes must never change, as printed labels can't be recalled (ADR 0003).
 const entityTypeByPrefix: Record<string, ScannedEntityType> = {
-  G: 'plantGroup',
-  L: 'lot',
-  C: 'cultivar',
-  X: 'crossing',
-  M: 'motherPlant',
-  P: 'pollen',
-  R: 'plantRow',
+  [plantGroupLabelIdUtils.prefix]: 'plantGroup',
+  [lotLabelIdUtils.prefix]: 'lot',
+  [cultivarLabelIdUtils.prefix]: 'cultivar',
+  [crossingLabelIdUtils.prefix]: 'crossing',
+  [motherPlantLabelIdUtils.prefix]: 'motherPlant',
+  [pollenLabelIdUtils.prefix]: 'pollen',
+  [plantRowLabelIdUtils.prefix]: 'plantRow',
 };
 
 // A target accepts codes of its own entity and of anything below it in the

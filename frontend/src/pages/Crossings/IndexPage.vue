@@ -89,23 +89,17 @@ const {
   variables: _variables,
 } = useEntityIndexHooks<typeof query>();
 
+const searchedLabelId = computed(() =>
+  crossingLabelIdUtils.parseSearchTerm(search.value),
+);
+
 const variables = computed(() => ({
   ..._variables.value,
   where: {
     _or: [
       { name: { _ilike: `%${search.value}%` } },
-      ...(search.value.match(/^X?\d+$/i)
-        ? [
-            {
-              label_id: {
-                _eq: crossingLabelIdUtils.addPrefix(
-                  crossingLabelIdUtils.zeroFill(
-                    search.value.toLocaleUpperCase(),
-                  ),
-                ),
-              },
-            },
-          ]
+      ...(searchedLabelId.value
+        ? [{ label_id: { _eq: searchedLabelId.value } }]
         : []),
     ],
     is_variety: { _eq: false },

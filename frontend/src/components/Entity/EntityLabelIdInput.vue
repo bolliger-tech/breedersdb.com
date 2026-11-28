@@ -69,19 +69,19 @@ const config = computed(
       },
       plantGroup: {
         utils: plantGroupLabelIdUtils,
-        displayedPrefix: 'G',
+        displayedPrefix: plantGroupLabelIdUtils.prefix,
         fieldName: t('plantGroups.fields.labelId'),
         invalidMessage: t('plantGroups.errors.labelIdinvalid'),
       },
       cultivar: {
         utils: cultivarLabelIdUtils,
-        displayedPrefix: 'C',
+        displayedPrefix: cultivarLabelIdUtils.prefix,
         fieldName: t('cultivars.fields.labelId'),
         invalidMessage: t('cultivars.errors.labelIdinvalid'),
       },
       lot: {
         utils: lotLabelIdUtils,
-        displayedPrefix: 'L',
+        displayedPrefix: lotLabelIdUtils.prefix,
         fieldName: t('lots.fields.labelId'),
         invalidMessage: t('lots.errors.labelIdinvalid'),
       },

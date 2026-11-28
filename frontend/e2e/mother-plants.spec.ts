@@ -84,6 +84,10 @@ test('mother plants show their label id, are found by it and offer printing', as
   await expect(listRow(page, motherPlant.name)).toHaveCount(1);
   await expect(listRow(page, motherPlant.name)).toContainText(labelId);
 
+  // digits alone also match the label id
+  await page.goto(`/#/mother-plants?s=${motherPlant.id}`);
+  await expect(listRow(page, motherPlant.name)).toHaveCount(1);
+
   // view shows the label id and offers printing
   await listRow(page, motherPlant.name).click();
   const dialog = page.locator('.q-dialog');

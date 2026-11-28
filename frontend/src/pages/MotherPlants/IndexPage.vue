@@ -108,15 +108,9 @@ const variables = computed(() => {
       { plant: { label_id: { _ilike: `%${search.value}%` } } },
     );
 
-    // digits alone are plant label IDs, which this page also searches
-    if (search.value.match(/^M\d+$/i)) {
-      or._or.push({
-        label_id: {
-          _eq: motherPlantLabelIdUtils.addPrefix(
-            motherPlantLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-          ),
-        },
-      });
+    const labelId = motherPlantLabelIdUtils.parseSearchTerm(search.value);
+    if (labelId) {
+      or._or.push({ label_id: { _eq: labelId } });
     }
 
     where._and.push(or);

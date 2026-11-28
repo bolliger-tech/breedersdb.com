@@ -1,6 +1,6 @@
 class LabelIdUtils {
   constructor(
-    private readonly prefix: string,
+    public readonly prefix: string,
     private readonly unprefixedLabelIdLength: number,
   ) {}
 
@@ -54,8 +54,18 @@ class LabelIdUtils {
     const pattern = new RegExp(`^[0-9]{${this.unprefixedLabelIdLength}}$`);
     return pattern.test(unprefixed) && parseInt(unprefixed, 10) > 0;
   }
+
+  // Returns the zero-filled, prefixed label ID, if the search term is one.
+  public parseSearchTerm(searchTerm: string) {
+    const pattern = new RegExp(`^${this.prefix}?\\d+$`, 'i');
+    if (!pattern.test(searchTerm)) {
+      return null;
+    }
+    return this.addPrefix(this.zeroFill(searchTerm.toLocaleUpperCase()));
+  }
 }
 
+// Prefixes must never change, as printed labels can't be recalled (ADR 0003).
 export const plantLabelIdUtils = new LabelIdUtils('#', 8);
 export const plantGroupLabelIdUtils = new LabelIdUtils('G', 8);
 export const lotLabelIdUtils = new LabelIdUtils('L', 8);

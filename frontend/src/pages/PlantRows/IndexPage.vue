@@ -113,10 +113,8 @@ const variables = computed(() => {
 
     or._or.push({ name: { _ilike: `%${search.value}%` } });
 
-    if (search.value.match(/^R?\d+$/i)) {
-      const labelId = plantRowLabelIdUtils.addPrefix(
-        plantRowLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-      );
+    const labelId = plantRowLabelIdUtils.parseSearchTerm(search.value);
+    if (labelId) {
       or._or.push({
         label_id: {
           _eq: labelId,

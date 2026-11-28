@@ -141,14 +141,9 @@ const variables = computed(() => {
       { acronym: { _ilike: `%${search.value}%` } },
     );
 
-    if (search.value.match(/^C?\d+$/i)) {
-      or._or.push({
-        label_id: {
-          _eq: cultivarLabelIdUtils.addPrefix(
-            cultivarLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-          ),
-        },
-      });
+    const labelId = cultivarLabelIdUtils.parseSearchTerm(search.value);
+    if (labelId) {
+      or._or.push({ label_id: { _eq: labelId } });
     }
 
     const searchNumber = parseInt(search.value);

@@ -78,21 +78,17 @@ const {
   defaultSortBy: 'display_name',
 });
 
+const searchedLabelId = computed(() =>
+  lotLabelIdUtils.parseSearchTerm(search.value),
+);
+
 const variables = computed(() => ({
   ..._variables.value,
   where: {
     _or: [
       { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
-      ...(search.value.match(/^L?\d+$/i)
-        ? [
-            {
-              label_id: {
-                _eq: lotLabelIdUtils.addPrefix(
-                  lotLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-                ),
-              },
-            },
-          ]
+      ...(searchedLabelId.value
+        ? [{ label_id: { _eq: searchedLabelId.value } }]
         : []),
     ],
     is_variety: { _eq: false },

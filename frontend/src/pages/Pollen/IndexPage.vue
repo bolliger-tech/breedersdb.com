@@ -84,6 +84,10 @@ const {
   variables: _variables,
 } = useEntityIndexHooks<typeof query>();
 
+const searchedLabelId = computed(() =>
+  pollenLabelIdUtils.parseSearchTerm(search.value),
+);
+
 const variables = computed(() => ({
   ..._variables.value,
   where: {
@@ -94,16 +98,8 @@ const variables = computed(() => ({
           display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
         },
       },
-      ...(search.value.match(/^P?\d+$/i)
-        ? [
-            {
-              label_id: {
-                _eq: pollenLabelIdUtils.addPrefix(
-                  pollenLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-                ),
-              },
-            },
-          ]
+      ...(searchedLabelId.value
+        ? [{ label_id: { _eq: searchedLabelId.value } }]
         : []),
     ],
   },

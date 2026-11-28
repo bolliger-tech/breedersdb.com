@@ -123,10 +123,8 @@ const variables = computed(() => {
       display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
     });
 
-    if (search.value.match(/^G?\d+$/i)) {
-      const labelId = plantGroupLabelIdUtils.addPrefix(
-        plantGroupLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-      );
+    const labelId = plantGroupLabelIdUtils.parseSearchTerm(search.value);
+    if (labelId) {
       or._or.push({
         label_id: {
           _eq: labelId,

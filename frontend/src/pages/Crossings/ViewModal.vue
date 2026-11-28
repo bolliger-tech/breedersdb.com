@@ -97,7 +97,7 @@ import { motherPlantFragment } from 'src/components/MotherPlant/motherPlantFragm
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import CrossingEntityTable from 'src/components/Crossing/CrossingEntityTable.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 
 const props = defineProps<{ entityId: number | string }>();
 
@@ -146,10 +146,11 @@ const { t, d } = useI18n();
 
 const print = computed(
   () =>
-    crossing.value?.name &&
-    makeTextLabel({
-      text: crossing.value?.name,
-      caption: t('crossings.title', 1),
+    crossing.value &&
+    crossing.value.label_id &&
+    makeQrLabel({
+      code: crossing.value.label_id,
+      desc: crossing.value.name,
     }),
 );
 

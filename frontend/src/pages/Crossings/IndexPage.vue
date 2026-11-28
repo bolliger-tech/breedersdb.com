@@ -14,17 +14,24 @@
       :view-entity-path-getter="(id) => `/crossings/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="crossing" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf } from 'src/graphql';
+import type { ResultOf, VariablesOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { crossingFragment } from 'src/components/Crossing/crossingFragment';
@@ -34,6 +41,10 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { crossingLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useRouter } from 'vue-router';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t } = useI18n();
 
@@ -81,7 +92,23 @@ const {
 const variables = computed(() => ({
   ..._variables.value,
   where: {
-    _and: [{ is_variety: { _eq: false } }, ..._variables.value.where._and],
+    _or: [
+      { name: { _ilike: `%${search.value}%` } },
+      ...(search.value.match(/^X?\d+$/i)
+        ? [
+            {
+              label_id: {
+                _eq: crossingLabelIdUtils.addPrefix(
+                  crossingLabelIdUtils.zeroFill(
+                    search.value.toLocaleUpperCase(),
+                  ),
+                ),
+              },
+            },
+          ]
+        : []),
+    ],
+    is_variety: { _eq: false },
   },
 }));
 
@@ -104,6 +131,13 @@ const columns = [
     label: t('entity.commonColumns.name'),
     align: 'left' as const,
     field: 'name',
+    sortable: true,
+  },
+  {
+    name: 'label_id',
+    label: t('crossings.fields.labelId'),
+    align: 'left' as const,
+    field: 'label_id',
     sortable: true,
   },
   {
@@ -154,6 +188,47 @@ watch(
   },
   { immediate: true },
 );
+
+const router = useRouter();
+
+const queryCrossingIdByScannedCode = graphql(`
+  query CrossingIdByScannedCode($where: crossings_bool_exp!) {
+    crossings(where: $where) {
+      id
+    }
+  }
+`);
+const scannedCodeVariables = ref<
+  VariablesOf<typeof queryCrossingIdByScannedCode>
+>({
+  where: {},
+});
+
+const urql = await useQuery({
+  query: queryCrossingIdByScannedCode,
+  variables: scannedCodeVariables,
+  pause: true,
+  context: { additionalTypenames: ['crossings'] },
+});
+
+const acceptScannedCode = useAcceptScannedCode('crossing');
+
+async function onScannedQr(code: string) {
+  if (!acceptScannedCode(code)) {
+    return;
+  }
+
+  scannedCodeVariables.value.where = { label_id: { _eq: code } };
+  await nextTick();
+  const { data } = await urql.executeQuery();
+  const id = data.value?.crossings?.[0]?.id;
+
+  if (id) {
+    await router.push({ path: `/crossings/${id}` });
+  } else {
+    search.value = code;
+  }
+}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

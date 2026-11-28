@@ -13,11 +13,12 @@ import {
   plantGroupLabelIdUtils,
   lotLabelIdUtils,
   cultivarLabelIdUtils,
+  crossingLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 
 export interface EntityLabelIdProps {
   labelId: string;
-  entityType: 'plant' | 'plantGroup' | 'lot' | 'cultivar';
+  entityType: 'plant' | 'plantGroup' | 'lot' | 'cultivar' | 'crossing';
 }
 
 const props = defineProps<EntityLabelIdProps>();
@@ -27,6 +28,7 @@ const utilsByEntityType = {
   plantGroup: plantGroupLabelIdUtils,
   lot: lotLabelIdUtils,
   cultivar: cultivarLabelIdUtils,
+  crossing: crossingLabelIdUtils,
 };
 
 const utils = computed(() => utilsByEntityType[props.entityType]);

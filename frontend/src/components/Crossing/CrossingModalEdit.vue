@@ -9,7 +9,7 @@
     index-path="/crossings"
     sprite-icon="blossom"
     :subtitle="t('crossings.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -48,10 +48,13 @@ import { graphql } from 'src/graphql';
 import type { CrossingFragment } from 'src/components/Crossing/crossingFragment';
 import { crossingFragment } from 'src/components/Crossing/crossingFragment';
 import { useI18n } from 'vue-i18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
-export type CrossingEditInput = Omit<CrossingFragment, 'created' | 'modified'>;
+export type CrossingEditInput = Omit<
+  CrossingFragment,
+  'created' | 'modified' | 'label_id'
+>;
 export type CrossingInsertInput = Omit<
   CrossingEditInput,
   'id' | 'mother_cultivar_id' | 'father_cultivar_id'
@@ -94,6 +97,7 @@ const labelQuery = graphql(`
   query CrossingLabel($id: Int!) {
     crossings_by_pk(id: $id) {
       id
+      label_id
       name
     }
   }
@@ -106,11 +110,15 @@ const { getEntity } = useGetEntityById({
 
 async function getLabel(id: number) {
   const data = await getEntity(id);
-  const text = data.value?.crossings_by_pk?.name;
-  if (!text) {
+  const label_id = data.value?.crossings_by_pk?.label_id;
+  const name = data.value?.crossings_by_pk?.name;
+  if (!label_id || !name) {
     throw new Error('Failed to fetch label data');
   }
-  const label = makeTextLabel({ text, caption: t('crossings.title', 1) });
+  const label = makeQrLabel({
+    code: label_id,
+    desc: name,
+  });
   if (!label) {
     throw new Error('Failed to make label');
   }

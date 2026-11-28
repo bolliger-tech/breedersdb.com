@@ -1,5 +1,8 @@
 <template>
   <EntityViewTable :dense="dense">
+    <EntityViewTableRow :label="t('crossings.fields.labelId')">
+      {{ crossing.label_id }}
+    </EntityViewTableRow>
     <EntityViewTableRow :label="t('entity.commonColumns.name')">
       {{ crossing.name }}
     </EntityViewTableRow>

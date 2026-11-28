@@ -3,6 +3,7 @@
     ref="inputRef"
     entity-type="plantGroup"
     :error="error?.message"
+    :fetch-error="fetchError"
     @input="
       {
         input = $event;
@@ -24,6 +25,12 @@ import type { PlantGroupFragment } from './plantGroupFragment';
 import { plantGroupFragment } from './plantGroupFragment';
 import { onMounted } from 'vue';
 import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import {
+  formatLabelIdNotFoundMessage,
+  isPickedLabelId,
+  makePickedEntityWhere,
+  type PickedEntity,
+} from 'src/utils/scannedCodeUtils';
 
 export interface PlantGroupPickerProps {
   rejectDisabled?: boolean;
@@ -52,19 +59,7 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  plantGroupId: number | null;
-  cultivarId: number | null;
-  lotId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  plantGroupId: null,
-  cultivarId: null,
-  lotId: null,
-});
+const input = ref<PickedEntity>(null);
 
 const { t } = useI18n();
 
@@ -75,19 +70,14 @@ const error = computed<
     }
   | undefined
 >(() => {
-  if (
-    data.value?.plant_groups.length === 0 &&
-    (input.value.plantLabelId || input.value.plantGroupLabelId)
-  )
+  if (data.value?.plant_groups.length === 0 && isPickedLabelId(input.value))
     return {
       type: 'notFound',
-      message: input.value.plantLabelId
-        ? t('plants.errors.labelIdNotFound', {
-            labelId: input.value.plantLabelId,
-          })
-        : t('plantGroups.errors.labelIdNotFound', {
-            labelId: input.value.plantGroupLabelId,
-          }),
+      message: formatLabelIdNotFoundMessage(
+        input.value.entityType,
+        input.value.labelId,
+        t,
+      ),
     };
 
   if (data.value?.plant_groups[0]?.disabled && props.rejectDisabled)
@@ -99,70 +89,25 @@ const error = computed<
   return undefined;
 });
 
-const queryPlantGroupById = graphql(
+const query = graphql(
   `
-    query PlantGroupById(
-      $id: Int!
+    query PlantGroupByPickedEntity(
+      $where: plant_groups_bool_exp!
       $PlantGroupWithCultivar: Boolean! = true
       $CultivarWithLot: Boolean! = true
       $LotWithCrossing: Boolean! = true
       $LotWithOrchard: Boolean! = false
     ) {
-      plant_groups(where: { id: { _eq: $id } }) {
+      plant_groups(where: $where) {
         ...plantGroupFragment
       }
     }
   `,
   [plantGroupFragment],
 );
-const queryPlantGroupByLabelId = graphql(
-  `
-    query PlantGroupByLabelId(
-      $labelId: citext!
-      $PlantGroupWithCultivar: Boolean! = true
-      $CultivarWithLot: Boolean! = true
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      plant_groups(where: { label_id: { _eq: $labelId } }) {
-        ...plantGroupFragment
-      }
-    }
-  `,
-  [plantGroupFragment],
-);
-const queryPlantGroupByPlantLabelId = graphql(
-  `
-    query PlantGroupByPlantLabelId(
-      $labelId: citext!
-      $PlantGroupWithCultivar: Boolean! = true
-      $CultivarWithLot: Boolean! = true
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      plant_groups(where: { plants: { label_id: { _eq: $labelId } } }) {
-        ...plantGroupFragment
-      }
-    }
-  `,
-  [plantGroupFragment],
-);
-const query = computed(() =>
-  input.value.plantLabelId
-    ? queryPlantGroupByPlantLabelId
-    : input.value.plantGroupId
-      ? queryPlantGroupById
-      : queryPlantGroupByLabelId,
-);
-const labelIdForQuery = computed(() => ({
-  labelId: input.value.plantLabelId || input.value.plantGroupLabelId || '',
+const variables = computed(() => ({
+  where: makePickedEntityWhere(input.value, 'plantGroup'),
 }));
-const plantGroupIdForQuery = computed(() => ({
-  id: input.value.plantGroupId || 0,
-}));
-const variables = computed(() =>
-  input.value.plantGroupId ? plantGroupIdForQuery.value : labelIdForQuery.value,
-);
 
 const {
   fetching,
@@ -187,6 +132,10 @@ watch(data, (d) => {
 });
 
 async function loadPlantGroup() {
+  if (!input.value) {
+    emit('plantGroup', null);
+    return;
+  }
   await nextTick(); // ensure the useQuery({variables}) is updated
   await urql.executeQuery();
 }

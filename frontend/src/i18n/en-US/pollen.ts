@@ -1,6 +1,6 @@
 export const pollen = {
   title: 'Pollen | Pollen',
-  searchPlaceholder: 'Search by name or cultivar',
+  searchPlaceholder: 'Search by name, label ID or cultivar',
 
   fields: {
     cultivarName: 'Cultivar',

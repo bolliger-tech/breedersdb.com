@@ -58,3 +58,9 @@ What happens on a collision: **block** (the new value is rejected) or **replace*
 **Pedigree**:
 The ancestors of a cultivar, traced through the mother and father cultivars of its crossing, then of their crossings, and so on. An ancestor whose crossing has no parent set ends its line as unknown.
 _Avoid_: Family tree, lineage, ancestry
+
+## Labels
+
+**Label ID**:
+The code printed on a label, as text and as a QR code, that identifies exactly one plant, plant group, lot, cultivar, crossing, mother plant, pollen or plant row. A plant's label ID is taken from the physical label attached to it. All other label IDs are assigned by BreedersDB and never change. Each kind of entity has its own letter prefix: G (plant group), L (lot), C (cultivar), X (crossing), M (mother plant), P (pollen), R (plant row).
+_Avoid_: Barcode, QR ID, tag number

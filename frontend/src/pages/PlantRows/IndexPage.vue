@@ -7,7 +7,7 @@
       v-model:visible-columns="visibleColumns"
       :title="t('plantRows.title', 2)"
       :tabs="tabs"
-      :search-placeholder="t('entity.searchPlaceholderName')"
+      :search-placeholder="t('plantRows.searchPlaceholder')"
       :rows="data?.plant_rows || []"
       :loading="fetching"
       :all-columns="columns"
@@ -16,8 +16,15 @@
       :view-entity-path-getter="(id) => `/rows/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="plantRow" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -37,6 +44,10 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { plantRowLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, d } = useI18n();
 
@@ -81,6 +92,7 @@ const tabs = computed<{ value: UnwrapRef<typeof subset>; label: string }[]>(
 
 const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
   subset,
+  labelIdUtils: plantRowLabelIdUtils,
 });
 
 const { data, fetching, error } = await useQuery({
@@ -104,6 +116,7 @@ const columns = computed(() => [
     field: 'name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'orchard.name',
     label: t('plantRows.fields.orchard'),
@@ -177,6 +190,22 @@ watch(
   },
   { immediate: true },
 );
+
+const queryPlantRowIdByScannedCode = graphql(`
+  query PlantRowIdByScannedCode($where: plant_rows_bool_exp!) {
+    plant_rows(where: $where) {
+      id
+    }
+  }
+`);
+
+const onScannedQr = useOpenScannedEntity({
+  target: 'plantRow',
+  query: queryPlantRowIdByScannedCode,
+  getId: (data) => data.plant_rows[0]?.id,
+  path: '/rows',
+  search,
+});
 
 const {
   exportDataAndWriteNewXLSX: onExport,

@@ -1,5 +1,6 @@
 export const plantRows = {
   title: 'Row | Rows',
+  searchPlaceholder: 'Search by name or label ID',
 
   fields: {
     orchard: 'Orchard',

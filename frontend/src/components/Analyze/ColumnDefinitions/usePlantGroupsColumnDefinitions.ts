@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import type { FilterColumnConstructorData } from './useFilterColumns';
 import { ColumnTypes } from 'src/utils/columnTypes';
 import { MAX_INT_PG } from 'src/utils/constants';
+import { plantGroupLabelIdUtils } from 'src/utils/labelIdUtils';
 
 export function usePlantGroupsColumnDefinitions() {
   const data = ref<FilterColumnConstructorData[]>([]);
@@ -42,7 +43,7 @@ const columnData: FilterColumnConstructorData[] = [
       allowEmpty: false,
       validation: {
         maxLen: 9,
-        pattern: '^G[0-9]{0,9}$',
+        pattern: `^${plantGroupLabelIdUtils.prefix}[0-9]{0,9}$`,
       },
     },
   },

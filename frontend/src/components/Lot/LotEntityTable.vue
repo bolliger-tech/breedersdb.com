@@ -1,5 +1,8 @@
 <template>
   <EntityViewTable :dense="dense">
+    <EntityViewTableRow :label="t('entity.commonColumns.labelId')">
+      {{ lot.label_id }}
+    </EntityViewTableRow>
     <template v-if="!lot.is_variety && lot.name_override">
       <EntityViewTableRow :label="t('entity.commonColumns.fullName')">
         {{ lot.full_name }}

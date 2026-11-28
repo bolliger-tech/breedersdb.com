@@ -133,7 +133,7 @@ import EntityRelatedTable from 'src/components/Entity/EntityRelatedTable.vue';
 import { plantFragment } from 'src/components/Plant/plantFragment';
 import PlantList from 'src/components/Plant/PlantList.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 import { useQuery } from '@urql/vue';
 
 const props = defineProps<{ entityId: number | string }>();
@@ -205,10 +205,11 @@ const { t, d } = useI18n();
 
 const print = computed(
   () =>
-    cultivar.value?.display_name &&
-    makeTextLabel({
-      text: cultivar.value?.display_name,
-      caption: t('cultivars.title', 1),
+    cultivar.value &&
+    cultivar.value.label_id &&
+    makeQrLabel({
+      code: cultivar.value.label_id,
+      desc: cultivar.value.display_name,
     }),
 );
 

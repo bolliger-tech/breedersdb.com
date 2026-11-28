@@ -1,7 +1,9 @@
+import { enterPickerLabelId } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -87,4 +89,134 @@ test('a lot cannot move to a crossing that descends from it', async ({
   await save(page);
   await expect(field).toContainText(message);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
+// Lots get a generated label ID (L + id zero-filled to 8 digits), shown on
+// the detail page and in the list, found by the search and printed as a QR
+// label.
+test('lots show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/lots',
+    lot.full_name,
+    lot.label_id,
+  );
+});
+
+// The lot picker resolves a typed lot label ID to the lot, and a full code
+// typed into the same field (as a keyboard scanner does) like a scanned
+// label: cultivar and plant group codes resolve to their lot, codes of
+// entities above the lot show the "wrong label" error.
+test('the lot picker selects a lot by its label id', async ({ page, seed }) => {
+  const lot = await seed.lot();
+
+  // leading zeros may be omitted
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/lots/attribute',
+    'lot',
+    String(lot.id),
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker selects the lot of a plant group label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/lots/attribute',
+    'lot',
+    group.label_id,
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker selects the lot of a cultivar label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+
+  // leading zeros may be omitted after the prefix too
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/lots/attribute',
+    'lot',
+    `c${cultivar.id}`,
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+// eight digits are a plant label ID, as a keyboard scanner types it
+test('the lot picker selects the lot of a plant label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+  const plant = await seed.plant({ plantGroupId: group.id });
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/lots/attribute',
+    'lot',
+    plant.label_id,
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker rejects a crossing label', async ({ page, seed }) => {
+  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'X00000001');
+  await expect(formField(page, 'Label ID')).toContainText(
+    'This is a crossing label. Scan a lot label.',
+  );
+});
+
+test('the lot picker hides the lot prefix and rejects a malformed label id', async ({
+  page,
+  seed,
+}) => {
+  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'abc');
+  await expect(
+    formField(page, 'Label ID').locator('.q-field__prefix'),
+  ).toHaveCount(0);
+  await expect(formField(page, 'Label ID')).toContainText('Invalid label ID');
+});
+
+test('the lot picker reports an unknown lot label id', async ({
+  page,
+  seed,
+}) => {
+  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', '9999999');
+  await expect(
+    formField(page, 'Label ID').locator('.q-field__prefix'),
+  ).toHaveText('L');
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Lot L09999999 not found',
+  );
 });

@@ -2,6 +2,10 @@ import { usePagination } from 'src/components/Entity/List/usePagination';
 import { useQueryArg } from './useQueryArg';
 import { computed, toValue, type MaybeRef, type Ref } from 'vue';
 import type { UseQueryArgs } from '@urql/vue';
+import {
+  makeLabelIdSearchFilters,
+  type LabelIdUtils,
+} from 'src/utils/labelIdUtils';
 
 // { "key": "payload" } -> { "key": "payload" }
 // { "key.subkey": "payload" } -> { "key": { "subkey": "payload" } }
@@ -26,11 +30,13 @@ export function useEntityIndexHooks<T>({
   defaultSortOrderDesc = false,
   searchColumns = ['name'], // use 'nested.entity.column' for nested columns
   subset,
+  labelIdUtils, // also finds the entity by its label ID
 }: {
   defaultSortBy?: string;
   defaultSortOrderDesc?: boolean;
   searchColumns?: MaybeRef<string[]>;
   subset?: Ref<'active' | 'disabled' | 'all'>;
+  labelIdUtils?: LabelIdUtils;
 } = {}) {
   const { queryArg: search } = useQueryArg<string>({
     key: 's',
@@ -64,24 +70,22 @@ export function useEntityIndexHooks<T>({
       }
     }
 
-    const searchColumnsValue = toValue(searchColumns);
-
     if (search.value) {
-      if (searchColumnsValue.length === 1 && searchColumnsValue[0]) {
-        where._and.push(
-          nestObject({
-            [searchColumnsValue[0]]: { _ilike: `%${search.value}%` },
-          }),
+      const searchFilters = toValue(searchColumns).map((column) =>
+        nestObject({
+          [column]: { _ilike: `%${search.value}%` },
+        }),
+      );
+
+      if (labelIdUtils) {
+        searchFilters.push(
+          ...makeLabelIdSearchFilters(labelIdUtils, search.value),
         );
-      } else {
-        where._and.push({
-          _or: searchColumnsValue.map((column) =>
-            nestObject({
-              [column]: { _ilike: `%${search.value}%` },
-            }),
-          ),
-        });
       }
+
+      where._and.push(
+        searchFilters.length === 1 ? searchFilters[0] : { _or: searchFilters },
+      );
     }
 
     return where;

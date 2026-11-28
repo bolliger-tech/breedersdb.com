@@ -1,38 +1,32 @@
 const qrTemplate = import.meta.env.VITE_LABEL_TEMPLATE_QR;
-const textTemplate = import.meta.env.VITE_LABEL_TEMPLATE_TEXT;
 
-function getTemplate(type: 'qr' | 'text') {
-  const labelTemplate = type === 'qr' ? qrTemplate : textTemplate;
-  if (!labelTemplate) return;
-  if (typeof labelTemplate !== 'string') {
+function getQrTemplate() {
+  if (!qrTemplate) return;
+  if (typeof qrTemplate !== 'string') {
     console.error('Invalid label template');
     return;
   }
-  return labelTemplate;
+  return qrTemplate;
 }
 
 export function makeQrLabel({ code, desc }: { code: string; desc: string }) {
-  return getTemplate('qr')
-    ?.replaceAll('{code}', code)
-    .replaceAll('{desc}', desc);
+  return getQrTemplate()?.replaceAll('{code}', code).replaceAll('{desc}', desc);
 }
 
-export function makeTextLabel({
-  text,
-  caption = '',
-}: {
-  text: string;
-  caption?: string;
-}) {
-  return getTemplate('text')
-    ?.replaceAll('{text}', text)
-    .replaceAll('{caption}', caption);
+export function makeQrLabelOrThrow(
+  code: string | null | undefined,
+  desc: string | null | undefined,
+) {
+  if (!code || !desc) {
+    throw new Error('Failed to fetch label data');
+  }
+  const label = makeQrLabel({ code, desc });
+  if (!label) {
+    throw new Error('Failed to make label');
+  }
+  return label;
 }
 
 export function hasQrTemplate() {
-  return !!getTemplate('qr');
-}
-
-export function hasTextTemplate() {
-  return !!getTemplate('text');
+  return !!getQrTemplate();
 }

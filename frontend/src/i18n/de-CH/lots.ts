@@ -1,5 +1,6 @@
 export const lots = {
   title: 'Los | Lose',
+  searchPlaceholder: 'Nach Namen oder Etiketten-ID suchen',
   fields: {
     dateSowed: 'Datum Aussaat',
     numbSeedsSowed: 'Anzahl ausgesäter Samen',
@@ -19,6 +20,9 @@ export const lots = {
       'Dieser Name wird bereits verwendet (in Kombination mit der ausgewählten Kreuzung). Nächster freier Name: {name}',
     crossingDescendsFromLot:
       'Die gewählte Kreuzung stammt von diesem Los ab. Das Los kann darum nicht zu ihr gehören.',
+  },
+  errors: {
+    labelIdNotFound: 'Das Los {labelId} wurde nicht gefunden',
   },
   segmentNameHint:
     'Format: zweistellige Nummer gefolgt von einem Grossbuchstaben. Beispiel: {example}',

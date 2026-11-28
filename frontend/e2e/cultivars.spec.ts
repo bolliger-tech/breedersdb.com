@@ -1,7 +1,9 @@
+import { enterPickerLabelId } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -83,4 +85,91 @@ test('a cultivar cannot move to a lot that descends from it', async ({
   await save(page);
   await expect(field).toContainText(message);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
+// Cultivars get a generated label ID (C + id zero-filled to 8 digits), shown
+// on the detail page and in the list, found by the search and printed as a QR
+// label.
+test('cultivars show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const cultivar = await seed.cultivar();
+
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/cultivars',
+    cultivar.display_name,
+    cultivar.label_id,
+  );
+});
+
+// The cultivar picker resolves a typed cultivar label ID to the cultivar,
+// and a full code typed into the same field (as a keyboard scanner does)
+// like a scanned label: lot codes show the "wrong label" error.
+test('the cultivar picker selects a cultivar by its label id', async ({
+  page,
+  seed,
+}) => {
+  const cultivar = await seed.cultivar();
+
+  // leading zeros may be omitted
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/cultivars/attribute',
+    'cultivar',
+    String(cultivar.id),
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    cultivar.display_name,
+  );
+});
+
+test('the cultivar picker selects the cultivar of a plant group label id', async ({
+  page,
+  seed,
+}) => {
+  const cultivar = await seed.cultivar();
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/cultivars/attribute',
+    'cultivar',
+    group.label_id,
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    cultivar.display_name,
+  );
+});
+
+test('the cultivar picker rejects a lot label', async ({ page, seed }) => {
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/cultivars/attribute',
+    'cultivar',
+    'L00000001',
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    'This is a lot label. Scan a cultivar label.',
+  );
+});
+
+test('the cultivar picker reports an unknown cultivar label id', async ({
+  page,
+  seed,
+}) => {
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/cultivars/attribute',
+    'cultivar',
+    '9999999',
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Cultivar C09999999 not found',
+  );
 });

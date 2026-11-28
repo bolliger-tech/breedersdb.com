@@ -15,16 +15,6 @@
       :hint="`${t('base.readonly')}. ${t('settings.print.labelTemplateHint')}`"
       @click="copyToClipboard(qrLabelTemplate)"
     />
-    <EntityInput
-      :model-value="textLabelTemplate"
-      :label="t('settings.print.textLabelTemplate')"
-      type="text"
-      readonly
-      disable
-      required
-      :hint="`${t('base.readonly')}. ${t('settings.print.labelTemplateHint')}`"
-      @click="copyToClipboard(textLabelTemplate)"
-    />
     <div v-if="printBridge">
       <EntityInput
         :model-value="printBridgeUrl"
@@ -72,7 +62,6 @@ async function selectPrinter() {
 }
 
 const qrLabelTemplate = import.meta.env.VITE_LABEL_TEMPLATE_QR;
-const textLabelTemplate = import.meta.env.VITE_LABEL_TEMPLATE_TEXT;
 const printBridgeUrl = import.meta.env.VITE_PRINT_SERVICE_URL;
 
 const { notify } = useQuasar();

@@ -137,3 +137,25 @@ export function optionRow(page: Page, index: number): Locator {
 export function optionDeleteButton(row: Locator): Locator {
   return row.getByRole('button').filter({ hasText: 'delete_outline' });
 }
+
+// The list shows the label ID and finds the entity by it (in lower case), and
+// the view shows the label ID and offers printing.
+export async function expectLabelIdShownSearchableAndPrintable(
+  page: Page,
+  listPath: string,
+  rowName: string,
+  labelId: string,
+) {
+  await page.goto(`${listPath}?s=${encodeURIComponent(labelId.toLowerCase())}`);
+  await expect(listRow(page, rowName)).toHaveCount(1);
+  await expect(listRow(page, rowName)).toContainText(labelId);
+
+  await listRow(page, rowName).click();
+  const dialog = page.locator('.q-dialog');
+  await expect(
+    dialog.getByRole('row').filter({ hasText: 'Label ID' }).first(),
+  ).toContainText(labelId);
+  await expect(
+    dialog.getByRole('button', { name: 'Print', exact: true }),
+  ).toBeVisible();
+}

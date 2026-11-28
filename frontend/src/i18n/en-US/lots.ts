@@ -1,5 +1,6 @@
 export const lots = {
   title: 'Lot | Lots',
+  searchPlaceholder: 'Search by name or label ID',
 
   fields: {
     dateSowed: 'Date sowed',
@@ -21,6 +22,10 @@ export const lots = {
       'This name is already in use for the selected crossing. Next available name: {name}',
     crossingDescendsFromLot:
       "The selected crossing descends from this lot, so the lot can't belong to it.",
+  },
+
+  errors: {
+    labelIdNotFound: 'Lot {labelId} not found',
   },
 
   segmentNameHint:

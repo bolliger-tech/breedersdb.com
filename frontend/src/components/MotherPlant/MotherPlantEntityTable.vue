@@ -1,5 +1,8 @@
 <template>
   <EntityViewTable :dense="dense">
+    <EntityViewTableRow :label="t('entity.commonColumns.labelId')">
+      {{ motherPlant.label_id }}
+    </EntityViewTableRow>
     <EntityViewTableRow :label="t('entity.commonColumns.name')">
       {{ motherPlant.name }}
     </EntityViewTableRow>

@@ -33,6 +33,7 @@ select_permissions:
         - date_eliminated
         - disabled
         - id
+        - label_id
         - modified
         - name
         - note
@@ -61,3 +62,5 @@ configuration:
   column_config:
     disabled:
       comment: Derived from date_eliminated.
+    label_id:
+      comment: Generated.

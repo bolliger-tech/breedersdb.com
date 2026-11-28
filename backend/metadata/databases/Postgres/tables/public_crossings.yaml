@@ -50,6 +50,7 @@ select_permissions:
         - father_cultivar_id
         - id
         - is_variety
+        - label_id
         - modified
         - mother_cultivar_id
         - name
@@ -76,3 +77,7 @@ delete_permissions:
     permission:
       filter: {}
     comment: ""
+configuration:
+  column_config:
+    label_id:
+      comment: Generated.

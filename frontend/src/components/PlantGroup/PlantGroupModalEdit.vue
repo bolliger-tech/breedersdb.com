@@ -46,7 +46,7 @@ import PlantGroupButtonDelete from 'src/components/PlantGroup/PlantGroupButtonDe
 import PlantGroupEntityForm from 'src/components/PlantGroup/PlantGroupEntityForm.vue';
 import EntityModalEdit from 'src/components/Entity/EntityModalEdit.vue';
 import { useI18n } from 'src/composables/useI18n';
-import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type PlantGroupEditInput = Omit<
@@ -122,20 +122,8 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const label_id = data.value?.plant_groups_by_pk?.label_id;
-  const display_name = data.value?.plant_groups_by_pk?.display_name;
-  if (!label_id || !display_name) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeQrLabel({
-    code: label_id,
-    desc: display_name,
-  });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.plant_groups_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.display_name);
 }
 
 const { t } = useI18n();

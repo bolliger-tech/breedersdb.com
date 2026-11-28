@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -59,5 +60,22 @@ test('pollen can be created, viewed, edited and deleted', async ({
     page,
     `/#/pollen?s=${encodeURIComponent(renamed)}`,
     renamed,
+  );
+});
+
+// Pollen gets a generated label ID (P + id zero-filled to 8 digits), shown on
+// the detail page and in the list, found by the search and printed as a QR
+// label.
+test('pollen shows its label id, is found by it and offers printing', async ({
+  page,
+  seed,
+}) => {
+  const pollen = await seed.pollen();
+
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/pollen',
+    pollen.name,
+    pollen.label_id,
   );
 });

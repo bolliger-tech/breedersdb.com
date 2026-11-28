@@ -3,7 +3,6 @@ export const settings = {
   print: {
     title: 'Drucken',
     qrLabelTemplate: 'Etikettenvorlage QR',
-    textLabelTemplate: 'Etikettenvorlage Text',
     labelTemplateHint: 'ZPL mit Platzhaltern.',
     bridgeUrl: 'Print Bridge URL',
     selectPrinter: 'Drucker auswählen',

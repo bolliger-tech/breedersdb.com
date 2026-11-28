@@ -9,7 +9,7 @@
     index-path="/cultivars"
     sprite-icon="cultivar"
     :subtitle="t('cultivars.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -49,12 +49,12 @@ import { graphql } from 'src/graphql';
 import type { CultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { useI18n } from 'vue-i18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type CultivarEditInput = Omit<
   CultivarFragment,
-  'created' | 'modified' | 'lot' | 'is_variety'
+  'created' | 'modified' | 'lot' | 'label_id' | 'is_variety'
 >;
 export type CultivarInsertInput = Omit<CultivarEditInput, 'id' | 'lot_id'> &
   Partial<Pick<CultivarEditInput, 'lot_id'>>;
@@ -107,6 +107,7 @@ const labelQuery = graphql(`
   query CultivarLabel($id: Int!) {
     cultivars_by_pk(id: $id) {
       id
+      label_id
       display_name
     }
   }
@@ -118,15 +119,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const text = data.value?.cultivars_by_pk?.display_name;
-  if (!text) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeTextLabel({ text, caption: t('cultivars.title', 1) });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.cultivars_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.display_name);
 }
 </script>

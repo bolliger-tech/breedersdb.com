@@ -5,7 +5,7 @@
       v-model:pagination="pagination"
       v-model:visible-columns="visibleColumns"
       :title="t('lots.title', 2)"
-      :search-placeholder="t('entity.searchPlaceholderName')"
+      :search-placeholder="t('lots.searchPlaceholder')"
       :rows="data?.lots || []"
       :loading="fetching"
       :all-columns="columns"
@@ -14,8 +14,15 @@
       :view-entity-path-getter="(id) => `/lots/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="lot" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -33,6 +40,13 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import {
+  lotLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, n, d } = useI18n();
 
@@ -70,7 +84,10 @@ const {
 const variables = computed(() => ({
   ..._variables.value,
   where: {
-    display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
+    _or: [
+      { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
+      ...makeLabelIdSearchFilters(lotLabelIdUtils, search.value),
+    ],
     is_variety: { _eq: false },
   },
 }));
@@ -96,6 +113,7 @@ const columns = [
     field: 'display_name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'date_sowed',
     label: t('lots.fields.dateSowed'),
@@ -197,6 +215,22 @@ watch(
   },
   { immediate: true },
 );
+
+const queryLotIdByScannedCode = graphql(`
+  query LotIdByScannedCode($where: lots_bool_exp!) {
+    lots(where: { _and: [$where, { is_variety: { _eq: false } }] }) {
+      id
+    }
+  }
+`);
+
+const onScannedQr = useOpenScannedEntity({
+  target: 'lot',
+  query: queryLotIdByScannedCode,
+  getId: (data) => (data.lots.length === 1 ? data.lots[0]?.id : undefined),
+  path: '/lots',
+  search,
+});
 
 const {
   exportDataAndWriteNewXLSX: onExport,

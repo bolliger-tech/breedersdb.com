@@ -1,6 +1,7 @@
 export const entity = {
   commonColumns: {
     id: 'ID',
+    labelId: 'Etiketten-ID',
     name: 'Name',
     note: 'Bemerkungen',
     created: 'Erstellt',
@@ -15,6 +16,11 @@ export const entity = {
   add: 'Hinzufügen',
   search: 'Liste durchsuchen',
   searchPlaceholderName: 'Nach Namen suchen',
+  wrongLabel:
+    'Dies ist ein Etikett vom Typ «{scanned}». Scanne ein Etikett vom Typ «{target}».',
+  notALabel: 'Dies ist kein Etikett.',
+  scannedLookupFailed:
+    'Das gescannte Etikett konnte nicht nachgeschlagen werden.',
   tabs: {
     active: 'Aktiv',
     disabled: 'Deaktiviert',
@@ -48,12 +54,14 @@ export const entity = {
   autoFillNextSegment: 'Auto-Ausfüllen',
   nameSegmentDataError:
     'Fehler beim Laden der Daten. Auto-Ausfüllen nicht verfügbar und nur begrenzte Validierung möglich.',
-  labelIdOmitZeros: 'Du kannst führende Nullen weglassen',
   picker: {
     inputMethod: '{entity} auswählen mit',
     scanQrCode: 'QR-code',
-    plantLabelId: 'Etiketten-ID (Pflanze)',
-    plantGroupLabelId: 'Etiketten-ID (Gruppe)',
+    labelId: 'Etiketten-ID',
+    labelIdHint:
+      'Beliebige Etiketten-ID. Für ein Etikett vom Typ «{entity}» genügt die Zahl ohne führende Nullen.',
+    labelIdInvalid: 'Ungültige Etiketten-ID',
+    name: 'Name',
     plantGroupSelect: 'Gruppen-Name',
     cultivarName: 'Cultivar-Name',
     lotName: 'Los-Name',

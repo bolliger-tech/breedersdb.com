@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -59,5 +60,22 @@ test('plant rows can be created, viewed, edited and deleted', async ({
     page,
     `/#/rows?s=${encodeURIComponent(renamed)}`,
     renamed,
+  );
+});
+
+// Plant rows get a generated label ID (R + id zero-filled to 8 digits), shown
+// on the detail page and in the list, found by the search and printed as a QR
+// label.
+test('plant rows show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const plantRow = await seed.plantRow();
+
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/rows',
+    plantRow.name,
+    plantRow.label_id,
   );
 });

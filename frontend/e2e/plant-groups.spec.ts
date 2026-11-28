@@ -1,3 +1,4 @@
+import { enterPickerLabelId } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
@@ -62,4 +63,93 @@ test('plant groups can be created, viewed, edited and deleted', async ({
     `/#/groups?s=${encodeURIComponent(renamed)}`,
     renamed,
   );
+});
+
+// The plant group picker resolves a typed group label ID to the group, and a
+// full code typed into the same field (as a keyboard scanner does) like a
+// scanned label: lot codes show the "wrong label" error.
+test('the plant group picker selects a group by its label id', async ({
+  page,
+  seed,
+}) => {
+  const group = await seed.plantGroup();
+
+  // leading zeros may be omitted
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    String(group.id),
+  );
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    group.label_id,
+  );
+});
+
+// '#' marks eliminated plants, which aren't picked: a typed '#' code is looked
+// up as a plant, not as a group label ID.
+test('the plant group picker reads a typed plant code as a plant', async ({
+  page,
+  seed,
+}) => {
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    '#99999999',
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Plant #99999999 not found',
+  );
+});
+
+test('the plant group picker rejects a lot label', async ({ page, seed }) => {
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    'L00000001',
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    'This is a lot label. Scan a group label.',
+  );
+});
+
+// Continue re-emits the picker's (empty) selection, which must not query
+// the groups by an empty label ID.
+test('the plant group picker does not look up a rejected label', async ({
+  page,
+  seed,
+}) => {
+  const group = await seed.plantGroup();
+  let emptyLookups = 0;
+  page.on('request', (request) => {
+    const body = request.postData() ?? '';
+    if (body.includes('PlantGroupByLabelId') && body.includes('"labelId":""'))
+      emptyLookups++;
+  });
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    'L00000001',
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    'This is a lot label. Scan a group label.',
+  );
+  await page.getByRole('button', { name: 'Continue' }).last().click();
+
+  // a later lookup's response proves an earlier one would have been sent
+  const input = formField(page, 'Label ID').locator('input');
+  await input.fill(String(group.id));
+  await input.press('Enter');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    group.label_id,
+  );
+  expect(emptyLookups).toBe(0);
 });

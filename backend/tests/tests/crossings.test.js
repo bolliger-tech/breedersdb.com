@@ -18,6 +18,7 @@ const insertMutation = /* GraphQL */ `
       }
     ) {
       id
+      label_id
       name
       mother_cultivar_id
       father_cultivar_id
@@ -182,6 +183,7 @@ test('insert', async () => {
   });
 
   expect(resp.data.insert_crossings_one.id).toBeGreaterThan(0);
+  expect(resp.data.insert_crossings_one.label_id).toMatch(/^X\d{8}$/);
   expect(resp.data.insert_crossings_one.name).toBe('Abcd');
   expect(resp.data.insert_crossings_one.mother_cultivar_id).toBeNull();
   expect(resp.data.insert_crossings_one.father_cultivar_id).toBeNull();
@@ -191,6 +193,79 @@ test('insert', async () => {
     resp.data.insert_crossings_one.created,
   );
   expect(resp.data.insert_crossings_one.is_variety).toBe(false);
+});
+
+test('label_id is X followed by the id zero-filled to 8 digits', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: { name: 'Abcd' },
+  });
+
+  const { id, label_id } = resp.data.insert_crossings_one;
+  expect(label_id).toBe(`X${String(id).padStart(8, '0')}`);
+});
+
+test('label_id cannot be inserted', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertCrossing {
+        insert_crossings_one(object: { label_id: "X00000001", name: "Abcd" }) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'crossings_insert_input'",
+  );
+});
+
+test('label_id cannot be updated', async () => {
+  const resp1 = await postOrFail({
+    query: insertMutation,
+    variables: { name: 'Abcd' },
+  });
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdateCrossing($id: Int!) {
+        update_crossings_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: "X00000001" }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { id: resp1.data.insert_crossings_one.id },
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'crossings_set_input'",
+  );
+});
+
+test('filtering by label_id is case-insensitive', async () => {
+  const resp1 = await postOrFail({
+    query: insertMutation,
+    variables: { name: 'Abcd' },
+  });
+
+  const { id, label_id } = resp1.data.insert_crossings_one;
+
+  const resp = await postOrFail({
+    query: /* GraphQL */ `
+      query CrossingByLabelId($label_id: citext!) {
+        crossings(where: { label_id: { _eq: $label_id } }) {
+          id
+        }
+      }
+    `,
+    variables: { label_id: label_id.toLowerCase() },
+  });
+
+  expect(resp.data.crossings).toEqual([{ id }]);
 });
 
 test('name is unique', async () => {

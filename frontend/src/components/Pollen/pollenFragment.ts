@@ -7,6 +7,7 @@ export const pollenFragment = graphql(
   `
     fragment pollenFragment on pollen @_unmask {
       id
+      label_id
       name
       date_harvested
       note

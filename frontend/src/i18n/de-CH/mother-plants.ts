@@ -1,6 +1,7 @@
 export const motherPlants = {
   title: 'Mutterpflanze | Mutterpflanzen',
-  searchPlaceholder: 'Suche nach Name, Kreuzungsname oder Label-ID der Pflanze',
+  searchPlaceholder:
+    'Suche nach Name, Etiketten-ID, Kreuzungsname oder Etiketten-ID der Pflanze',
   fields: {
     dateImpregnated: 'Datum Befruchtung',
     dateFruitsHarvested: 'Erntedatum der Früchte',

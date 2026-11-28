@@ -6,7 +6,7 @@
     index-path="/mother-plants"
     sprite-icon="female"
     :subtitle="t('motherPlants.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -49,12 +49,12 @@ import { graphql } from 'src/graphql';
 import type { MotherPlantFragment } from 'src/components/MotherPlant/motherPlantFragment';
 import { motherPlantFragment } from 'src/components/MotherPlant/motherPlantFragment';
 import { useI18n } from 'vue-i18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type MotherPlantEditInput = Omit<
   MotherPlantFragment,
-  'created' | 'modified' | 'plant' | 'pollen' | 'crossing'
+  'created' | 'modified' | 'label_id' | 'plant' | 'pollen' | 'crossing'
 >;
 export type MotherPlantInsertInput = Omit<
   MotherPlantEditInput,
@@ -119,6 +119,7 @@ const labelQuery = graphql(`
   query MotherPlantLabel($id: Int!) {
     mother_plants_by_pk(id: $id) {
       id
+      label_id
       name
     }
   }
@@ -130,15 +131,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const text = data.value?.mother_plants_by_pk?.name;
-  if (!text) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeTextLabel({ text, caption: t('motherPlants.title', 1) });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.mother_plants_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.name);
 }
 </script>

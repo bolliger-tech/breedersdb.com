@@ -5,7 +5,7 @@
       v-model:pagination="pagination"
       v-model:visible-columns="visibleColumns"
       :title="t('crossings.title', 2)"
-      :search-placeholder="t('entity.searchPlaceholderName')"
+      :search-placeholder="t('crossings.searchPlaceholder')"
       :rows="data?.crossings || []"
       :loading="fetching"
       :all-columns="columns"
@@ -14,8 +14,15 @@
       :view-entity-path-getter="(id) => `/crossings/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="crossing" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -34,6 +41,10 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { crossingLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t } = useI18n();
 
@@ -76,7 +87,9 @@ const {
   search,
   pagination,
   variables: _variables,
-} = useEntityIndexHooks<typeof query>();
+} = useEntityIndexHooks<typeof query>({
+  labelIdUtils: crossingLabelIdUtils,
+});
 
 const variables = computed(() => ({
   ..._variables.value,
@@ -106,6 +119,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'mother_cultivar.display_name',
     label: t('crossings.fields.motherCultivar'),
@@ -154,6 +168,23 @@ watch(
   },
   { immediate: true },
 );
+
+const queryCrossingIdByScannedCode = graphql(`
+  query CrossingIdByScannedCode($where: crossings_bool_exp!) {
+    crossings(where: { _and: [$where, { is_variety: { _eq: false } }] }) {
+      id
+    }
+  }
+`);
+
+const onScannedQr = useOpenScannedEntity({
+  target: 'crossing',
+  query: queryCrossingIdByScannedCode,
+  getId: (data) =>
+    data.crossings.length === 1 ? data.crossings[0]?.id : undefined,
+  path: '/crossings',
+  search,
+});
 
 const {
   exportDataAndWriteNewXLSX: onExport,

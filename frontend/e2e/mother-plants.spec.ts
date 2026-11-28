@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
+  expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
   save,
@@ -64,5 +65,26 @@ test('mother plants can be created, viewed, edited and deleted', async ({
     page,
     `/#/mother-plants?s=${encodeURIComponent(renamed)}`,
     renamed,
+  );
+});
+
+// Mother plants get a generated label ID (M + id zero-filled to 8 digits),
+// shown on the detail page and in the list, found by the search and printed as
+// a QR label.
+test('mother plants show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const motherPlant = await seed.motherPlant();
+
+  // digits alone also match the label id
+  await page.goto(`/#/mother-plants?s=${motherPlant.id}`);
+  await expect(listRow(page, motherPlant.name)).toHaveCount(1);
+
+  await expectLabelIdShownSearchableAndPrintable(
+    page,
+    '/#/mother-plants',
+    motherPlant.name,
+    motherPlant.label_id,
   );
 });

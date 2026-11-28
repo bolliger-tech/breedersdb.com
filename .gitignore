@@ -9,3 +9,4 @@ node_modules
 /tmp
 
 .claude/*.local.json
+.scratch

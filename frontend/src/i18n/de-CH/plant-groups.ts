@@ -34,7 +34,6 @@ export const plantGroups = {
     },
   },
   errors: {
-    labelIdinvalid: 'Ungültige Etiketten-ID',
     disabledNotAllowed:
       'Deaktivierte Gruppen können hier nicht verwendet werden',
     labelIdNotFound: 'Die Gruppe {labelId} wurde nicht gefunden',

@@ -14,9 +14,17 @@
       :view-entity-path-getter="(id) => `/mother-plants/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
-      @scanned-qr="(code) => (search = code)"
+      @scanned-qr="onScannedQr"
       @export="onExport"
     >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId
+            :label-id="cellProps.value"
+            entity-type="motherPlant"
+          />
+        </q-td>
+      </template>
       <template #[`body-cell-plant.label_id`]="cellProps">
         <q-td :props="cellProps">
           <EntityLabelId :label-id="cellProps.value" entity-type="plant" />
@@ -41,6 +49,10 @@ import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
+import { isScannedLabelId, parseScannedCode } from 'src/utils/scannedCodeUtils';
+import { motherPlantLabelIdUtils } from 'src/utils/labelIdUtils';
 
 const { t, n, d } = useI18n();
 
@@ -80,6 +92,7 @@ const query = graphql(
 
 const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
   searchColumns: ['name', 'crossing.name', 'plant.label_id'],
+  labelIdUtils: motherPlantLabelIdUtils,
 });
 
 const { data, fetching, error } = await useQuery({
@@ -103,6 +116,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'crossing.name',
     label: t('motherPlants.fields.crossing'),
@@ -112,7 +126,7 @@ const columns = [
   },
   {
     name: 'plant.label_id',
-    label: t('plants.fields.labelId'),
+    label: t('motherPlants.fields.plant'),
     align: 'left' as const,
     field: (row: MotherPlant) => row.plant?.label_id,
     sortable: true,
@@ -201,6 +215,35 @@ watch(
   },
   { immediate: true },
 );
+
+const queryMotherPlantIdByScannedCode = graphql(`
+  query MotherPlantIdByScannedCode($where: mother_plants_bool_exp!) {
+    mother_plants(where: $where) {
+      id
+    }
+  }
+`);
+
+const openScannedEntity = useOpenScannedEntity({
+  target: 'motherPlant',
+  query: queryMotherPlantIdByScannedCode,
+  getId: (data) => data.mother_plants[0]?.id,
+  path: '/mother-plants',
+  search,
+});
+
+function onScannedQr(code: string) {
+  // plant codes search for the mother plants of the plant
+  if (
+    isScannedLabelId(code) &&
+    parseScannedCode(code, 'motherPlant').entityType === 'plant'
+  ) {
+    search.value = code;
+    return;
+  }
+
+  return openScannedEntity(code);
+}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

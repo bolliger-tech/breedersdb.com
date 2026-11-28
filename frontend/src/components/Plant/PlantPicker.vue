@@ -3,6 +3,7 @@
     ref="inputRef"
     entity-type="plant"
     :error="error?.message"
+    :fetch-error="fetchError"
     @input="
       {
         input = $event;
@@ -25,6 +26,7 @@ import type { PlantFragmentWithSegments } from './plantFragment';
 import { plantFragment } from './plantFragment';
 import { onMounted } from 'vue';
 import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import { isPickedLabelId, type PickedEntity } from 'src/utils/scannedCodeUtils';
 
 export interface PlantPickerProps {
   rejectEliminated?: boolean;
@@ -53,19 +55,11 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  plantGroupId: number | null;
-  cultivarId: number | null;
-  lotId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  plantGroupId: null,
-  cultivarId: null,
-  lotId: null,
-});
+const input = ref<PickedEntity>(null);
+// plant pickers only accept plant codes, and have no name input
+const plantLabelId = computed(() =>
+  isPickedLabelId(input.value) ? input.value.labelId : null,
+);
 
 const { t } = useI18n();
 
@@ -80,13 +74,13 @@ const error = computed<
     return {
       type: 'notFound',
       message: t('plants.errors.labelIdNotFound', {
-        labelId: input.value.plantLabelId,
+        labelId: plantLabelId.value,
       }),
     };
 
   if (
     props.rejectEliminated &&
-    plantLabelIdUtils.isPrefixed(input.value.plantLabelId)
+    plantLabelIdUtils.isPrefixed(plantLabelId.value)
   )
     return {
       type: 'eliminatedNotAllowed',
@@ -110,8 +104,8 @@ const query = graphql(
   [plantFragment],
 );
 
-// only executed with a plantLabelId (see below)
-const variables = computed(() => ({ label_id: input.value.plantLabelId! }));
+// only executed with a plantLabelId (see loadPlant)
+const variables = computed(() => ({ label_id: plantLabelId.value! }));
 
 const {
   fetching,
@@ -135,7 +129,7 @@ watch(data, (d) => {
 });
 
 async function loadPlant() {
-  if (!input.value.plantLabelId) {
+  if (!plantLabelId.value) {
     emit('plant', null);
     return;
   }

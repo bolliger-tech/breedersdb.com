@@ -14,8 +14,15 @@
       :view-entity-path-getter="(id) => `/pollen/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="pollen" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
   <router-view name="modal" />
 </template>
@@ -34,6 +41,13 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import {
+  pollenLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, d } = useI18n();
 
@@ -83,6 +97,7 @@ const variables = computed(() => ({
           display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
         },
       },
+      ...makeLabelIdSearchFilters(pollenLabelIdUtils, search.value),
     ],
   },
 }));
@@ -108,6 +123,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'cultivar.display_name',
     label: t('pollen.fields.cultivarName'),
@@ -157,6 +173,22 @@ watch(
   },
   { immediate: true },
 );
+
+const queryPollenIdByScannedCode = graphql(`
+  query PollenIdByScannedCode($where: pollen_bool_exp!) {
+    pollen(where: $where) {
+      id
+    }
+  }
+`);
+
+const onScannedQr = useOpenScannedEntity({
+  target: 'pollen',
+  query: queryPollenIdByScannedCode,
+  getId: (data) => data.pollen[0]?.id,
+  path: '/pollen',
+  search,
+});
 
 const {
   exportDataAndWriteNewXLSX: onExport,

@@ -36,6 +36,7 @@ select_permissions:
         - date_impregnated
         - crossing_id
         - id
+        - label_id
         - numb_flowers
         - numb_fruits
         - numb_seeds
@@ -69,3 +70,7 @@ delete_permissions:
     permission:
       filter: {}
     comment: ""
+configuration:
+  column_config:
+    label_id:
+      comment: Generated.

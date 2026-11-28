@@ -1,6 +1,6 @@
-class LabelIdUtils {
+export class LabelIdUtils {
   constructor(
-    private readonly prefix: string,
+    public readonly prefix: string,
     private readonly unprefixedLabelIdLength: number,
   ) {}
 
@@ -54,7 +54,57 @@ class LabelIdUtils {
     const pattern = new RegExp(`^[0-9]{${this.unprefixedLabelIdLength}}$`);
     return pattern.test(unprefixed) && parseInt(unprefixed, 10) > 0;
   }
+
+  // Returns the zero-filled, prefixed label ID, if the search term is one.
+  public parseSearchTerm(searchTerm: string) {
+    const pattern = new RegExp(`^${this.prefix}?\\d+$`, 'i');
+    if (!pattern.test(searchTerm)) {
+      return null;
+    }
+    return this.addPrefix(this.zeroFill(searchTerm.toLocaleUpperCase()));
+  }
 }
 
-export const plantLabelIdUtils = new LabelIdUtils('#', 8);
-export const plantGroupLabelIdUtils = new LabelIdUtils('G', 8);
+// Prefixes must never change, as printed labels can't be recalled (ADR 0003).
+export const LABEL_ID_DIGITS = 8;
+export const plantLabelIdUtils = new LabelIdUtils('#', LABEL_ID_DIGITS);
+export const plantGroupLabelIdUtils = new LabelIdUtils('G', LABEL_ID_DIGITS);
+export const lotLabelIdUtils = new LabelIdUtils('L', LABEL_ID_DIGITS);
+export const cultivarLabelIdUtils = new LabelIdUtils('C', LABEL_ID_DIGITS);
+export const crossingLabelIdUtils = new LabelIdUtils('X', LABEL_ID_DIGITS);
+export const motherPlantLabelIdUtils = new LabelIdUtils('M', LABEL_ID_DIGITS);
+export const pollenLabelIdUtils = new LabelIdUtils('P', LABEL_ID_DIGITS);
+export const plantRowLabelIdUtils = new LabelIdUtils('R', LABEL_ID_DIGITS);
+
+export type LabelledEntityType =
+  | 'plant'
+  | 'plantGroup'
+  | 'lot'
+  | 'cultivar'
+  | 'crossing'
+  | 'motherPlant'
+  | 'pollen'
+  | 'plantRow';
+
+export const labelIdUtilsByEntityType: Record<
+  LabelledEntityType,
+  LabelIdUtils
+> = {
+  plant: plantLabelIdUtils,
+  plantGroup: plantGroupLabelIdUtils,
+  lot: lotLabelIdUtils,
+  cultivar: cultivarLabelIdUtils,
+  crossing: crossingLabelIdUtils,
+  motherPlant: motherPlantLabelIdUtils,
+  pollen: pollenLabelIdUtils,
+  plantRow: plantRowLabelIdUtils,
+};
+
+// Finds the entity by its label ID, if the search term is one.
+export function makeLabelIdSearchFilters(
+  utils: LabelIdUtils,
+  searchTerm: string,
+) {
+  const labelId = utils.parseSearchTerm(searchTerm);
+  return labelId ? [{ label_id: { _eq: labelId } }] : [];
+}

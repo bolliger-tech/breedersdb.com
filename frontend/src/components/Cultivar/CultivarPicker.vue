@@ -3,6 +3,7 @@
     ref="inputRef"
     entity-type="cultivar"
     :error="error?.message"
+    :fetch-error="fetchError"
     @input="
       {
         input = $event;
@@ -24,6 +25,12 @@ import type { CultivarFragment } from './cultivarFragment';
 import { cultivarFragment } from './cultivarFragment';
 import { onMounted } from 'vue';
 import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import {
+  formatLabelIdNotFoundMessage,
+  isPickedLabelId,
+  makePickedEntityWhere,
+  type PickedEntity,
+} from 'src/utils/scannedCodeUtils';
 
 const emit = defineEmits<{
   cultivar: [data: CultivarFragment | null];
@@ -44,19 +51,7 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  plantGroupId: number | null;
-  cultivarId: number | null;
-  lotId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  plantGroupId: null,
-  cultivarId: null,
-  lotId: null,
-});
+const input = ref<PickedEntity>(null);
 
 const { t } = useI18n();
 
@@ -67,106 +62,36 @@ const error = computed<
     }
   | undefined
 >(() => {
-  if (
-    data.value?.cultivars.length === 0 &&
-    (input.value.plantLabelId || input.value.plantGroupLabelId)
-  )
+  if (data.value?.cultivars.length === 0 && isPickedLabelId(input.value))
     return {
       type: 'notFound',
-      message: input.value.plantLabelId
-        ? t('plants.errors.labelIdNotFound', {
-            labelId: input.value.plantLabelId,
-          })
-        : t('plantGroups.errors.labelIdNotFound', {
-            labelId: input.value.plantGroupLabelId,
-          }),
+      message: formatLabelIdNotFoundMessage(
+        input.value.entityType,
+        input.value.labelId,
+        t,
+      ),
     };
   return undefined;
 });
 
-const queryCultivarByPlantLabelId = graphql(
+const query = graphql(
   `
-    query CultivarByPlantLabelId(
-      $labelId: citext!
+    query CultivarByPickedEntity(
+      $where: cultivars_bool_exp!
       $CultivarWithLot: Boolean! = true
       $LotWithCrossing: Boolean! = true
       $LotWithOrchard: Boolean! = false
     ) {
-      cultivars(
-        where: { plant_groups: { plants: { label_id: { _eq: $labelId } } } }
-      ) {
+      cultivars(where: $where) {
         ...cultivarFragment
       }
     }
   `,
   [cultivarFragment],
 );
-const queryCultivarByPlantGroupLabelId = graphql(
-  `
-    query CultivarByPlantGroupLabelId(
-      $labelId: citext!
-      $CultivarWithLot: Boolean! = true
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      cultivars(where: { plant_groups: { label_id: { _eq: $labelId } } }) {
-        ...cultivarFragment
-      }
-    }
-  `,
-  [cultivarFragment],
-);
-const queryCultivarByPlantGroupId = graphql(
-  `
-    query CultivarByPlantGroupId(
-      $id: Int!
-      $CultivarWithLot: Boolean! = true
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      cultivars(where: { plant_groups: { id: { _eq: $id } } }) {
-        ...cultivarFragment
-      }
-    }
-  `,
-  [cultivarFragment],
-);
-const queryCultivarById = graphql(
-  `
-    query CultivarById(
-      $id: Int!
-      $CultivarWithLot: Boolean! = true
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      cultivars(where: { id: { _eq: $id } }) {
-        ...cultivarFragment
-      }
-    }
-  `,
-  [cultivarFragment],
-);
-const query = computed(() =>
-  input.value.cultivarId
-    ? queryCultivarById
-    : input.value.plantLabelId
-      ? queryCultivarByPlantLabelId
-      : input.value.plantGroupLabelId
-        ? queryCultivarByPlantGroupLabelId
-        : queryCultivarByPlantGroupId,
-);
-
-const labelIdForQuery = computed(() => ({
-  labelId: input.value.plantLabelId || input.value.plantGroupLabelId || '',
+const variables = computed(() => ({
+  where: makePickedEntityWhere(input.value, 'cultivar'),
 }));
-const entityIdForQuery = computed(() => ({
-  id: input.value.cultivarId || input.value.plantGroupId || 0,
-}));
-const variables = computed(() =>
-  entityIdForQuery.value.id > 0
-    ? entityIdForQuery.value
-    : labelIdForQuery.value,
-);
 
 const {
   fetching,
@@ -191,12 +116,7 @@ watch(data, (d) => {
 });
 
 async function loadCultivar() {
-  if (
-    !input.value.plantLabelId &&
-    !input.value.plantGroupLabelId &&
-    !input.value.plantGroupId &&
-    !input.value.cultivarId
-  ) {
+  if (!input.value) {
     emit('cultivar', null);
     return;
   }

@@ -9,6 +9,7 @@ export const motherPlantFragment = graphql(
   `
     fragment motherPlantFragment on mother_plants @_unmask {
       id
+      label_id
       name
       date_impregnated
       date_fruits_harvested

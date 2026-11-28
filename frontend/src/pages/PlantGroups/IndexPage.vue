@@ -32,22 +32,25 @@
 import PageLayout from 'src/layouts/PageLayout.vue';
 import type { UseQueryArgs } from '@urql/vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
 import type { UnwrapRef } from 'vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { plantGroupFragment } from 'src/components/PlantGroup/plantGroupFragment';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
-import { useRouter } from 'vue-router';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
-import { plantGroupLabelIdUtils } from 'src/utils/labelIdUtils';
+import {
+  makeLabelIdSearchFilters,
+  plantGroupLabelIdUtils,
+} from 'src/utils/labelIdUtils';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t } = useI18n();
 
@@ -117,20 +120,12 @@ const variables = computed(() => {
   if (search.value) {
     const or: UseQueryArgs<typeof query>['variables'] = { _or: [] };
 
-    or._or.push({
-      display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
-    });
-
-    if (search.value.match(/^G?\d+$/i)) {
-      const labelId = plantGroupLabelIdUtils.addPrefix(
-        plantGroupLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
-      );
-      or._or.push({
-        label_id: {
-          _eq: labelId,
-        },
-      });
-    }
+    or._or.push(
+      {
+        display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
+      },
+      ...makeLabelIdSearchFilters(plantGroupLabelIdUtils, search.value),
+    );
 
     where._and.push(or);
   }
@@ -160,13 +155,7 @@ const columns = computed(() => [
     field: 'display_name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('plantGroups.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'cultivar_name',
     label: t('plantGroups.fields.cultivar'),
@@ -221,52 +210,22 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
-const queryPlantGroupIdByLabelId = graphql(`
-  query PlantGroupIdByLabelId($labelId: citext!) {
-    plant_groups(where: { label_id: { _eq: $labelId } }) {
+const queryPlantGroupIdByScannedCode = graphql(`
+  query PlantGroupIdByScannedCode($where: plant_groups_bool_exp!) {
+    plant_groups(where: $where) {
       id
     }
   }
 `);
-const queryPlantGroupIdByPlantLabelId = graphql(`
-  query PlantGroupIdByPlantLabelId($labelId: citext!) {
-    plants(where: { label_id: { _eq: $labelId } }) {
-      id
-      plant_group_id
-    }
-  }
-`);
-const scannedLabelId = ref({ labelId: '' });
-const queryPlantGroupId = computed(() =>
-  scannedLabelId.value.labelId.startsWith('G')
-    ? queryPlantGroupIdByLabelId
-    : queryPlantGroupIdByPlantLabelId,
-);
 
-const urql = await useQuery({
-  query: queryPlantGroupId,
-  variables: scannedLabelId,
-  pause: true,
-  context: { additionalTypenames: ['plant_groups', 'plants'] },
+const onScannedQr = useOpenScannedEntity({
+  target: 'plantGroup',
+  query: queryPlantGroupIdByScannedCode,
+  getId: (data) =>
+    data.plant_groups.length === 1 ? data.plant_groups[0]?.id : undefined,
+  path: '/groups',
+  search,
 });
-
-async function onScannedQr(code: string) {
-  scannedLabelId.value.labelId = code;
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id =
-    data.value?.plant_groups?.[0]?.id ||
-    (data.value as unknown as ResultOf<typeof queryPlantGroupIdByPlantLabelId>)
-      ?.plants?.[0]?.plant_group_id;
-
-  if (id) {
-    await router.push({ path: `/groups/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

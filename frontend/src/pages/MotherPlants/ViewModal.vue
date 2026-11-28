@@ -39,7 +39,7 @@ import { useI18n } from 'src/composables/useI18n';
 import { useRoute, useRouter } from 'vue-router';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import MotherPlantEntityTable from 'src/components/MotherPlant/MotherPlantEntityTable.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 
 const props = defineProps<{ entityId: number | string }>();
 
@@ -76,10 +76,11 @@ const { t } = useI18n();
 
 const print = computed(
   () =>
-    motherPlant.value?.name &&
-    makeTextLabel({
-      text: motherPlant.value?.name,
-      caption: t('motherPlants.title', 1),
+    motherPlant.value &&
+    motherPlant.value.label_id &&
+    makeQrLabel({
+      code: motherPlant.value.label_id,
+      desc: motherPlant.value.name,
     }),
 );
 

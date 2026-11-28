@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { formField, selectOption } from './locators';
+import type { Seeder } from './seed';
 
 // Walk the attribution stepper up to the attribution form: select the form,
 // set the author and pick the cultivar (which auto-advances to the form
-// step). The picker mode is preseeded to name-select: the default QR scanner
+// step). The picker mode is preseeded to name: the default QR scanner
 // mode needs a camera and floods the console with NotSupportedError in
 // headless (Quasar LocalStorage prefixes string values with __q_strn|).
 export async function walkToForm(
@@ -16,7 +17,7 @@ export async function walkToForm(
   await page.addInitScript(() =>
     localStorage.setItem(
       'breedersdb-cultivar-selector-input-method',
-      '__q_strn|cultivar-select',
+      '__q_strn|name',
     ),
   );
   // addInitScript only runs on a fresh document; goto guarantees one (see
@@ -75,4 +76,56 @@ export async function uploadPhoto(
   await expect(
     field.locator('.attribute-form-input-photo__preview'),
   ).toBeVisible();
+}
+
+// Steps 1 + 2: select the form, set the author. The entity picker mode is
+// preseeded via localStorage — the default QR scanner needs a camera and
+// floods the console with NotSupportedError in headless (Quasar LocalStorage
+// prefixes string values with __q_strn|).
+export async function walkToEntityStep(
+  page: Page,
+  path: string,
+  pickerStorageKey: string,
+  pickerMode: string,
+  formName: string,
+): Promise<void> {
+  await page.addInitScript(
+    ([key, mode]) => localStorage.setItem(key!, `__q_strn|${mode}`),
+    [pickerStorageKey, pickerMode],
+  );
+  await page.goto(path);
+
+  // completed step panels stay rendered — the active step's button is last
+  const continueButton = () =>
+    page.getByRole('button', { name: 'Continue' }).last();
+
+  await selectOption(page, formField(page, 'Select form'), formName);
+  await continueButton().click();
+  await formField(page, 'Who collects the data?')
+    .locator('input')
+    .fill('E2E Robot');
+  await continueButton().click();
+}
+
+// Walk to the entity step of the given attribute page and type the code into
+// the picker's label ID field.
+export async function enterPickerLabelId(
+  page: Page,
+  seed: Seeder,
+  attributePath: string,
+  pickerEntity: 'lot' | 'cultivar' | 'plant-group',
+  code: string,
+): Promise<void> {
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  await walkToEntityStep(
+    page,
+    attributePath,
+    `breedersdb-${pickerEntity}-selector-input-method`,
+    'label-id',
+    form.name,
+  );
+  const input = formField(page, 'Label ID').locator('input');
+  await input.fill(code);
+  await input.press('Enter');
 }

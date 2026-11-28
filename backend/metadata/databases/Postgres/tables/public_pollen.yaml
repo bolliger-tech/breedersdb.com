@@ -30,6 +30,7 @@ select_permissions:
         - name
         - date_harvested
         - id
+        - label_id
         - cultivar_id
         - note
         - created
@@ -53,3 +54,7 @@ delete_permissions:
     permission:
       filter: {}
     comment: ""
+configuration:
+  column_config:
+    label_id:
+      comment: Generated.

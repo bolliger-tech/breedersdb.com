@@ -6,7 +6,7 @@
     index-path="/rows"
     sprite-icon="rows"
     :subtitle="t('plantRows.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -43,12 +43,12 @@ import PlantRowButtonDelete from 'src/components/PlantRow/PlantRowButtonDelete.v
 import PlantRowEntityForm from 'src/components/PlantRow/PlantRowEntityForm.vue';
 import EntityModalEdit from 'src/components/Entity/EntityModalEdit.vue';
 import { useI18n } from 'src/composables/useI18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type PlantRowEditInput = Omit<
   PlantRowFragment,
-  'created' | 'modified' | 'orchard'
+  'created' | 'modified' | 'label_id' | 'orchard'
 >;
 export type PlantRowInsertInput = Omit<PlantRowEditInput, 'id' | 'orchard_id'> &
   Partial<Pick<PlantRowEditInput, 'orchard_id'>>;
@@ -87,6 +87,7 @@ const labelQuery = graphql(`
   query PlantRowLabel($id: Int!) {
     plant_rows_by_pk(id: $id) {
       id
+      label_id
       name
     }
   }
@@ -98,15 +99,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const text = data.value?.plant_rows_by_pk?.name;
-  if (!text) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeTextLabel({ text, caption: t('plantRows.title', 1) });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.plant_rows_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.name);
 }
 </script>

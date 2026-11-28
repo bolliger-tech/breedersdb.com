@@ -18,7 +18,13 @@
       :export-progress="exportProgress"
       @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="cultivar" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -29,18 +35,24 @@ import { useQuery } from '@urql/vue';
 import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
 import type { UnwrapRef } from 'vue';
-import { computed, watch, ref, nextTick } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
-import { useRouter } from 'vue-router';
 import { uppercaseFirstLetter } from 'src/utils/stringUtils';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import {
+  cultivarLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
 
 const { t } = useI18n();
 
@@ -130,6 +142,7 @@ const variables = computed(() => {
     or._or.push(
       { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
       { acronym: { _ilike: `%${search.value}%` } },
+      ...makeLabelIdSearchFilters(cultivarLabelIdUtils, search.value),
     );
 
     const searchNumber = parseInt(search.value);
@@ -167,6 +180,7 @@ const columns = computed(() => [
     field: 'display_name',
     sortable: true,
   },
+  useLabelIdColumn(),
   {
     name: 'acronym',
     label: t('cultivars.fields.acronym'),
@@ -232,56 +246,22 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
-const queryCultivarIdByPlantGroupLabelId = graphql(`
-  query CultivarIdByPlantGroupLabelId($labelId: citext!) {
-    plant_groups(where: { label_id: { _eq: $labelId } }) {
+const queryCultivarIdByScannedCode = graphql(`
+  query CultivarIdByScannedCode($where: cultivars_bool_exp!) {
+    cultivars(where: $where) {
       id
-      cultivar_id
     }
   }
 `);
-const queryCultivarIdByPlantLabelId = graphql(`
-  query CultivarIdByPlantLabelId($labelId: citext!) {
-    plants(where: { label_id: { _eq: $labelId } }) {
-      id
-      plant_group {
-        id
-        cultivar_id
-      }
-    }
-  }
-`);
-const scannedLabelId = ref({ labelId: '' });
-const queryCultivarId = computed(() =>
-  scannedLabelId.value.labelId.startsWith('G')
-    ? queryCultivarIdByPlantGroupLabelId
-    : queryCultivarIdByPlantLabelId,
-);
 
-const urql = await useQuery({
-  query: queryCultivarId,
-  variables: scannedLabelId,
-  pause: true,
-  context: { additionalTypenames: ['plants'] },
+const onScannedQr = useOpenScannedEntity({
+  target: 'cultivar',
+  query: queryCultivarIdByScannedCode,
+  getId: (data) =>
+    data.cultivars.length === 1 ? data.cultivars[0]?.id : undefined,
+  path: '/cultivars',
+  search,
 });
-
-async function onScannedQr(code: string) {
-  scannedLabelId.value.labelId = code;
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id =
-    data.value?.plant_groups?.[0]?.cultivar_id ||
-    (data.value as unknown as ResultOf<typeof queryCultivarIdByPlantLabelId>)
-      ?.plants?.[0]?.plant_group.cultivar_id;
-
-  if (id) {
-    await router.push({ path: `/cultivars/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

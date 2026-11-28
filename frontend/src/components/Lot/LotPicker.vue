@@ -3,6 +3,7 @@
     ref="inputRef"
     entity-type="lot"
     :error="error?.message"
+    :fetch-error="fetchError"
     @input="
       {
         input = $event;

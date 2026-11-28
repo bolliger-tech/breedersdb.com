@@ -16,8 +16,8 @@
     <div v-if="inputMethod === 'qr-code'" class="q-py-sm">
       <BaseQrScanner
         ref="inputRef"
-        :error-message="codeError"
-        :error="!!codeError"
+        :error-message="scannerError"
+        :error="!!scannerError"
         @change="onScannedCode"
       />
     </div>
@@ -70,6 +70,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
+import type { CombinedError } from '@urql/core';
 import type { QBtnToggleProps } from 'quasar';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
@@ -93,12 +94,14 @@ import {
   labelIdUtilsByEntityType,
   type LabelledEntityType,
 } from 'src/utils/labelIdUtils';
+import { isOfflineError } from 'src/utils/graphqlErrorUtils';
 
 type InputMethod = 'qr-code' | 'label-id' | 'name';
 
 export interface EntityPickerProps {
   entityType: PickerEntityType;
   error?: string | undefined;
+  fetchError?: CombinedError | undefined;
 }
 
 const props = defineProps<EntityPickerProps>();
@@ -120,6 +123,14 @@ const inputRef = ref<InputComponent | null>(null);
 
 const wrongLabelError = ref<string | null>(null);
 const codeError = computed(() => wrongLabelError.value ?? props.error);
+// the picker shows fetch errors below the scanner, which is out of view on
+// phones, so the scanner shows the offline case itself
+const scannerError = computed(() => {
+  if (wrongLabelError.value) return wrongLabelError.value;
+  if (props.fetchError && isOfflineError(props.fetchError))
+    return `${t('base.networkError.title')}. ${t('base.networkError.message')}`;
+  return props.error;
+});
 
 const typedLabelId = ref<string | null>(null);
 // a picker only accepts codes of its own entity or of picker entities below it

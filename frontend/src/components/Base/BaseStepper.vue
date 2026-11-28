@@ -52,8 +52,11 @@ function handleTransition(to: string | number) {
 :global(.base-stepper .q-stepper__tab--active) {
   background: color-mix(in srgb, currentColor 9%, white 5%);
 }
+/* The span wraps ligature icons, Quasar's dark mode colors it black. */
 :global(
-  .base-stepper :is(.q-stepper__tab--active, .q-stepper__tab--done) .q-icon
+  .base-stepper
+    :is(.q-stepper__tab--active, .q-stepper__tab--done)
+    :is(.q-icon, .q-icon > span)
 ) {
   color: white;
 }

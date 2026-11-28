@@ -24,6 +24,11 @@ export const lots = {
       "The selected crossing descends from this lot, so the lot can't belong to it.",
   },
 
+  errors: {
+    labelIdinvalid: 'Invalid label ID',
+    labelIdNotFound: 'Lot {labelId} not found',
+  },
+
   segmentNameHint:
     'Format: two-digit number followed by an uppercase letter. Example: {example}',
 

@@ -76,3 +76,32 @@ export async function uploadPhoto(
     field.locator('.attribute-form-input-photo__preview'),
   ).toBeVisible();
 }
+
+// Steps 1 + 2: select the form, set the author. The entity picker mode is
+// preseeded via localStorage — the default QR scanner needs a camera and
+// floods the console with NotSupportedError in headless (Quasar LocalStorage
+// prefixes string values with __q_strn|).
+export async function walkToEntityStep(
+  page: Page,
+  path: string,
+  pickerStorageKey: string,
+  pickerMode: string,
+  formName: string,
+): Promise<void> {
+  await page.addInitScript(
+    ([key, mode]) => localStorage.setItem(key!, `__q_strn|${mode}`),
+    [pickerStorageKey, pickerMode],
+  );
+  await page.goto(path);
+
+  // completed step panels stay rendered — the active step's button is last
+  const continueButton = () =>
+    page.getByRole('button', { name: 'Continue' }).last();
+
+  await selectOption(page, formField(page, 'Select form'), formName);
+  await continueButton().click();
+  await formField(page, 'Who collects the data?')
+    .locator('input')
+    .fill('E2E Robot');
+  await continueButton().click();
+}

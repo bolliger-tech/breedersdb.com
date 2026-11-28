@@ -21,6 +21,10 @@ export const lots = {
     crossingDescendsFromLot:
       'Die gewählte Kreuzung stammt von diesem Los ab. Das Los kann darum nicht zu ihr gehören.',
   },
+  errors: {
+    labelIdinvalid: 'Ungültige Etiketten-ID',
+    labelIdNotFound: 'Das Los {labelId} wurde nicht gefunden',
+  },
   segmentNameHint:
     'Format: zweistellige Nummer gefolgt von einem Grossbuchstaben. Beispiel: {example}',
   explainer: {

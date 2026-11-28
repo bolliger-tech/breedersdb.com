@@ -47,12 +47,14 @@ defineExpose({
 const input = ref<{
   plantLabelId: string | null;
   plantGroupLabelId: string | null;
+  lotLabelId: string | null;
   plantGroupId: number | null;
   cultivarId: number | null;
   lotId: number | null;
 }>({
   plantLabelId: null,
   plantGroupLabelId: null,
+  lotLabelId: null,
   plantGroupId: null,
   cultivarId: null,
   lotId: null,
@@ -69,7 +71,9 @@ const error = computed<
 >(() => {
   if (
     data.value?.lots.length === 0 &&
-    (input.value.plantLabelId || input.value.plantGroupLabelId)
+    (input.value.plantLabelId ||
+      input.value.plantGroupLabelId ||
+      input.value.lotLabelId)
   )
     return {
       type: 'notFound',
@@ -77,9 +81,13 @@ const error = computed<
         ? t('plants.errors.labelIdNotFound', {
             labelId: input.value.plantLabelId,
           })
-        : t('plantGroups.errors.labelIdNotFound', {
-            labelId: input.value.plantGroupLabelId,
-          }),
+        : input.value.plantGroupLabelId
+          ? t('plantGroups.errors.labelIdNotFound', {
+              labelId: input.value.plantGroupLabelId,
+            })
+          : t('lots.errors.labelIdNotFound', {
+              labelId: input.value.lotLabelId,
+            }),
     };
   return undefined;
 });
@@ -114,6 +122,20 @@ const queryLotByPlantGroupLabelId = graphql(
       lots(
         where: { cultivars: { plant_groups: { label_id: { _eq: $labelId } } } }
       ) {
+        ...lotFragment
+      }
+    }
+  `,
+  [lotFragment],
+);
+const queryLotByLabelId = graphql(
+  `
+    query LotByLabelId(
+      $labelId: citext!
+      $LotWithCrossing: Boolean! = true
+      $LotWithOrchard: Boolean! = false
+    ) {
+      lots(where: { label_id: { _eq: $labelId } }) {
         ...lotFragment
       }
     }
@@ -171,11 +193,17 @@ const query = computed(() =>
         ? queryLotByPlantLabelId
         : input.value.plantGroupLabelId
           ? queryLotByPlantGroupLabelId
-          : queryLotByPlantGroupId,
+          : input.value.lotLabelId
+            ? queryLotByLabelId
+            : queryLotByPlantGroupId,
 );
 
 const labelIdForQuery = computed(() => ({
-  labelId: input.value.plantLabelId || input.value.plantGroupLabelId || '',
+  labelId:
+    input.value.plantLabelId ||
+    input.value.plantGroupLabelId ||
+    input.value.lotLabelId ||
+    '',
 }));
 const entityIdForQuery = computed(() => ({
   id:
@@ -216,6 +244,7 @@ async function loadLot() {
   if (
     !input.value.plantLabelId &&
     !input.value.plantGroupLabelId &&
+    !input.value.lotLabelId &&
     !input.value.plantGroupId &&
     !input.value.cultivarId &&
     !input.value.lotId

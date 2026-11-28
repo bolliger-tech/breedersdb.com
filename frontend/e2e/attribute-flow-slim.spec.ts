@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { walkToEntityStep } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import { formField, listRow, selectOption } from './support/locators';
 
@@ -6,35 +7,6 @@ import { formField, listRow, selectOption } from './support/locators';
 // (plants, groups, lots): one TEXT attribute, pick the entity, save, toast.
 // The full flow incl. all input types is covered on cultivars in
 // attribute-flow-cultivars.spec.ts.
-
-// Steps 1 + 2: select the form, set the author. The entity picker mode is
-// preseeded via localStorage — the default QR scanner needs a camera and
-// floods the console with NotSupportedError in headless (Quasar LocalStorage
-// prefixes string values with __q_strn|).
-async function walkToEntityStep(
-  page: Page,
-  path: string,
-  pickerStorageKey: string,
-  pickerMode: string,
-  formName: string,
-): Promise<void> {
-  await page.addInitScript(
-    ([key, mode]) => localStorage.setItem(key!, `__q_strn|${mode}`),
-    [pickerStorageKey, pickerMode],
-  );
-  await page.goto(path);
-
-  // completed step panels stay rendered — the active step's button is last
-  const continueButton = () =>
-    page.getByRole('button', { name: 'Continue' }).last();
-
-  await selectOption(page, formField(page, 'Select form'), formName);
-  await continueButton().click();
-  await formField(page, 'Who collects the data?')
-    .locator('input')
-    .fill('E2E Robot');
-  await continueButton().click();
-}
 
 async function fillAndSave(page: Page, attributeName: string): Promise<void> {
   const value = `slim ${Date.now()}`;

@@ -17,9 +17,9 @@
     <div v-if="inputMethod === 'qr-code'" class="q-py-sm">
       <BaseQrScanner
         ref="inputRef"
-        :error-message="qrError"
-        :error="!!qrError"
-        @change="onQrInput"
+        :error-message="codeError"
+        :error="!!codeError"
+        @change="onScannedCode"
       />
     </div>
 
@@ -37,6 +37,7 @@
           emit('input', {
             plantLabelId: plantLabelIdUtils.zeroFill(plantLabelId),
             plantGroupLabelId: '',
+            lotLabelId: '',
             plantGroupId: null,
             cultivarId: null,
             lotId: null,
@@ -61,11 +62,26 @@
             plantGroupLabelId: plantGroupLabelIdUtils.addPrefix(
               plantGroupLabelIdUtils.zeroFill(plantGroupLabelId),
             ),
+            lotLabelId: '',
             plantGroupId: null,
             cultivarId: null,
             lotId: null,
           })
         "
+      />
+    </BaseInputLabel>
+
+    <BaseInputLabel
+      v-else-if="inputMethod === 'lot-label-id'"
+      :label="t('entity.picker.lotLabelId')"
+    >
+      <EntityLabelIdInput
+        ref="inputRef"
+        :model-value="lotLabelId"
+        :error-message="codeError"
+        entity-type="lot"
+        @update:model-value="lotLabelId = $event ?? ''"
+        @keyup.enter="onLotLabelIdInput"
       />
     </BaseInputLabel>
 
@@ -79,6 +95,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          lotLabelId: '',
           plantGroupId: $event ?? null,
           cultivarId: null,
           lotId: null,
@@ -97,6 +114,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          lotLabelId: '',
           plantGroupId: null,
           cultivarId: $event ?? null,
           lotId: null,
@@ -116,6 +134,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          lotLabelId: '',
           plantGroupId: null,
           cultivarId: null,
           lotId: $event ?? null,
@@ -137,6 +156,7 @@ import EntityLabelIdInput from 'src/components/Entity/EntityLabelIdInput.vue';
 import CultivarSelect from 'src/components/Cultivar/CultivarSelect.vue';
 import LotSelect from 'src/components/Lot/LotSelect.vue';
 import {
+  lotLabelIdUtils,
   plantGroupLabelIdUtils,
   plantLabelIdUtils,
 } from 'src/utils/labelIdUtils';
@@ -150,6 +170,7 @@ type InputMethod =
   | 'qr-code'
   | 'plant-label-id'
   | 'plant-group-label-id'
+  | 'lot-label-id'
   | 'plant-group-select'
   | 'cultivar-select'
   | 'lot-select';
@@ -166,6 +187,7 @@ const emit = defineEmits<{
     data: {
       plantLabelId: string | null;
       plantGroupLabelId: string | null;
+      lotLabelId: string | null;
       plantGroupId: number | null;
       cultivarId: number | null;
       lotId: number | null;
@@ -185,10 +207,11 @@ type InputComponent = InstanceType<
 const inputRef = ref<InputComponent | null>(null);
 
 const wrongLabelError = ref<string | null>(null);
-const qrError = computed(() => wrongLabelError.value ?? props.error);
+const codeError = computed(() => wrongLabelError.value ?? props.error);
 
 const plantLabelId = ref<string | null>(null);
 const plantGroupLabelId = ref<string | null>(null);
+const lotLabelId = ref<string | null>(null);
 const plantGroupId = ref<number | null>(null);
 const cultivarId = ref<number | null>(null);
 const lotId = ref<number | null>(null);
@@ -209,9 +232,14 @@ function emitInputs() {
       )
     : null;
 
+  const _lotLabelId = lotLabelId.value
+    ? lotLabelIdUtils.addPrefix(lotLabelIdUtils.zeroFill(lotLabelId.value))
+    : null;
+
   emit('input', {
     plantLabelId: _plantLabelId,
     plantGroupLabelId: _plantGroupLabelId,
+    lotLabelId: _lotLabelId,
     plantGroupId: plantGroupId.value,
     cultivarId: cultivarId.value,
     lotId: lotId.value,
@@ -254,6 +282,7 @@ const inputMethodIsValid = computed(() => {
         inputMethod.value === 'plant-group-label-id' ||
         inputMethod.value === 'plant-group-select' ||
         inputMethod.value === 'cultivar-select' ||
+        inputMethod.value === 'lot-label-id' ||
         inputMethod.value === 'lot-select'
       );
   }
@@ -312,6 +341,12 @@ const options = computed(() => {
   if (props.entityType === 'cultivar') return options;
 
   options.push({
+    value: 'lot-label-id',
+    label: t('entity.picker.lotLabelId'),
+    icon: 'svguse:/icons/sprite.svg#lot',
+  });
+
+  options.push({
     value: 'lot-select',
     label: t('entity.picker.lotName'),
     icon: 'svguse:/icons/sprite.svg#lot',
@@ -336,7 +371,7 @@ const entityName = computed(() => {
   throw new Error(`Unknown entity type: ${props.entityType}`);
 });
 
-async function onQrInput(value: string) {
+async function onScannedCode(value: string) {
   if (!value) {
     return;
   }
@@ -354,8 +389,8 @@ async function onQrInput(value: string) {
 
   wrongLabelError.value = null;
 
-  // other accepted entity types can't be resolved yet
-  if (entityType !== 'plant' && entityType !== 'plantGroup') {
+  // cultivars don't have label IDs yet
+  if (entityType === 'cultivar') {
     return;
   }
 
@@ -363,11 +398,33 @@ async function onQrInput(value: string) {
   // LabelIdUtils is case-sensitive, so 'g...' would get a second prefix
   plantGroupLabelId.value =
     entityType === 'plantGroup' ? value.toUpperCase() : null;
+  lotLabelId.value = entityType === 'lot' ? value.toUpperCase() : null;
   plantGroupId.value = null;
   cultivarId.value = null;
   lotId.value = null;
 
   await nextTick();
   emitInputs();
+}
+
+async function onLotLabelIdInput() {
+  const code = lotLabelId.value ?? '';
+
+  // a keyboard scanner types the full code, which may be another entity's.
+  // Plant codes without '#' can't be told apart from lot label ID digits.
+  if (/^[a-z#]/i.test(code)) {
+    await onScannedCode(code);
+    return;
+  }
+
+  wrongLabelError.value = null;
+  emit('input', {
+    plantLabelId: '',
+    plantGroupLabelId: '',
+    lotLabelId: lotLabelIdUtils.addPrefix(lotLabelIdUtils.zeroFill(code)),
+    plantGroupId: null,
+    cultivarId: null,
+    lotId: null,
+  });
 }
 </script>

@@ -1,4 +1,7 @@
+import type { Page } from '@playwright/test';
+import { walkToEntityStep } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
+import type { Seeder } from './support/seed';
 import {
   expectDialogClosed,
   expectRowGone,
@@ -113,4 +116,68 @@ test('lots show their label id, are found by it and offer printing', async ({
   await expect(
     dialog.getByRole('button', { name: 'Print', exact: true }),
   ).toBeVisible();
+});
+
+// The lot picker resolves a typed lot label ID to the lot, and a full code
+// typed into the same field (as a keyboard scanner does) like a scanned
+// label: plant group codes resolve to their lot, codes of entities above
+// the lot show the "wrong label" error.
+async function enterLotLabelId(
+  page: Page,
+  seed: Seeder,
+  code: string,
+): Promise<void> {
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  await walkToEntityStep(
+    page,
+    '/#/lots/attribute',
+    'breedersdb-lot-selector-input-method',
+    'lot-label-id',
+    form.name,
+  );
+  const input = formField(page, 'Lot label ID').locator('input');
+  await input.fill(code);
+  await input.press('Enter');
+}
+
+test('the lot picker selects a lot by its label id', async ({ page, seed }) => {
+  const lot = await seed.lot();
+
+  // leading zeros may be omitted
+  await enterLotLabelId(page, seed, String(lot.id));
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker selects the lot of a plant group label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+
+  await enterLotLabelId(page, seed, `G${String(group.id).padStart(8, '0')}`);
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker rejects a crossing label', async ({ page, seed }) => {
+  await enterLotLabelId(page, seed, 'X00000001');
+  await expect(formField(page, 'Lot label ID')).toContainText(
+    'This is a crossing label. Scan a lot label.',
+  );
+});
+
+test('the lot picker reports an unknown lot label id', async ({
+  page,
+  seed,
+}) => {
+  await enterLotLabelId(page, seed, '99999999');
+  await expect(formField(page, 'Lot label ID')).toContainText(
+    'Lot L99999999 not found',
+  );
 });

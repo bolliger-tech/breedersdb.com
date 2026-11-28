@@ -11,23 +11,18 @@
     :error-message="errorMessage"
     :error="!!errorMessage"
     :hint="t('entity.labelIdOmitZeros')"
-    :prefix="entityType === 'plantGroup' ? 'G' : undefined"
+    :prefix="config.displayedPrefix"
     :rules="[
       (value: string | null) =>
         !!value ||
         t('base.validation.xIsRequired', {
-          x:
-            entityType === 'plant'
-              ? t('plants.fields.labelId')
-              : t('plantGroups.fields.labelId'),
+          x: config.fieldName,
         }),
       (value: string | null) => {
         return (
           value === null ||
           utils.isValid(utils.zeroFill(value)) ||
-          (entityType === 'plant'
-            ? t('plants.errors.labelIdinvalid')
-            : t('plantGroups.errors.labelIdinvalid'))
+          config.invalidMessage
         );
       },
     ]"
@@ -45,13 +40,14 @@ import { ref } from 'vue';
 import {
   plantLabelIdUtils,
   plantGroupLabelIdUtils,
+  lotLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 import { computed } from 'vue';
 import { type QInput } from 'quasar';
 import { focusInView } from 'src/utils/focusInView';
 
 export interface EntityLabelIdInputProps {
-  entityType: 'plant' | 'plantGroup';
+  entityType: 'plant' | 'plantGroup' | 'lot';
   errorMessage?: string | undefined;
 }
 
@@ -59,9 +55,32 @@ const props = defineProps<EntityLabelIdInputProps>();
 
 const modelValue = defineModel<string | null>({ required: true });
 
-const utils = computed(() =>
-  props.entityType === 'plant' ? plantLabelIdUtils : plantGroupLabelIdUtils,
+const { t } = useI18n();
+
+const config = computed(
+  () =>
+    ({
+      plant: {
+        utils: plantLabelIdUtils,
+        displayedPrefix: undefined,
+        fieldName: t('plants.fields.labelId'),
+        invalidMessage: t('plants.errors.labelIdinvalid'),
+      },
+      plantGroup: {
+        utils: plantGroupLabelIdUtils,
+        displayedPrefix: 'G',
+        fieldName: t('plantGroups.fields.labelId'),
+        invalidMessage: t('plantGroups.errors.labelIdinvalid'),
+      },
+      lot: {
+        utils: lotLabelIdUtils,
+        displayedPrefix: 'L',
+        fieldName: t('lots.fields.labelId'),
+        invalidMessage: t('lots.errors.labelIdinvalid'),
+      },
+    })[props.entityType],
 );
+const utils = computed(() => config.value.utils);
 
 const inputRef = ref<QInput | null>(null);
 
@@ -74,7 +93,7 @@ function onInputEnd() {
   if (modelValue.value && utils.value.getSignificantDigits(modelValue.value)) {
     value = utils.value.zeroFill(value);
   }
-  if (modelValue.value && props.entityType === 'plantGroup') {
+  if (modelValue.value && props.entityType !== 'plant') {
     value = utils.value.removePrefix(value);
   }
   modelValue.value = value;
@@ -88,6 +107,5 @@ function onFocus() {
   }
 }
 
-const { t } = useI18n();
 const { inputBgColor } = useInputBackground();
 </script>

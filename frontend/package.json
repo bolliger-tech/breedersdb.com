@@ -31,7 +31,7 @@
     "@urql/exchange-retry": "^2.0.0",
     "@urql/vue": "^2.1.1",
     "blueimp-load-image": "^5.16.0",
-    "gql.tada": "^1.8.10",
+    "gql.tada": "^1.11.6",
     "quasar": "^2.36.0",
     "quircs-wasm": "^0.1.1",
     "vue": "^3.5.46",
@@ -40,7 +40,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@0no-co/graphqlsp": "^1.12.16",
+    "@0no-co/graphqlsp": "^1.18.0",
     "@eslint/js": "^10.0.1",
     "@intlify/unplugin-vue-i18n": "^4.0.0",
     "@playwright/test": "^1.62.1",

@@ -221,7 +221,8 @@ const queryPlantGroupIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'plantGroup',
   query: queryPlantGroupIdByScannedCode,
-  getId: (data) => data.plant_groups[0]?.id,
+  getId: (data) =>
+    data.plant_groups.length === 1 ? data.plant_groups[0]?.id : undefined,
   path: '/groups',
   search,
 });

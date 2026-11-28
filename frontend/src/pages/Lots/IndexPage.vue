@@ -227,7 +227,7 @@ const queryLotIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'lot',
   query: queryLotIdByScannedCode,
-  getId: (data) => data.lots[0]?.id,
+  getId: (data) => (data.lots.length === 1 ? data.lots[0]?.id : undefined),
   path: '/lots',
   search,
 });

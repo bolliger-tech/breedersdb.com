@@ -257,7 +257,8 @@ const queryCultivarIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'cultivar',
   query: queryCultivarIdByScannedCode,
-  getId: (data) => data.cultivars[0]?.id,
+  getId: (data) =>
+    data.cultivars.length === 1 ? data.cultivars[0]?.id : undefined,
   path: '/cultivars',
   search,
 });

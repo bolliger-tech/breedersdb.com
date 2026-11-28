@@ -180,7 +180,8 @@ const queryCrossingIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'crossing',
   query: queryCrossingIdByScannedCode,
-  getId: (data) => data.crossings[0]?.id,
+  getId: (data) =>
+    data.crossings.length === 1 ? data.crossings[0]?.id : undefined,
   path: '/crossings',
   search,
 });

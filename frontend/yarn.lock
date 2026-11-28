@@ -703,10 +703,10 @@
     kolorist "^1.8.0"
     open "^11.0.4"
 
-"@quasar/extras@^1.16.17":
-  version "1.16.17"
-  resolved "https://registry.yarnpkg.com/@quasar/extras/-/extras-1.16.17.tgz#50741489c9cc8a403ae8c595276aa11500ad0b38"
-  integrity sha512-4aX9XU/oj1+8O2C7LQCgywmoIw7suyUEZMPFFLWI61f21mF55VOsMdLCBhjeFgL5U4EWy079mfOR6/J8thi/ag==
+"@quasar/extras@^2.1.0":
+  version "2.1.0"
+  resolved "https://registry.yarnpkg.com/@quasar/extras/-/extras-2.1.0.tgz#c104dda64296fc87dd36509ea8758074aa795e8b"
+  integrity sha512-WCqHXr3loA9bP1DUuzmCwuNXnHa9GKosAtjwJnr1DpngO68a0JoiyVuoXzc760tCBArdFLD/YAUHvItPbk6V2Q==
 
 "@quasar/quasar-app-extension-testing-unit-vitest@^3.0.1":
   version "3.0.1"

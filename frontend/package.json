@@ -47,7 +47,7 @@
     "@quasar/app-vite": "^3.10.4",
     "@quasar/cli": "^5.0.10",
     "@quasar/quasar-app-extension-testing-unit-vitest": "^3.0.1",
-    "@sentry/cli": "^2.42.2",
+    "@sentry/cli": "^3.8.2",
     "@types/blueimp-load-image": "^5.16.6",
     "@types/node": "^22.20.7",
     "@vue/eslint-config-prettier": "^10.2.0",

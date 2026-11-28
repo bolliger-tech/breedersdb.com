@@ -62,7 +62,8 @@ const query = graphql(`
     }
   }
 `);
-const variables = computed(() => ({ id: props.crossingId }));
+// paused without a crossingId
+const variables = computed(() => ({ id: props.crossingId! }));
 const { data, error, fetching, ...urql } = useQuery({
   query: query,
   variables: variables,

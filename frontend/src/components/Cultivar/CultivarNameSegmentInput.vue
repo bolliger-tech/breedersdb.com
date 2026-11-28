@@ -110,7 +110,7 @@ const cultivarsQuery = graphql(`
   }
 `);
 const cultivarsQueryVariables = computed(() => ({
-  lotId: props.lot?.id,
+  lotId: props.lot?.id as number, // paused without a lot
 }));
 const {
   data: cultivarsData,

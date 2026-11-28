@@ -103,7 +103,7 @@ const plantGroupsQuery = graphql(`
   }
 `);
 const plantGroupsQueryVariables = computed(() => ({
-  cultivarId: props.cultivar?.id,
+  cultivarId: props.cultivar?.id as number, // paused without a cultivar
 }));
 const {
   data: plantGroupsData,

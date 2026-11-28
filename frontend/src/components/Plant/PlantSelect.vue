@@ -36,8 +36,7 @@
 import { useI18n } from 'src/composables/useI18n';
 import type { ShallowRef, UnwrapRef } from 'vue';
 import { computed, nextTick, ref, watch } from 'vue';
-import { graphql } from 'src/graphql';
-import type { UseQueryArgs } from '@urql/vue';
+import { graphql, type VariablesOf } from 'src/graphql';
 import { useQuery } from '@urql/vue';
 import type { EntitySelectProps } from '../Entity/Edit/EntitySelect.vue';
 import EntitySelect from '../Entity/Edit/EntitySelect.vue';
@@ -73,7 +72,7 @@ const modelValue = defineModel<number | null>({ required: true });
 const search = ref(modelValue.value?.toString() || '');
 
 const variables = computed(() => {
-  const or: UseQueryArgs<typeof query>['variables'] = [
+  const or: VariablesOf<typeof query>['where'][] = [
     { label_id: { _eq: `${plantLabelIdUtils.zeroFill(search.value)}` } },
   ];
 

@@ -65,7 +65,8 @@ const query = graphql(
 
 const { data, error, fetching } = useQuery({
   query,
-  variables: { id: props.templateId },
+  // paused without a templateId
+  variables: { id: props.templateId! },
   context: { additionalTypenames: ['crossings'] },
   pause: !props.templateId,
 });

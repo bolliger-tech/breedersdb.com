@@ -87,7 +87,8 @@ const query = graphql(`
   }
 `);
 
-const variables = computed(() => ({ attributeId: props.attributeId }));
+// only executed with an attributeId (see below)
+const variables = computed(() => ({ attributeId: props.attributeId! }));
 
 const { fetching, ...urql } = useQuery({
   query,

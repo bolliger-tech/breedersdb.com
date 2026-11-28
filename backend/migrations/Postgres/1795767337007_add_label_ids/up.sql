@@ -28,7 +28,6 @@ alter table lots
 
 comment on column lots.label_id is 'Generated.';
 
-create index on lots (label_id);
 create index on lots using gin (label_id gin_trgm_ops);
 
 alter table cultivars
@@ -36,7 +35,6 @@ alter table cultivars
 
 comment on column cultivars.label_id is 'Generated.';
 
-create index on cultivars (label_id);
 create index on cultivars using gin (label_id gin_trgm_ops);
 
 alter table crossings
@@ -44,7 +42,6 @@ alter table crossings
 
 comment on column crossings.label_id is 'Generated.';
 
-create index on crossings (label_id);
 create index on crossings using gin (label_id gin_trgm_ops);
 
 alter table mother_plants
@@ -52,7 +49,6 @@ alter table mother_plants
 
 comment on column mother_plants.label_id is 'Generated.';
 
-create index on mother_plants (label_id);
 create index on mother_plants using gin (label_id gin_trgm_ops);
 
 alter table pollen
@@ -60,7 +56,6 @@ alter table pollen
 
 comment on column pollen.label_id is 'Generated.';
 
-create index on pollen (label_id);
 create index on pollen using gin (label_id gin_trgm_ops);
 
 alter table plant_rows
@@ -68,5 +63,4 @@ alter table plant_rows
 
 comment on column plant_rows.label_id is 'Generated.';
 
-create index on plant_rows (label_id);
 create index on plant_rows using gin (label_id gin_trgm_ops);

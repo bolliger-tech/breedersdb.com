@@ -5,11 +5,14 @@ description: Upgrade a service's dependencies. Args:(backend|cloud-function|fron
 
 # update-deps
 
-Upgrade one service's dependencies. **Read the target service's `CLAUDE.md`
-and the root one first** — they own the stack, commands, and test harness.
-This skill gives the principles; work out the details (what is outdated, what
-must move together, what each release breaks) from the packages, their
-changelogs and the code every run, since they change with every release.
+Upgrade one service's dependencies.
+
+**Read the root `CLAUDE.md` and the target service's `CLAUDE.md` first.** They
+describe the stack, the commands and the test harness.
+
+This skill gives only principles. Details change with every release, so find
+them out each run from the packages, their changelogs and the code: what is
+outdated, what must move together, and what each release breaks.
 
 **Arguments:** `<service> [level]`
 
@@ -28,8 +31,7 @@ changelogs and the code every run, since they change with every release.
    decide; leave the packages it pins to it.
 3. **Read the changelog for every version you cross** (for framework majors:
    the official upgrade guide), then judge each breaking change against how
-   the code actually uses the package. Surface the assessment (a table works
-   well).
+   the code actually uses the package. Surface the assessment.
 4. **Green baseline first.** Run the service's full verification on the
    unchanged branch and record pre-existing failures.
 5. **Verify each unit with the service's real harness**, the same way CI runs
@@ -45,12 +47,10 @@ changelogs and the code every run, since they change with every release.
 7. **Keep every lockfile in sync** with its manifest and prove it with a
    frozen-lockfile install for each package manager the service uses (local,
    CI, deploy).
-8. **Commit each verified unit, never push.** Work on a new branch off `main`;
-   one `[DEPS] …` commit per unit once its verification is green.
+8. **Commit each verified unit.**
 9. **Mirror version pins into the deploy repo** (`../breedersdb.com-deploy`)
    when the deployment pins or installs what you changed. Make only the
-   needed edits and leave them uncommitted — that repo may hold unrelated
-   work.
+   needed edits and leave them uncommitted.
 10. **prettier is one version across the monorepo.** Find every install;
     bumping it anywhere means bumping all of them, each with its own package
     manager. Then run `bun format` and keep its output.

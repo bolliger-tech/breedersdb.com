@@ -64,7 +64,7 @@ import { plantFragment } from 'src/components/Plant/plantFragment';
 import PlantList from 'src/components/Plant/PlantList.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import PlantRowEntityTable from 'src/components/PlantRow/PlantRowEntityTable.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 
 const props = defineProps<{ entityId: number | string }>();
 
@@ -98,10 +98,11 @@ const { t } = useI18n();
 
 const print = computed(
   () =>
-    plantRow.value?.name &&
-    makeTextLabel({
-      text: plantRow.value?.name,
-      caption: t('plantRows.title', 1),
+    plantRow.value &&
+    plantRow.value.label_id &&
+    makeQrLabel({
+      code: plantRow.value.label_id,
+      desc: plantRow.value.name,
     }),
 );
 

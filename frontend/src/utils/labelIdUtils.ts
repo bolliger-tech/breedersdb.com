@@ -63,3 +63,4 @@ export const cultivarLabelIdUtils = new LabelIdUtils('C', 8);
 export const crossingLabelIdUtils = new LabelIdUtils('X', 8);
 export const motherPlantLabelIdUtils = new LabelIdUtils('M', 8);
 export const pollenLabelIdUtils = new LabelIdUtils('P', 8);
+export const plantRowLabelIdUtils = new LabelIdUtils('R', 8);

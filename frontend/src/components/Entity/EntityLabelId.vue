@@ -16,6 +16,7 @@ import {
   crossingLabelIdUtils,
   motherPlantLabelIdUtils,
   pollenLabelIdUtils,
+  plantRowLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 
 export interface EntityLabelIdProps {
@@ -27,7 +28,8 @@ export interface EntityLabelIdProps {
     | 'cultivar'
     | 'crossing'
     | 'motherPlant'
-    | 'pollen';
+    | 'pollen'
+    | 'plantRow';
 }
 
 const props = defineProps<EntityLabelIdProps>();
@@ -40,6 +42,7 @@ const utilsByEntityType = {
   crossing: crossingLabelIdUtils,
   motherPlant: motherPlantLabelIdUtils,
   pollen: pollenLabelIdUtils,
+  plantRow: plantRowLabelIdUtils,
 };
 
 const utils = computed(() => utilsByEntityType[props.entityType]);

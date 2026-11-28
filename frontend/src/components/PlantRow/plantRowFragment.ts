@@ -7,6 +7,7 @@ export const plantRowFragment = graphql(
   `
     fragment plantRowFragment on plant_rows @_unmask {
       id
+      label_id
       name
       disabled
       date_created

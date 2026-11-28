@@ -61,3 +61,29 @@ test('plant rows can be created, viewed, edited and deleted', async ({
     renamed,
   );
 });
+
+// Plant rows get a generated label ID (R + id zero-filled to 8 digits), shown
+// on the detail page and in the list, found by the search and printed as a QR
+// label.
+test('plant rows show their label id, are found by it and offer printing', async ({
+  page,
+  seed,
+}) => {
+  const plantRow = await seed.plantRow();
+  const labelId = `R${String(plantRow.id).padStart(8, '0')}`;
+
+  // list: label id column, search by (lowercase) label id
+  await page.goto(`/#/rows?s=${encodeURIComponent(labelId.toLowerCase())}`);
+  await expect(listRow(page, plantRow.name)).toHaveCount(1);
+  await expect(listRow(page, plantRow.name)).toContainText(labelId);
+
+  // view shows the label id and offers printing
+  await listRow(page, plantRow.name).click();
+  const dialog = page.locator('.q-dialog');
+  await expect(
+    dialog.getByRole('row').filter({ hasText: 'Label ID' }).first(),
+  ).toContainText(labelId);
+  await expect(
+    dialog.getByRole('button', { name: 'Print', exact: true }),
+  ).toBeVisible();
+});

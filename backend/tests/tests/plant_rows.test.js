@@ -20,6 +20,7 @@ const insertMutation = /* GraphQL */ `
       }
     ) {
       id
+      label_id
       name
       orchard {
         name
@@ -49,6 +50,13 @@ afterEach(async () => {
   });
 });
 
+async function insertPlantRow() {
+  return await post({
+    query: insertMutation,
+    variables: { name: 'Row 1', orchard_name: 'Orchard 1' },
+  });
+}
+
 test('insert', async () => {
   const resp = await post({
     query: insertMutation,
@@ -62,6 +70,7 @@ test('insert', async () => {
   });
 
   expect(resp.data.insert_plant_rows_one.id).toBeGreaterThan(0);
+  expect(resp.data.insert_plant_rows_one.label_id).toMatch(/^R\d{8}$/);
   expect(resp.data.insert_plant_rows_one.name).toBe('Row 1');
   expect(resp.data.insert_plant_rows_one.orchard.name).toBe('Orchard 1');
   expect(resp.data.insert_plant_rows_one.note).toBe('Note 1');
@@ -72,6 +81,72 @@ test('insert', async () => {
   expect(resp.data.insert_plant_rows_one.modified).toEqual(
     resp.data.insert_plant_rows_one.created,
   );
+});
+
+test('label_id is R followed by the id zero-filled to 8 digits', async () => {
+  const resp = await insertPlantRow();
+
+  const { id, label_id } = resp.data.insert_plant_rows_one;
+  expect(label_id).toBe(`R${String(id).padStart(8, '0')}`);
+});
+
+test('label_id cannot be inserted', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertPlantRow {
+        insert_plant_rows_one(
+          object: { label_id: "R00000001", name: "Row 1" }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'plant_rows_insert_input'",
+  );
+});
+
+test('label_id cannot be updated', async () => {
+  const resp1 = await insertPlantRow();
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdatePlantRow($id: Int!) {
+        update_plant_rows_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: "R00000001" }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { id: resp1.data.insert_plant_rows_one.id },
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'plant_rows_set_input'",
+  );
+});
+
+test('filtering by label_id is case-insensitive', async () => {
+  const resp1 = await insertPlantRow();
+
+  const { id, label_id } = resp1.data.insert_plant_rows_one;
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      query PlantRowsByLabelId($label_id: citext!) {
+        plant_rows(where: { label_id: { _eq: $label_id } }) {
+          id
+        }
+      }
+    `,
+    variables: { label_id: label_id.toLowerCase() },
+  });
+
+  expect(resp.data.plant_rows).toEqual([{ id }]);
 });
 
 test('name is unique in orchard', async () => {

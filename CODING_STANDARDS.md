@@ -1,0 +1,7 @@
+# Coding standards
+
+Hard rules for code review. Cite the rule when reporting a breach.
+
+## Rule of three
+
+Extract the third copy of the same logic into one shared unit used by every copy, including copies outside the diff. Extract knowledge that must always match, such as a constant or a format rule, at the second copy.

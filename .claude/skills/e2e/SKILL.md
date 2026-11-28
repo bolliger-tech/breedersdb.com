@@ -29,6 +29,8 @@ ask, don't guess.
 1. Read `frontend/e2e/COVERAGE.md` and the `frontend/e2e/support/` helpers.
 2. Verify the stack is up: `curl -sf http://localhost/`,
    `http://localhost/api/hasura/healthz`, `http://localhost/api/internal/health`.
+   When `localhost/` fails, start the nginx proxy: `docker compose up -d nginx`
+   in `backend/`.
    The frontend dev server intermittently dies on mass file changes (fsevents
    crash) — restart `bun --bun run dev` in `frontend/` before blaming a spec.
    A red vite-plugin-checker overlay (type/lint error in ANY file, including

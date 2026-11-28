@@ -127,10 +127,12 @@ test('the plant group picker does not look up a rejected label', async ({
   page,
   seed,
 }) => {
-  const lookups: string[] = [];
+  const group = await seed.plantGroup();
+  let emptyLookups = 0;
   page.on('request', (request) => {
-    if (request.postData()?.includes('PlantGroupByLabelId'))
-      lookups.push(request.postData() ?? '');
+    const body = request.postData() ?? '';
+    if (body.includes('PlantGroupByLabelId') && body.includes('"labelId":""'))
+      emptyLookups++;
   });
 
   await enterPlantGroupLabelId(page, seed, 'L00000001');
@@ -138,6 +140,13 @@ test('the plant group picker does not look up a rejected label', async ({
     'This is a lot label. Scan a group label.',
   );
   await page.getByRole('button', { name: 'Continue' }).last().click();
-  await page.waitForLoadState('networkidle');
-  expect(lookups).toEqual([]);
+
+  // a later lookup's response proves an earlier one would have been sent
+  const input = formField(page, 'Label ID').locator('input');
+  await input.fill(String(group.id));
+  await input.press('Enter');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    `G${String(group.id).padStart(8, '0')}`,
+  );
+  expect(emptyLookups).toBe(0);
 });

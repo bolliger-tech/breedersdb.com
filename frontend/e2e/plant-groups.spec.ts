@@ -120,3 +120,24 @@ test('the plant group picker rejects a lot label', async ({ page, seed }) => {
     'This is a lot label. Scan a group label.',
   );
 });
+
+// Continue re-emits the picker's (empty) selection, which must not query
+// the groups by an empty label ID.
+test('the plant group picker does not look up a rejected label', async ({
+  page,
+  seed,
+}) => {
+  const lookups: string[] = [];
+  page.on('request', (request) => {
+    if (request.postData()?.includes('PlantGroupByLabelId'))
+      lookups.push(request.postData() ?? '');
+  });
+
+  await enterPlantGroupLabelId(page, seed, 'L00000001');
+  await expect(formField(page, 'Label ID')).toContainText(
+    'This is a lot label. Scan a group label.',
+  );
+  await page.getByRole('button', { name: 'Continue' }).last().click();
+  await page.waitForLoadState('networkidle');
+  expect(lookups).toEqual([]);
+});

@@ -187,6 +187,14 @@ watch(data, (d) => {
 });
 
 async function loadPlantGroup() {
+  if (
+    !input.value.plantLabelId &&
+    !input.value.plantGroupLabelId &&
+    !input.value.plantGroupId
+  ) {
+    emit('plantGroup', null);
+    return;
+  }
   await nextTick(); // ensure the useQuery({variables}) is updated
   await urql.executeQuery();
 }

@@ -291,7 +291,8 @@ const queryPlantIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'plant',
   query: queryPlantIdByScannedCode,
-  getId: (data) => data.plants[0]?.id,
+  // eliminated plants may share a label ID, so only open an unambiguous match
+  getId: (data) => (data.plants.length === 1 ? data.plants[0]?.id : undefined),
   path: '/plants',
   search,
 });

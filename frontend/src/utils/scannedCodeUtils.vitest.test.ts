@@ -168,6 +168,42 @@ describe('parseTypedLabelId', () => {
       },
     );
   });
+
+  describe('invalid input: null', () => {
+    it.each([
+      'abc',
+      '',
+      '123456789',
+      '#',
+      '#123456789',
+      'G',
+      'g123456789',
+      'Z7',
+      'GG7',
+      'G#7',
+      '7G',
+      'G 7',
+      ' 7',
+    ])('%j', (text) => {
+      expect(parseTypedLabelId(text, 'lot')).toBeNull();
+    });
+  });
+
+  describe('boundaries of valid input', () => {
+    it.each([
+      ['7', 'lot', 'L00000007'],
+      ['#7', 'plant', '#00000007'],
+      ['#12345678', 'plant', '#12345678'],
+      ['G7', 'plantGroup', 'G00000007'],
+      ['g12345678', 'plantGroup', 'G12345678'],
+    ] as const)('%s is a %s code %s', (text, entityType, labelId) => {
+      expect(parseTypedLabelId(text, 'lot')).toEqual({
+        entityType,
+        accepted: true,
+        labelId,
+      });
+    });
+  });
 });
 
 describe('formatWrongLabelMessage', () => {

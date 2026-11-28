@@ -202,6 +202,11 @@ test('the lot picker rejects a crossing label', async ({ page, seed }) => {
   );
 });
 
+test('the lot picker rejects a malformed label id', async ({ page, seed }) => {
+  await enterLotLabelId(page, seed, 'abc');
+  await expect(formField(page, 'Label ID')).toContainText('Invalid label ID');
+});
+
 test('the lot picker reports an unknown lot label id', async ({
   page,
   seed,

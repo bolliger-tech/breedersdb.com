@@ -1,7 +1,9 @@
 <template>
+  <!-- inputmode="tel": numeric keyboard with # -->
   <q-input
     ref="inputRef"
     v-model="modelValue"
+    inputmode="tel"
     outlined
     dense
     type="text"

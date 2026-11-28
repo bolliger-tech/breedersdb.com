@@ -56,6 +56,7 @@ export const entity = {
     labelId: 'Etiketten-ID',
     labelIdHint:
       'Beliebige Etiketten-ID. Für ein Etikett vom Typ «{entity}» genügt die Zahl ohne führende Nullen.',
+    labelIdInvalid: 'Ungültige Etiketten-ID',
     name: 'Name',
     plantGroupSelect: 'Gruppen-Name',
     cultivarName: 'Cultivar-Name',

@@ -68,10 +68,19 @@ export function parseScannedCode(code: string, target: ScannedEntityType) {
 
 export type PickerEntityType = 'plant' | 'plantGroup' | 'cultivar' | 'lot';
 
-// Resolves a label ID typed into a picker. A keyboard scanner types the full
-// code, so only a short number is taken as the picker entity's own label ID,
-// typed without prefix and leading zeros.
+const typedLabelIdPattern = new RegExp(
+  `^(${Object.values(labelIdUtilsByEntityType)
+    .map((utils) => utils.prefix)
+    .join('|')})?\\d{1,8}$`,
+  'i',
+);
+
+// Resolves a label ID typed into a picker, or null if it isn't one. A
+// keyboard scanner types the full code, so only a short number is taken as
+// the picker entity's own label ID, typed without prefix and leading zeros.
 export function parseTypedLabelId(text: string, picker: PickerEntityType) {
+  if (!typedLabelIdPattern.test(text)) return null;
+
   if (/^\d{1,7}$/.test(text)) {
     const utils = labelIdUtilsByEntityType[picker];
     const zeroFilled = utils.zeroFill(text);

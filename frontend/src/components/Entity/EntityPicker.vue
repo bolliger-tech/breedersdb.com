@@ -254,11 +254,13 @@ function onTypedLabelIdInput() {
 }
 
 function selectTypedLabelId() {
-  const { entityType, accepted, labelId } = parseTypedLabelId(
-    typedLabelId.value ?? '',
-    props.entityType,
-  );
-  return selectLabelId(entityType, accepted, labelId);
+  const typed = parseTypedLabelId(typedLabelId.value ?? '', props.entityType);
+  if (!typed) {
+    wrongLabelError.value = t('entity.picker.labelIdInvalid');
+    acceptedLabelId.value = null;
+    return false;
+  }
+  return selectLabelId(typed.entityType, typed.accepted, typed.labelId);
 }
 
 function selectLabelId(

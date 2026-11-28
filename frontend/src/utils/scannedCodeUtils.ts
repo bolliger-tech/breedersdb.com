@@ -37,6 +37,18 @@ function getAcceptedEntityTypes(
     : [target];
 }
 
+const scannedLabelIdPattern = new RegExp(
+  `^(#|${Object.values(labelIdUtilsByEntityType)
+    .map((utils) => utils.prefix)
+    .join('|')})?\\d{${LABEL_ID_DIGITS}}$`,
+  'i',
+);
+
+// Tells if a scanned code is a printed label ID, e.g. not a URL QR code.
+export function isScannedLabelId(code: string) {
+  return scannedLabelIdPattern.test(code);
+}
+
 export function parseScannedCode(code: string, target: LabelledEntityType) {
   // plant label IDs are entered by the user and start with a digit or '#'
   const entityType =

@@ -18,6 +18,7 @@ export const entity = {
   searchPlaceholderName: 'Nach Namen suchen',
   wrongLabel:
     'Dies ist ein Etikett vom Typ «{scanned}». Scanne ein Etikett vom Typ «{target}».',
+  notALabel: 'Dies ist kein Etikett.',
   scannedLookupFailed:
     'Das gescannte Etikett konnte nicht nachgeschlagen werden.',
   tabs: {

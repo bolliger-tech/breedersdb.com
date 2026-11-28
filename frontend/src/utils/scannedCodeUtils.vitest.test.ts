@@ -1,11 +1,43 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isScannedLabelId,
   parseScannedCode,
   parseTypedLabelId,
   formatWrongLabelMessage,
   makeLabelIdWhere,
 } from './scannedCodeUtils';
 import type { TFunc } from 'src/composables/useI18n';
+
+describe('isScannedLabelId', () => {
+  it.each([
+    '00012345',
+    '#00012345',
+    'G00000123',
+    'l00000042',
+    'C00000815',
+    'X00000017',
+    'M00000009',
+    'P00000031',
+    'R00000204',
+  ])('accepts %s', (code) => {
+    expect(isScannedLabelId(code)).toBe(true);
+  });
+
+  it.each([
+    'https://example.com',
+    '',
+    '1234567',
+    '123456789',
+    'G0000012',
+    'G000001234',
+    'Z00000123',
+    '#G00000123',
+    'G#00000123',
+    ' 00012345',
+  ])('rejects %j', (code) => {
+    expect(isScannedLabelId(code)).toBe(false);
+  });
+});
 
 describe('parseScannedCode', () => {
   describe('entity type of the code', () => {

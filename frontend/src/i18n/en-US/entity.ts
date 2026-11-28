@@ -18,6 +18,7 @@ export const entity = {
   search: 'Search list',
   searchPlaceholderName: 'Search by name',
   wrongLabel: 'This is a {scanned} label. Scan a {target} label.',
+  notALabel: 'This is not a label.',
   scannedLookupFailed: 'Could not look up the scanned label.',
 
   tabs: {

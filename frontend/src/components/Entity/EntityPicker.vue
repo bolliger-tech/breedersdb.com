@@ -81,6 +81,7 @@ import CultivarSelect from 'src/components/Cultivar/CultivarSelect.vue';
 import LotSelect from 'src/components/Lot/LotSelect.vue';
 import PlantGroupSelect from '../PlantGroup/PlantGroupSelect.vue';
 import {
+  isScannedLabelId,
   parseScannedCode,
   parseTypedLabelId,
   formatWrongLabelMessage,
@@ -215,6 +216,12 @@ const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
 
 function onScannedCode(value: string) {
   if (!value) {
+    return;
+  }
+
+  if (!isScannedLabelId(value)) {
+    wrongLabelError.value = t('entity.notALabel');
+    acceptedLabelId.value = null;
     return;
   }
 

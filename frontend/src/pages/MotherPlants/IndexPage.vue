@@ -51,7 +51,7 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
-import { parseScannedCode } from 'src/utils/scannedCodeUtils';
+import { isScannedLabelId, parseScannedCode } from 'src/utils/scannedCodeUtils';
 import { motherPlantLabelIdUtils } from 'src/utils/labelIdUtils';
 
 const { t, n, d } = useI18n();
@@ -234,7 +234,10 @@ const openScannedEntity = useOpenScannedEntity({
 
 function onScannedQr(code: string) {
   // plant codes search for the mother plants of the plant
-  if (parseScannedCode(code, 'motherPlant').entityType === 'plant') {
+  if (
+    isScannedLabelId(code) &&
+    parseScannedCode(code, 'motherPlant').entityType === 'plant'
+  ) {
     search.value = code;
     return;
   }

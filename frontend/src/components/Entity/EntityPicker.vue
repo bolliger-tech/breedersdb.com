@@ -133,6 +133,7 @@ const scannerError = computed(() => {
 });
 
 const typedLabelId = ref<string | null>(null);
+watch(typedLabelId, () => (wrongLabelError.value = null));
 // a picker only accepts codes of its own entity or of picker entities below it
 const acceptedLabelId = ref<PickedLabelId | null>(null);
 const entityId = ref<number | null>(null);

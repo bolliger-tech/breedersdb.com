@@ -5,7 +5,7 @@ import { scheduleUpdateChecks } from 'src/utils/scheduleUpdateChecks';
 // events passes a ServiceWorkerRegistration instance in their arguments.
 // ServiceWorkerRegistration: https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration
 
-register(process.env.SERVICE_WORKER_FILE, {
+register(import.meta.env.QUASAR_SERVICE_WORKER_FILE, {
   // The registrationOptions object will be passed as the second argument
   // to ServiceWorkerContainer.register()
   // https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register#Parameter
@@ -35,7 +35,7 @@ register(process.env.SERVICE_WORKER_FILE, {
   offline() {
     // !!! IMPORTANT !!!
     // When implementing offline capabilities, check (and probably change):
-    // quasar.config.ts -> configure() -> pwa -> extendGenerateSWOptions
+    // quasar.config.ts -> configure() -> pwa -> extendPWAGenerateSWOptions
     // A new service worker only activates once the user accepts the update,
     // but then takes control of all open tabs, which keep running the old
     // version of the app. This might cause offline storage inconsistencies.

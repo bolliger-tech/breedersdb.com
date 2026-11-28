@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -21,7 +21,7 @@
     :loading="fetchingNameUnique"
   />
   <AttributeDataTypeSelect
-    :ref="(el: InputRef) => (refs.attributeDataType = el)"
+    :ref="(el) => (refs.attributeDataType = el as InputRef | null)"
     :model-value="data.data_type"
     required
     :initial-data-type="initialData.data_type"
@@ -43,7 +43,7 @@
     :data-type="data.data_type"
   />
   <AttributeLegendInput
-    :ref="(el: InputRef) => (refs.legend = el)"
+    :ref="(el) => (refs.legend = el as InputRef | null)"
     v-model="data.legend"
     :data-type="data.data_type"
     :validation-rule="data.validation_rule"
@@ -57,12 +57,12 @@
   />
   <AttributeEnumOptionsInput
     v-if="data.data_type === 'ENUM'"
-    :ref="(el: InputRef) => (refs.enumOptions = el)"
+    :ref="(el) => (refs.enumOptions = el as InputRef | null)"
     v-model="data.enum_options"
     :attribute-id="'id' in attribute ? attribute.id : undefined"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.description = el)"
+    :ref="(el) => (refs.description = el as InputRef | null)"
     v-model.trim="data.description"
     :label="t('attributes.columns.description')"
     type="textarea"
@@ -72,19 +72,19 @@
     ]"
   />
   <AttributeTypeSelect
-    :ref="(el: InputRef) => (refs.attributeType = el)"
+    :ref="(el) => (refs.attributeType = el as InputRef | null)"
     v-model="data.attribute_type"
     required
   />
   <AttributeCardinalitySelect
-    :ref="(el: InputRef) => (refs.cardinality = el)"
+    :ref="(el) => (refs.cardinality = el as InputRef | null)"
     v-model="data.cardinality"
     required
     :initial-cardinality="initialData.cardinality"
     :attribute-id="'id' in attribute ? attribute.id : undefined"
   />
   <EntityToggle
-    :ref="(el: InputRef) => (refs.disabled = el)"
+    :ref="(el) => (refs.disabled = el as InputRef | null)"
     v-model="data.disabled"
     required
     :label="t('entity.commonColumns.disabled')"

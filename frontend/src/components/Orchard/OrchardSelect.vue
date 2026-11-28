@@ -24,7 +24,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 
 export interface OrchardSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
 }
 const props = defineProps<OrchardSelectProps>();
 

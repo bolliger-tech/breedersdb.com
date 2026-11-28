@@ -71,7 +71,7 @@
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useInputBackground } from 'src/composables/useInputBackground';
-import { ref } from 'vue';
+import { ref, type Slot } from 'vue';
 import type { QInput, QInputProps } from 'quasar';
 import { focusInView } from 'src/utils/focusInView';
 
@@ -96,9 +96,9 @@ defineExpose({
 });
 
 defineSlots<{
-  explainerFullNameListItems: void;
-  inputHint: void;
-  inputError: void;
+  explainerFullNameListItems: Slot;
+  inputHint: Slot;
+  inputError: Slot;
 }>();
 
 const { inputBgColor } = useInputBackground();

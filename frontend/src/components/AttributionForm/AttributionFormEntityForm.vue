@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.nameRef = el)"
+    :ref="(el) => (refs.nameRef = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -30,7 +30,7 @@
     ]"
   />
   <EntityToggle
-    :ref="(el: InputRef) => (refs.disabledRef = el)"
+    :ref="(el) => (refs.disabledRef = el as InputRef | null)"
     v-model="data.disabled"
     required
     :label="t('entity.commonColumns.disabled')"

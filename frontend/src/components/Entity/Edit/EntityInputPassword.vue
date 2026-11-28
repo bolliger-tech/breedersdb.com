@@ -1,10 +1,13 @@
 <template>
+  <!-- Vue types unset props as undefined, Quasar's props don't allow that -->
   <EntityInput
     ref="inputRef"
-    v-bind="{
-      ...$props,
-      type: showPassword ? 'text' : 'password',
-    }"
+    v-bind="
+      {
+        ...$props,
+        type: showPassword ? 'text' : 'password',
+      } as ComponentProps<typeof EntityInput>
+    "
   >
     <template #append>
       <q-icon
@@ -29,6 +32,7 @@ import EntityInput from 'src/components/Entity/Edit/EntityInput.vue';
 import { ref } from 'vue';
 import { focusInView } from 'src/utils/focusInView';
 import type { EntityInputProps, EntityInputSlots } from './EntityInput.vue';
+import type { ComponentProps } from 'vue-component-type-helpers';
 
 export interface EntityInputPasswordProps extends Omit<
   EntityInputProps,

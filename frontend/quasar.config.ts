@@ -3,12 +3,23 @@
 // Configuration for your app
 // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js
 
-import { defineConfig } from '#q-app/wrappers';
+import { defineConfig } from '#q-app';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hslToRgb } from './scripts/hsl-to-rgb';
 import injectColorsFromEnv from './scripts/vite-plugin-colors-from-env';
 
 export default defineConfig((ctx) => {
+  const buildEnvFile = ctx.dev ? '.env.dev' : '.env.prod';
+
+  // Quasar passes the env files only to the app code (build.env), but this
+  // config and the colors plugin read them from process.env. The first file
+  // that defines a variable wins, so the most specific one comes first.
+  // CI has only .env.
+  [buildEnvFile, '.env.local', '.env']
+    .filter((file) => existsSync(file))
+    .forEach((file) => process.loadEnvFile(file));
+
   return {
     // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
     // preFetch: true,
@@ -40,7 +51,20 @@ export default defineConfig((ctx) => {
     build: {
       target: {
         browser: ['es2022', 'firefox115', 'chrome115', 'safari14'],
-        node: 'node20',
+        node: 'node22',
+      },
+
+      // Quasar only provides the `@/` alias since app-vite v3
+      alias: {
+        src: fileURLToPath(new URL('./src', import.meta.url)),
+        components: fileURLToPath(new URL('./src/components', import.meta.url)),
+        layouts: fileURLToPath(new URL('./src/layouts', import.meta.url)),
+        pages: fileURLToPath(new URL('./src/pages', import.meta.url)),
+      },
+
+      env: {
+        clientPrefix: 'VITE_',
+        file: buildEnvFile,
       },
 
       typescript: {
@@ -192,7 +216,7 @@ export default defineConfig((ctx) => {
       workboxMode: 'GenerateSW', // 'GenerateSW' or 'InjectManifest'
       // swFilename: 'sw.js',
       // manifestFilename: 'manifest.json'
-      extendManifestJson(json) {
+      extendPWAManifestJson(json) {
         const hue = parseInt(process.env.VITE_PRIMARY_COLOR_HUE || '');
         const saturation = parseInt(
           process.env.VITE_PRIMARY_COLOR_SATURATION || '',
@@ -225,7 +249,7 @@ export default defineConfig((ctx) => {
       // useCredentialsForManifestTag: true,
       // injectPwaMetaTags: false,
       // extendPWACustomSWConf (esbuildConf) {},
-      extendGenerateSWOptions(cfg) {
+      extendPWAGenerateSWOptions(cfg) {
         cfg.globIgnores?.push('/api/*');
         cfg.navigateFallbackDenylist = [/^\/api\//];
         // A new service worker must wait until the user accepts the update

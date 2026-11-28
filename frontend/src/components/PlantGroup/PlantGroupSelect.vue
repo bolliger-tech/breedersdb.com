@@ -44,7 +44,7 @@ export type PlantGroupSelectPlantGroup = typeof plantGroup.value;
 
 export interface PlantGroupSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
   autocreate?: boolean;
   rules?: EntitySelectProps<unknown>['rules'];
   loading?: boolean;

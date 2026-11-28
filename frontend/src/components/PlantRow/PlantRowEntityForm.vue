@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -21,13 +21,13 @@
     trim
   />
   <OrchardSelect
-    :ref="(el: InputRef) => (refs.orchardId = el)"
+    :ref="(el) => (refs.orchardId = el as InputRef | null)"
     v-model="data.orchard_id"
     :include-id="props.plantRow.orchard_id"
     required
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateCreated = el)"
+    :ref="(el) => (refs.dateCreated = el as InputRef | null)"
     v-model="data.date_created"
     :label="t('plantRows.fields.dateCreated')"
     type="date"
@@ -38,7 +38,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateEliminated = el)"
+    :ref="(el) => (refs.dateEliminated = el as InputRef | null)"
     v-model="data.date_eliminated"
     :label="t('plantRows.fields.dateEliminated')"
     type="date"

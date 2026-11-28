@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import { reloadOnPreloadError } from 'src/utils/reloadOnPreloadError';
 
 export default defineBoot(() => {

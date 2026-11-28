@@ -48,7 +48,16 @@ export async function walkToForm(
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     cultivarName,
   );
+  // The form shows before the step transition ends, and once it ends the app
+  // scrolls to the top (AttributionAddSteps' onAfterTransition). Interacting
+  // earlier gets scrolled away, e.g. an open q-select menu ends up off-screen.
+  // There is no DOM signal for that scroll, so wait the window out.
+  await page.waitForTimeout(STEP_TRANSITION_SETTLE_MS);
 }
+
+// q-stepper emits `transition` 300ms after the step changed, BaseStepper
+// waits another 310ms before emitting afterTransition.
+const STEP_TRANSITION_SETTLE_MS = 700;
 
 // Set a photo on the attribution form and wait until the picked file has
 // been processed (resized + hashed) — the preview image turning visible is

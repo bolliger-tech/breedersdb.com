@@ -389,9 +389,7 @@ for (const { cardinality, hintText } of [
     await field(attrs.integer.name).locator('input').fill('42');
     await field(attrs.float.name).locator('input').fill('4.2');
     await field(attrs.boolean.name).locator('.q-toggle').click();
-    await field(attrs.date.name)
-      .getByRole('button', { name: '15', exact: true })
-      .click();
+    await field(attrs.date.name).getByRole('button', { name: /^15 / }).click();
     await field(attrs.rating.name)
       .getByRole('button', { name: '7', exact: true })
       .click();
@@ -411,7 +409,7 @@ for (const { cardinality, hintText } of [
       field(attrs.boolean.name).locator('.q-toggle'),
     ).toHaveAttribute('aria-checked', 'true');
     await expect(
-      field(attrs.date.name).getByRole('button', { name: '15', exact: true }),
+      field(attrs.date.name).getByRole('button', { name: /^15 / }),
     ).toHaveClass(/q-btn--unelevated/);
     await expect(
       field(attrs.rating.name).getByRole('button', { name: '7', exact: true }),

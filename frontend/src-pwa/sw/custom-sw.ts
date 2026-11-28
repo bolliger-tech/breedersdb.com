@@ -25,13 +25,13 @@ cleanupOutdatedCaches();
 
 // Non-SSR fallbacks to index.html
 // Production SSR fallbacks to offline.html (except for dev)
-if (process.env.MODE !== 'ssr' || process.env.PROD) {
+if (import.meta.env.QUASAR_MODE !== 'ssr' || import.meta.env.QUASAR_PROD) {
   registerRoute(
     new NavigationRoute(
-      createHandlerBoundToURL(process.env.PWA_FALLBACK_HTML),
+      createHandlerBoundToURL(import.meta.env.QUASAR_PWA_FALLBACK_HTML),
       {
         denylist: [
-          new RegExp(process.env.PWA_SERVICE_WORKER_REGEX),
+          new RegExp(import.meta.env.QUASAR_PWA_SERVICE_WORKER_REGEX),
           /workbox-(.)*\.js$/,
         ],
       },

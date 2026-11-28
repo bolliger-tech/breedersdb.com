@@ -13,7 +13,7 @@
     :hint="t('plantGroups.labelIdHint')"
   />
   <CultivarSelect
-    :ref="(el: InputRef) => (refs.cultivar = el)"
+    :ref="(el) => (refs.cultivar = el as InputRef | null)"
     v-model="data.cultivar_id"
     :required="true"
     :loading="fetchingMotherPlantsCount"
@@ -25,7 +25,7 @@
     @update:model-value="() => data.name_segment && refs.nameInputs?.validate()"
   />
   <PlantGroupNameInputs
-    :ref="(el: InputRef) => (refs.nameInputs = el)"
+    :ref="(el) => (refs.nameInputs = el as InputRef | null)"
     v-model:name-segment="data.name_segment"
     v-model:name-override="data.name_override"
     :plant-group-id="
@@ -34,14 +34,14 @@
     :cultivar-id="data.cultivar_id || null"
   />
   <EntityToggle
-    :ref="(el: InputRef) => (refs.disabled = el)"
+    :ref="(el) => (refs.disabled = el as InputRef | null)"
     v-model="data.disabled"
     :required="true"
     :label="t('entity.commonColumns.disabled')"
     :explainer="t('plantGroups.disableExplainer')"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

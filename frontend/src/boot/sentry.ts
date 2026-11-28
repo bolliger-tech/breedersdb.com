@@ -1,16 +1,16 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import * as Sentry from '@sentry/vue';
 
 export default defineBoot(({ app }) => {
-  if (!process.env.SENTRY_DSN) {
-    if (process.env.NODE_ENV === 'production') {
-      console.warn('SENTRY_DSN is not defined. Sentry will not be used.');
+  if (!import.meta.env.VITE_SENTRY_DSN) {
+    if (import.meta.env.QUASAR_PROD) {
+      console.warn('VITE_SENTRY_DSN is not defined. Sentry will not be used.');
     }
     return;
   }
   Sentry.init({
     app,
-    dsn: process.env.SENTRY_DSN,
+    dsn: import.meta.env.VITE_SENTRY_DSN,
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({

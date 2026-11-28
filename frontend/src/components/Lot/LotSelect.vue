@@ -26,7 +26,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 
 export interface LotSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
   options: 'no_varieties' | 'varieties' | 'all';
   requestPolicy?: Parameters<typeof useQuery>[0]['requestPolicy'];
   rules?: EntitySelectProps<unknown>['rules'];

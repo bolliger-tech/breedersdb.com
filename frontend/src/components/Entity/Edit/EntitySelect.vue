@@ -28,7 +28,7 @@
       bottom-slots
       :readonly="readonly"
       :disable="disable"
-      @popup-show="() => (inlineLabel = label)"
+      @popup-show="() => $q.platform.is.mobile && (inlineLabel = label)"
       @popup-hide="() => (inlineLabel = undefined)"
       @filter="filterOptions"
       @input-value="($event) => $emit('input-value', $event)"
@@ -207,5 +207,9 @@ const resolvedHint = computed<string | undefined>(() => {
   return props.hideBottomSpace ? undefined : '';
 });
 
+// The label is shown inside q-select only while its popup is the full-screen
+// dialog (mobile), which covers BaseInputLabel. The desktop menu doesn't need
+// it, and since Quasar renders the label before the input, toggling it there
+// recreated the input while an async filter was running (lost focus + text).
 const inlineLabel = ref<string | undefined>(undefined);
 </script>

@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.email = el)"
+    :ref="(el) => (refs.email = el as InputRef | null)"
     v-model="data.email"
     :label="t('users.fields.email')"
     :rules="[
@@ -21,7 +21,7 @@
     trim
   />
   <EntitySelect
-    :ref="(el: InputRef) => (refs.locale = el)"
+    :ref="(el) => (refs.locale = el as InputRef | null)"
     :model-value="
       data.locale
         ? ({
@@ -43,7 +43,7 @@
   />
   <EntityInputPassword
     v-if="!('id' in props.user)"
-    :ref="(el: InputRef) => (refs.password = el)"
+    :ref="(el) => (refs.password = el as InputRef | null)"
     v-model="data.password"
     :label="t('users.fields.password')"
     autocomplete="off"

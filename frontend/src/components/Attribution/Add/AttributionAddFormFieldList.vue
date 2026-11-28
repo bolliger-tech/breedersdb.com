@@ -6,8 +6,9 @@
     <li v-for="field in fields" :key="field.priority">
       <AttributionInput
         :ref="
-          (el: InputRef) => {
-            if (inputRefs) return (inputRefs[field.priority] = el);
+          (el) => {
+            if (inputRefs)
+              return (inputRefs[field.priority] = el as InputRef | null);
           }
         "
         v-model="modelValue[field.priority]"

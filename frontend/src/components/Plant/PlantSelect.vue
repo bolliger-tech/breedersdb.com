@@ -49,9 +49,9 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 
 export interface PlantSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
   rejectEliminated?: boolean;
-  hint?: string;
+  hint?: string | undefined;
   rules?: EntitySelectProps<unknown>['rules'];
 }
 const props = defineProps<PlantSelectProps>();

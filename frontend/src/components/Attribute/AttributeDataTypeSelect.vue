@@ -37,7 +37,7 @@ type OptionType = {
 export interface AttributeDataTypeSelectProps {
   required?: boolean;
   initialDataType: AttributeDataTypes;
-  attributeId?: number;
+  attributeId?: number | undefined;
 }
 
 const props = defineProps<AttributeDataTypeSelectProps>();

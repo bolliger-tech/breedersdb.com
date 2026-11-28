@@ -23,7 +23,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 
 export interface PlantRowSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
 }
 const props = defineProps<PlantRowSelectProps>();
 

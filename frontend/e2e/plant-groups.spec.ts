@@ -1,7 +1,5 @@
-import type { Page } from '@playwright/test';
-import { walkToEntityStep } from './support/attribute-flow';
+import { enterPickerLabelId } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
-import type { Seeder } from './support/seed';
 import {
   expectDialogClosed,
   expectRowGone,
@@ -70,25 +68,6 @@ test('plant groups can be created, viewed, edited and deleted', async ({
 // The plant group picker resolves a typed group label ID to the group, and a
 // full code typed into the same field (as a keyboard scanner does) like a
 // scanned label: lot codes show the "wrong label" error.
-async function enterPlantGroupLabelId(
-  page: Page,
-  seed: Seeder,
-  code: string,
-): Promise<void> {
-  const attribute = await seed.attribute({ dataType: 'TEXT' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  await walkToEntityStep(
-    page,
-    '/#/groups/attribute',
-    'breedersdb-plant-group-selector-input-method',
-    'label-id',
-    form.name,
-  );
-  const input = formField(page, 'Label ID').locator('input');
-  await input.fill(code);
-  await input.press('Enter');
-}
-
 test('the plant group picker selects a group by its label id', async ({
   page,
   seed,
@@ -96,7 +75,13 @@ test('the plant group picker selects a group by its label id', async ({
   const group = await seed.plantGroup();
 
   // leading zeros may be omitted
-  await enterPlantGroupLabelId(page, seed, String(group.id));
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    String(group.id),
+  );
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     `G${String(group.id).padStart(8, '0')}`,
   );
@@ -108,14 +93,26 @@ test('the plant group picker reads a typed plant code as a plant', async ({
   page,
   seed,
 }) => {
-  await enterPlantGroupLabelId(page, seed, '#99999999');
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    '#99999999',
+  );
   await expect(formField(page, 'Label ID')).toContainText(
     'Plant #99999999 not found',
   );
 });
 
 test('the plant group picker rejects a lot label', async ({ page, seed }) => {
-  await enterPlantGroupLabelId(page, seed, 'L00000001');
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    'L00000001',
+  );
   await expect(formField(page, 'Label ID')).toContainText(
     'This is a lot label. Scan a group label.',
   );
@@ -135,7 +132,13 @@ test('the plant group picker does not look up a rejected label', async ({
       emptyLookups++;
   });
 
-  await enterPlantGroupLabelId(page, seed, 'L00000001');
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    'L00000001',
+  );
   await expect(formField(page, 'Label ID')).toContainText(
     'This is a lot label. Scan a group label.',
   );

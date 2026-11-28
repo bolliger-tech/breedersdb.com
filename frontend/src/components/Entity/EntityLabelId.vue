@@ -9,43 +9,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
-  plantLabelIdUtils,
-  plantGroupLabelIdUtils,
-  lotLabelIdUtils,
-  cultivarLabelIdUtils,
-  crossingLabelIdUtils,
-  motherPlantLabelIdUtils,
-  pollenLabelIdUtils,
-  plantRowLabelIdUtils,
+  labelIdUtilsByEntityType,
+  type LabelledEntityType,
 } from 'src/utils/labelIdUtils';
 
 export interface EntityLabelIdProps {
   labelId: string;
-  entityType:
-    | 'plant'
-    | 'plantGroup'
-    | 'lot'
-    | 'cultivar'
-    | 'crossing'
-    | 'motherPlant'
-    | 'pollen'
-    | 'plantRow';
+  entityType: LabelledEntityType;
 }
 
 const props = defineProps<EntityLabelIdProps>();
 
-const utilsByEntityType = {
-  plant: plantLabelIdUtils,
-  plantGroup: plantGroupLabelIdUtils,
-  lot: lotLabelIdUtils,
-  cultivar: cultivarLabelIdUtils,
-  crossing: crossingLabelIdUtils,
-  motherPlant: motherPlantLabelIdUtils,
-  pollen: pollenLabelIdUtils,
-  plantRow: plantRowLabelIdUtils,
-};
-
-const utils = computed(() => utilsByEntityType[props.entityType]);
+const utils = computed(() => labelIdUtilsByEntityType[props.entityType]);
 
 const prefix = computed(() => utils.value.getPrefix(props.labelId));
 const leadingZeros = computed(() =>

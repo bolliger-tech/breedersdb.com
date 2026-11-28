@@ -23,7 +23,10 @@ import { useQuery } from '@urql/vue';
 import type { CultivarFragment } from './cultivarFragment';
 import { cultivarFragment } from './cultivarFragment';
 import { onMounted } from 'vue';
-import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import EntityPicker, {
+  type PickedEntity,
+} from 'src/components/Entity/EntityPicker.vue';
+import { formatLabelIdNotFoundMessage } from 'src/utils/scannedCodeUtils';
 
 const emit = defineEmits<{
   cultivar: [data: CultivarFragment | null];
@@ -44,17 +47,7 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  cultivarLabelId: string | null;
-  cultivarId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  cultivarLabelId: null,
-  cultivarId: null,
-});
+const input = ref<PickedEntity>(null);
 
 const { t } = useI18n();
 
@@ -67,23 +60,16 @@ const error = computed<
 >(() => {
   if (
     data.value?.cultivars.length === 0 &&
-    (input.value.plantLabelId ||
-      input.value.plantGroupLabelId ||
-      input.value.cultivarLabelId)
+    input.value &&
+    'labelId' in input.value
   )
     return {
       type: 'notFound',
-      message: input.value.plantLabelId
-        ? t('plants.errors.labelIdNotFound', {
-            labelId: input.value.plantLabelId,
-          })
-        : input.value.plantGroupLabelId
-          ? t('plantGroups.errors.labelIdNotFound', {
-              labelId: input.value.plantGroupLabelId,
-            })
-          : t('cultivars.errors.labelIdNotFound', {
-              labelId: input.value.cultivarLabelId,
-            }),
+      message: formatLabelIdNotFoundMessage(
+        input.value.entityType,
+        input.value.labelId,
+        t,
+      ),
     };
   return undefined;
 });
@@ -150,30 +136,21 @@ const queryCultivarById = graphql(
   `,
   [cultivarFragment],
 );
+const queryByLabelId = {
+  plant: queryCultivarByPlantLabelId,
+  plantGroup: queryCultivarByPlantGroupLabelId,
+  cultivar: queryCultivarByLabelId,
+};
 const query = computed(() =>
-  input.value.cultivarId
-    ? queryCultivarById
-    : input.value.plantLabelId
-      ? queryCultivarByPlantLabelId
-      : input.value.plantGroupLabelId
-        ? queryCultivarByPlantGroupLabelId
-        : queryCultivarByLabelId,
+  input.value && 'labelId' in input.value
+    ? // the entity picker rejects lot codes for cultivars
+      queryByLabelId[input.value.entityType as keyof typeof queryByLabelId]
+    : queryCultivarById,
 );
-
-const labelIdForQuery = computed(() => ({
-  labelId:
-    input.value.plantLabelId ||
-    input.value.plantGroupLabelId ||
-    input.value.cultivarLabelId ||
-    '',
-}));
-const entityIdForQuery = computed(() => ({
-  id: input.value.cultivarId || 0,
-}));
 const variables = computed(() =>
-  entityIdForQuery.value.id > 0
-    ? entityIdForQuery.value
-    : labelIdForQuery.value,
+  input.value && 'labelId' in input.value
+    ? { labelId: input.value.labelId }
+    : { id: input.value?.id ?? 0 },
 );
 
 const {
@@ -199,12 +176,7 @@ watch(data, (d) => {
 });
 
 async function loadCultivar() {
-  if (
-    !input.value.plantLabelId &&
-    !input.value.plantGroupLabelId &&
-    !input.value.cultivarLabelId &&
-    !input.value.cultivarId
-  ) {
+  if (!input.value) {
     emit('cultivar', null);
     return;
   }

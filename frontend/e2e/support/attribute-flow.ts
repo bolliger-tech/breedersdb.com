@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { formField, selectOption } from './locators';
+import type { Seeder } from './seed';
 
 // Walk the attribution stepper up to the attribution form: select the form,
 // set the author and pick the cultivar (which auto-advances to the form
@@ -104,4 +105,27 @@ export async function walkToEntityStep(
     .locator('input')
     .fill('E2E Robot');
   await continueButton().click();
+}
+
+// Walk to the entity step of the given attribute page and type the code into
+// the picker's label ID field.
+export async function enterPickerLabelId(
+  page: Page,
+  seed: Seeder,
+  attributePath: string,
+  pickerEntity: 'lot' | 'cultivar' | 'plant-group',
+  code: string,
+): Promise<void> {
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  await walkToEntityStep(
+    page,
+    attributePath,
+    `breedersdb-${pickerEntity}-selector-input-method`,
+    'label-id',
+    form.name,
+  );
+  const input = formField(page, 'Label ID').locator('input');
+  await input.fill(code);
+  await input.press('Enter');
 }

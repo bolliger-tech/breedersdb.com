@@ -29,9 +29,9 @@
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf, VariablesOf } from 'src/graphql';
+import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { lotFragment } from 'src/components/Lot/lotFragment';
@@ -42,8 +42,7 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { lotLabelIdUtils } from 'src/utils/labelIdUtils';
-import { useRouter } from 'vue-router';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, n, d } = useI18n();
 
@@ -225,8 +224,6 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
 const queryLotIdByScannedCode = graphql(`
   query LotIdByScannedCode($where: lots_bool_exp!) {
     lots(where: $where) {
@@ -234,46 +231,22 @@ const queryLotIdByScannedCode = graphql(`
     }
   }
 `);
-const scannedCodeVariables = ref<VariablesOf<typeof queryLotIdByScannedCode>>({
-  where: {},
-});
 
-const urql = await useQuery({
+const onScannedQr = useOpenScannedEntity({
+  target: 'lot',
   query: queryLotIdByScannedCode,
-  variables: scannedCodeVariables,
-  pause: true,
-  context: {
-    additionalTypenames: ['lots', 'cultivars', 'plant_groups', 'plants'],
-  },
+  where: (filter, scanned) =>
+    scanned === 'lot'
+      ? filter
+      : scanned === 'cultivar'
+        ? { cultivars: filter }
+        : scanned === 'plantGroup'
+          ? { cultivars: { plant_groups: filter } }
+          : { cultivars: { plant_groups: { plants: filter } } },
+  getId: (data) => data.lots[0]?.id,
+  path: '/lots',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('lot');
-
-async function onScannedQr(code: string) {
-  const scannedEntityType = acceptScannedCode(code);
-  if (!scannedEntityType) {
-    return;
-  }
-
-  const labelIdFilter = { label_id: { _eq: code } };
-  scannedCodeVariables.value.where =
-    scannedEntityType === 'lot'
-      ? labelIdFilter
-      : scannedEntityType === 'cultivar'
-        ? { cultivars: labelIdFilter }
-        : scannedEntityType === 'plantGroup'
-          ? { cultivars: { plant_groups: labelIdFilter } }
-          : { cultivars: { plant_groups: { plants: labelIdFilter } } };
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id = data.value?.lots?.[0]?.id;
-
-  if (id) {
-    await router.push({ path: `/lots/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

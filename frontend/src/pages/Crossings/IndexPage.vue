@@ -29,9 +29,9 @@
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf, VariablesOf } from 'src/graphql';
+import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { crossingFragment } from 'src/components/Crossing/crossingFragment';
@@ -43,8 +43,7 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { crossingLabelIdUtils } from 'src/utils/labelIdUtils';
-import { useRouter } from 'vue-router';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t } = useI18n();
 
@@ -87,22 +86,14 @@ const {
   search,
   pagination,
   variables: _variables,
-} = useEntityIndexHooks<typeof query>();
-
-const searchedLabelId = computed(() =>
-  crossingLabelIdUtils.parseSearchTerm(search.value),
-);
+} = useEntityIndexHooks<typeof query>({
+  labelIdUtils: crossingLabelIdUtils,
+});
 
 const variables = computed(() => ({
   ..._variables.value,
   where: {
-    _or: [
-      { name: { _ilike: `%${search.value}%` } },
-      ...(searchedLabelId.value
-        ? [{ label_id: { _eq: searchedLabelId.value } }]
-        : []),
-    ],
-    is_variety: { _eq: false },
+    _and: [{ is_variety: { _eq: false } }, ..._variables.value.where._and],
   },
 }));
 
@@ -183,8 +174,6 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
 const queryCrossingIdByScannedCode = graphql(`
   query CrossingIdByScannedCode($where: crossings_bool_exp!) {
     crossings(where: $where) {
@@ -192,37 +181,15 @@ const queryCrossingIdByScannedCode = graphql(`
     }
   }
 `);
-const scannedCodeVariables = ref<
-  VariablesOf<typeof queryCrossingIdByScannedCode>
->({
-  where: {},
-});
 
-const urql = await useQuery({
+const onScannedQr = useOpenScannedEntity({
+  target: 'crossing',
   query: queryCrossingIdByScannedCode,
-  variables: scannedCodeVariables,
-  pause: true,
-  context: { additionalTypenames: ['crossings'] },
+  where: (filter) => filter,
+  getId: (data) => data.crossings[0]?.id,
+  path: '/crossings',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('crossing');
-
-async function onScannedQr(code: string) {
-  if (!acceptScannedCode(code)) {
-    return;
-  }
-
-  scannedCodeVariables.value.where = { label_id: { _eq: code } };
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id = data.value?.crossings?.[0]?.id;
-
-  if (id) {
-    await router.push({ path: `/crossings/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

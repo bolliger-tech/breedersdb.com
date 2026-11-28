@@ -23,7 +23,10 @@ import { useQuery } from '@urql/vue';
 import type { LotFragment } from './lotFragment';
 import { lotFragment } from './lotFragment';
 import { onMounted } from 'vue';
-import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import EntityPicker, {
+  type PickedEntity,
+} from 'src/components/Entity/EntityPicker.vue';
+import { formatLabelIdNotFoundMessage } from 'src/utils/scannedCodeUtils';
 
 const emit = defineEmits<{
   lot: [data: LotFragment | null];
@@ -44,19 +47,7 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  cultivarLabelId: string | null;
-  lotLabelId: string | null;
-  lotId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  cultivarLabelId: null,
-  lotLabelId: null,
-  lotId: null,
-});
+const input = ref<PickedEntity>(null);
 
 const { t } = useI18n();
 
@@ -67,30 +58,14 @@ const error = computed<
     }
   | undefined
 >(() => {
-  if (
-    data.value?.lots.length === 0 &&
-    (input.value.plantLabelId ||
-      input.value.plantGroupLabelId ||
-      input.value.cultivarLabelId ||
-      input.value.lotLabelId)
-  )
+  if (data.value?.lots.length === 0 && input.value && 'labelId' in input.value)
     return {
       type: 'notFound',
-      message: input.value.plantLabelId
-        ? t('plants.errors.labelIdNotFound', {
-            labelId: input.value.plantLabelId,
-          })
-        : input.value.plantGroupLabelId
-          ? t('plantGroups.errors.labelIdNotFound', {
-              labelId: input.value.plantGroupLabelId,
-            })
-          : input.value.cultivarLabelId
-            ? t('cultivars.errors.labelIdNotFound', {
-                labelId: input.value.cultivarLabelId,
-              })
-            : t('lots.errors.labelIdNotFound', {
-                labelId: input.value.lotLabelId,
-              }),
+      message: formatLabelIdNotFoundMessage(
+        input.value.entityType,
+        input.value.labelId,
+        t,
+      ),
     };
   return undefined;
 });
@@ -173,33 +148,21 @@ const queryLotById = graphql(
   `,
   [lotFragment],
 );
+const queryByLabelId = {
+  plant: queryLotByPlantLabelId,
+  plantGroup: queryLotByPlantGroupLabelId,
+  cultivar: queryLotByCultivarLabelId,
+  lot: queryLotByLabelId,
+};
 const query = computed(() =>
-  input.value.lotId
-    ? queryLotById
-    : input.value.plantLabelId
-      ? queryLotByPlantLabelId
-      : input.value.plantGroupLabelId
-        ? queryLotByPlantGroupLabelId
-        : input.value.cultivarLabelId
-          ? queryLotByCultivarLabelId
-          : queryLotByLabelId,
+  input.value && 'labelId' in input.value
+    ? queryByLabelId[input.value.entityType]
+    : queryLotById,
 );
-
-const labelIdForQuery = computed(() => ({
-  labelId:
-    input.value.plantLabelId ||
-    input.value.plantGroupLabelId ||
-    input.value.cultivarLabelId ||
-    input.value.lotLabelId ||
-    '',
-}));
-const entityIdForQuery = computed(() => ({
-  id: input.value.lotId || 0,
-}));
 const variables = computed(() =>
-  entityIdForQuery.value.id > 0
-    ? entityIdForQuery.value
-    : labelIdForQuery.value,
+  input.value && 'labelId' in input.value
+    ? { labelId: input.value.labelId }
+    : { id: input.value?.id ?? 0 },
 );
 
 const {
@@ -225,13 +188,7 @@ watch(data, (d) => {
 });
 
 async function loadLot() {
-  if (
-    !input.value.plantLabelId &&
-    !input.value.plantGroupLabelId &&
-    !input.value.cultivarLabelId &&
-    !input.value.lotLabelId &&
-    !input.value.lotId
-  ) {
+  if (!input.value) {
     emit('lot', null);
     return;
   }

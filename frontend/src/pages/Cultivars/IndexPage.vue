@@ -32,22 +32,21 @@
 import PageLayout from 'src/layouts/PageLayout.vue';
 import type { UseQueryArgs } from '@urql/vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf, VariablesOf } from 'src/graphql';
+import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
 import type { UnwrapRef } from 'vue';
-import { computed, watch, ref, nextTick } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
-import { useRouter } from 'vue-router';
 import { uppercaseFirstLetter } from 'src/utils/stringUtils';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { cultivarLabelIdUtils } from 'src/utils/labelIdUtils';
 
@@ -253,8 +252,6 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
 const queryCultivarIdByScannedCode = graphql(`
   query CultivarIdByScannedCode($where: cultivars_bool_exp!) {
     cultivars(where: $where) {
@@ -262,44 +259,20 @@ const queryCultivarIdByScannedCode = graphql(`
     }
   }
 `);
-const scannedCodeVariables = ref<
-  VariablesOf<typeof queryCultivarIdByScannedCode>
->({
-  where: {},
-});
 
-const urql = await useQuery({
+const onScannedQr = useOpenScannedEntity({
+  target: 'cultivar',
   query: queryCultivarIdByScannedCode,
-  variables: scannedCodeVariables,
-  pause: true,
-  context: { additionalTypenames: ['cultivars', 'plant_groups', 'plants'] },
+  where: (filter, scanned) =>
+    scanned === 'cultivar'
+      ? filter
+      : scanned === 'plantGroup'
+        ? { plant_groups: filter }
+        : { plant_groups: { plants: filter } },
+  getId: (data) => data.cultivars[0]?.id,
+  path: '/cultivars',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('cultivar');
-
-async function onScannedQr(code: string) {
-  const scannedEntityType = acceptScannedCode(code);
-  if (!scannedEntityType) {
-    return;
-  }
-
-  const labelIdFilter = { label_id: { _eq: code } };
-  scannedCodeVariables.value.where =
-    scannedEntityType === 'cultivar'
-      ? labelIdFilter
-      : scannedEntityType === 'plantGroup'
-        ? { plant_groups: labelIdFilter }
-        : { plant_groups: { plants: labelIdFilter } };
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id = data.value?.cultivars?.[0]?.id;
-
-  if (id) {
-    await router.push({ path: `/cultivars/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

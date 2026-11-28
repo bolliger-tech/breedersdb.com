@@ -85,15 +85,16 @@ import {
   parseTypedLabelId,
   formatWrongLabelMessage,
   type PickerEntityType,
-  type ScannedEntityType,
 } from 'src/utils/scannedCodeUtils';
 import {
-  plantGroupLabelIdUtils,
-  cultivarLabelIdUtils,
-  lotLabelIdUtils,
+  labelIdUtilsByEntityType,
+  type LabelledEntityType,
 } from 'src/utils/labelIdUtils';
 
 type InputMethod = 'qr-code' | 'label-id' | 'name';
+
+export type PickedEntity =
+  { entityType: PickerEntityType; labelId: string } | { id: number } | null;
 
 export interface EntityPickerProps {
   entityType: PickerEntityType;
@@ -103,17 +104,7 @@ export interface EntityPickerProps {
 const props = defineProps<EntityPickerProps>();
 
 const emit = defineEmits<{
-  input: [
-    data: {
-      plantLabelId: string | null;
-      plantGroupLabelId: string | null;
-      cultivarLabelId: string | null;
-      lotLabelId: string | null;
-      plantGroupId: number | null;
-      cultivarId: number | null;
-      lotId: number | null;
-    },
-  ];
+  input: [data: PickedEntity];
 }>();
 
 /* eslint-disable @typescript-eslint/no-duplicate-type-constituents */
@@ -131,9 +122,10 @@ const wrongLabelError = ref<string | null>(null);
 const codeError = computed(() => wrongLabelError.value ?? props.error);
 
 const typedLabelId = ref<string | null>(null);
+// a picker only accepts codes of its own entity or of picker entities below it
 const acceptedLabelId = ref<{
-  entityType: ScannedEntityType;
-  value: string;
+  entityType: PickerEntityType;
+  labelId: string;
 } | null>(null);
 const entityId = ref<number | null>(null);
 
@@ -146,23 +138,12 @@ defineExpose({
 });
 
 function emitSelectedInput() {
-  const isNameInput = inputMethod.value === 'name';
-  const pickLabelId = (entityType: ScannedEntityType) =>
-    !isNameInput && acceptedLabelId.value?.entityType === entityType
-      ? acceptedLabelId.value.value
-      : null;
-  const pickEntityId = (entityType: PickerEntityType) =>
-    isNameInput && props.entityType === entityType ? entityId.value : null;
+  if (inputMethod.value !== 'name') {
+    emit('input', acceptedLabelId.value);
+    return;
+  }
 
-  emit('input', {
-    plantLabelId: pickLabelId('plant'),
-    plantGroupLabelId: pickLabelId('plantGroup'),
-    cultivarLabelId: pickLabelId('cultivar'),
-    lotLabelId: pickLabelId('lot'),
-    plantGroupId: pickEntityId('plantGroup'),
-    cultivarId: pickEntityId('cultivar'),
-    lotId: pickEntityId('lot'),
-  });
+  emit('input', entityId.value ? { id: entityId.value } : null);
 }
 
 const localStorageKey = computed(
@@ -227,32 +208,14 @@ const options = computed(() => {
   return options;
 });
 
-// plant label IDs have no letter prefix
-const labelIdPrefix = computed(
-  () =>
-    ({
-      plant: undefined,
-      plantGroup: plantGroupLabelIdUtils.prefix,
-      cultivar: cultivarLabelIdUtils.prefix,
-      lot: lotLabelIdUtils.prefix,
-    })[props.entityType],
+// plant label IDs have no letter prefix ('#' marks eliminated plants)
+const labelIdPrefix = computed(() =>
+  props.entityType === 'plant'
+    ? undefined
+    : labelIdUtilsByEntityType[props.entityType].prefix,
 );
 
-const entityName = computed(() => {
-  switch (props.entityType) {
-    case 'plant':
-      return t('base.entityName.plant', 1);
-    case 'plantGroup':
-      return t('base.entityName.plantGroup', 1);
-    case 'cultivar':
-      return t('base.entityName.cultivar', 1);
-    case 'lot':
-      return t('base.entityName.lot', 1);
-  }
-  // @ts-expect-error don't move into switch so ts complains if we add a new entity type
-  // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-  throw new Error(`Unknown entity type: ${props.entityType}`);
-});
+const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
 
 function onScannedCode(value: string) {
   if (!value) {
@@ -260,10 +223,9 @@ function onScannedCode(value: string) {
   }
 
   const { entityType, accepted } = parseScannedCode(value, props.entityType);
-  // LabelIdUtils is case-sensitive, so 'g...' would get a second prefix
-  const code = entityType === 'plant' ? value : value.toUpperCase();
-
-  if (selectLabelId(entityType, accepted, code)) emitSelectedInput();
+  // show the code as printed in the not found message
+  if (selectLabelId(entityType, accepted, value.toUpperCase()))
+    emitSelectedInput();
 }
 
 function onTypedLabelIdInput() {
@@ -281,9 +243,9 @@ function selectTypedLabelId() {
 }
 
 function selectLabelId(
-  entityType: ScannedEntityType,
+  entityType: LabelledEntityType,
   accepted: boolean,
-  value: string,
+  labelId: string,
 ) {
   if (!accepted) {
     wrongLabelError.value = formatWrongLabelMessage(
@@ -296,7 +258,10 @@ function selectLabelId(
   }
 
   wrongLabelError.value = null;
-  acceptedLabelId.value = { entityType, value };
+  acceptedLabelId.value = {
+    entityType: entityType as PickerEntityType,
+    labelId,
+  };
   return true;
 }
 </script>

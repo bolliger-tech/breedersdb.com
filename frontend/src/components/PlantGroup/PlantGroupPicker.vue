@@ -23,7 +23,10 @@ import { useQuery } from '@urql/vue';
 import type { PlantGroupFragment } from './plantGroupFragment';
 import { plantGroupFragment } from './plantGroupFragment';
 import { onMounted } from 'vue';
-import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import EntityPicker, {
+  type PickedEntity,
+} from 'src/components/Entity/EntityPicker.vue';
+import { formatLabelIdNotFoundMessage } from 'src/utils/scannedCodeUtils';
 
 export interface PlantGroupPickerProps {
   rejectDisabled?: boolean;
@@ -52,19 +55,7 @@ defineExpose({
   },
 });
 
-const input = ref<{
-  plantLabelId: string | null;
-  plantGroupLabelId: string | null;
-  plantGroupId: number | null;
-  cultivarId: number | null;
-  lotId: number | null;
-}>({
-  plantLabelId: null,
-  plantGroupLabelId: null,
-  plantGroupId: null,
-  cultivarId: null,
-  lotId: null,
-});
+const input = ref<PickedEntity>(null);
 
 const { t } = useI18n();
 
@@ -77,17 +68,16 @@ const error = computed<
 >(() => {
   if (
     data.value?.plant_groups.length === 0 &&
-    (input.value.plantLabelId || input.value.plantGroupLabelId)
+    input.value &&
+    'labelId' in input.value
   )
     return {
       type: 'notFound',
-      message: input.value.plantLabelId
-        ? t('plants.errors.labelIdNotFound', {
-            labelId: input.value.plantLabelId,
-          })
-        : t('plantGroups.errors.labelIdNotFound', {
-            labelId: input.value.plantGroupLabelId,
-          }),
+      message: formatLabelIdNotFoundMessage(
+        input.value.entityType,
+        input.value.labelId,
+        t,
+      ),
     };
 
   if (data.value?.plant_groups[0]?.disabled && props.rejectDisabled)
@@ -148,20 +138,16 @@ const queryPlantGroupByPlantLabelId = graphql(
   [plantGroupFragment],
 );
 const query = computed(() =>
-  input.value.plantLabelId
-    ? queryPlantGroupByPlantLabelId
-    : input.value.plantGroupId
-      ? queryPlantGroupById
-      : queryPlantGroupByLabelId,
+  input.value && 'labelId' in input.value
+    ? input.value.entityType === 'plant'
+      ? queryPlantGroupByPlantLabelId
+      : queryPlantGroupByLabelId
+    : queryPlantGroupById,
 );
-const labelIdForQuery = computed(() => ({
-  labelId: input.value.plantLabelId || input.value.plantGroupLabelId || '',
-}));
-const plantGroupIdForQuery = computed(() => ({
-  id: input.value.plantGroupId || 0,
-}));
 const variables = computed(() =>
-  input.value.plantGroupId ? plantGroupIdForQuery.value : labelIdForQuery.value,
+  input.value && 'labelId' in input.value
+    ? { labelId: input.value.labelId }
+    : { id: input.value?.id ?? 0 },
 );
 
 const {
@@ -187,11 +173,7 @@ watch(data, (d) => {
 });
 
 async function loadPlantGroup() {
-  if (
-    !input.value.plantLabelId &&
-    !input.value.plantGroupLabelId &&
-    !input.value.plantGroupId
-  ) {
+  if (!input.value) {
     emit('plantGroup', null);
     return;
   }

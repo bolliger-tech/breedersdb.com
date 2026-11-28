@@ -1,6 +1,6 @@
 import { useQuasar } from 'quasar';
 import { useI18n } from 'src/composables/useI18n';
-import type { ScannedEntityType } from 'src/utils/scannedCodeUtils';
+import type { LabelledEntityType } from 'src/utils/labelIdUtils';
 import {
   parseScannedCode,
   formatWrongLabelMessage,
@@ -11,7 +11,7 @@ import {
  * notifies the user about a wrong label and returns null if the target
  * doesn't accept it.
  */
-export function useAcceptScannedCode(target: ScannedEntityType) {
+export function useAcceptScannedCode(target: LabelledEntityType) {
   const { t } = useI18n();
   const { notify } = useQuasar();
 

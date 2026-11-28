@@ -48,7 +48,7 @@ import { plantGroupLabelIdUtils } from 'src/utils/labelIdUtils';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
-import type { ScannedEntityType } from 'src/utils/scannedCodeUtils';
+import type { LabelledEntityType } from 'src/utils/labelIdUtils';
 import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t } = useI18n();
@@ -239,7 +239,7 @@ const queryPlantGroupIdByPlantLabelId = graphql(`
   }
 `);
 const scannedLabelId = ref({ labelId: '' });
-const scannedEntityType = ref<ScannedEntityType | null>(null);
+const scannedEntityType = ref<LabelledEntityType | null>(null);
 const queryPlantGroupId = computed(() =>
   scannedEntityType.value === 'plantGroup'
     ? queryPlantGroupIdByLabelId

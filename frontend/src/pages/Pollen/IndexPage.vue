@@ -30,9 +30,9 @@
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf, VariablesOf } from 'src/graphql';
+import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { pollenFragment } from 'src/components/Pollen/pollenFragment';
@@ -43,8 +43,7 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { pollenLabelIdUtils } from 'src/utils/labelIdUtils';
-import { useRouter } from 'vue-router';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, d } = useI18n();
 
@@ -183,8 +182,6 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
 const queryPollenIdByScannedCode = graphql(`
   query PollenIdByScannedCode($where: pollen_bool_exp!) {
     pollen(where: $where) {
@@ -192,37 +189,15 @@ const queryPollenIdByScannedCode = graphql(`
     }
   }
 `);
-const scannedCodeVariables = ref<
-  VariablesOf<typeof queryPollenIdByScannedCode>
->({
-  where: {},
-});
 
-const urql = await useQuery({
+const onScannedQr = useOpenScannedEntity({
+  target: 'pollen',
   query: queryPollenIdByScannedCode,
-  variables: scannedCodeVariables,
-  pause: true,
-  context: { additionalTypenames: ['pollen'] },
+  where: (filter) => filter,
+  getId: (data) => data.pollen[0]?.id,
+  path: '/pollen',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('pollen');
-
-async function onScannedQr(code: string) {
-  if (!acceptScannedCode(code)) {
-    return;
-  }
-
-  scannedCodeVariables.value.where = { label_id: { _eq: code } };
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id = data.value?.pollen?.[0]?.id;
-
-  if (id) {
-    await router.push({ path: `/pollen/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

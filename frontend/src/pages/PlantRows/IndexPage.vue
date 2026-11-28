@@ -30,12 +30,11 @@
 
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
-import type { UseQueryArgs } from '@urql/vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf, VariablesOf } from 'src/graphql';
+import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
 import type { UnwrapRef } from 'vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
@@ -47,8 +46,7 @@ import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { plantRowLabelIdUtils } from 'src/utils/labelIdUtils';
-import { useRouter } from 'vue-router';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, d } = useI18n();
 
@@ -91,44 +89,9 @@ const tabs = computed<{ value: UnwrapRef<typeof subset>; label: string }[]>(
   ],
 );
 
-const {
-  search,
-  pagination,
-  variables: _variables,
-} = useEntityIndexHooks<typeof query>({
+const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
   subset,
-});
-
-const variables = computed(() => {
-  const where: UseQueryArgs<typeof query>['variables'] = { _and: [] };
-
-  if (subset.value === 'active') {
-    where._and.push({ disabled: { _eq: false } });
-  } else if (subset.value === 'disabled') {
-    where._and.push({ disabled: { _eq: true } });
-  }
-
-  if (search.value) {
-    const or: UseQueryArgs<typeof query>['variables'] = { _or: [] };
-
-    or._or.push({ name: { _ilike: `%${search.value}%` } });
-
-    const labelId = plantRowLabelIdUtils.parseSearchTerm(search.value);
-    if (labelId) {
-      or._or.push({
-        label_id: {
-          _eq: labelId,
-        },
-      });
-    }
-
-    where._and.push(or);
-  }
-
-  return {
-    ..._variables.value,
-    where,
-  };
+  labelIdUtils: plantRowLabelIdUtils,
 });
 
 const { data, fetching, error } = await useQuery({
@@ -233,8 +196,6 @@ watch(
   { immediate: true },
 );
 
-const router = useRouter();
-
 const queryPlantRowIdByScannedCode = graphql(`
   query PlantRowIdByScannedCode($where: plant_rows_bool_exp!) {
     plant_rows(where: $where) {
@@ -242,37 +203,15 @@ const queryPlantRowIdByScannedCode = graphql(`
     }
   }
 `);
-const scannedCodeVariables = ref<
-  VariablesOf<typeof queryPlantRowIdByScannedCode>
->({
-  where: {},
-});
 
-const urql = await useQuery({
+const onScannedQr = useOpenScannedEntity({
+  target: 'plantRow',
   query: queryPlantRowIdByScannedCode,
-  variables: scannedCodeVariables,
-  pause: true,
-  context: { additionalTypenames: ['plant_rows'] },
+  where: (filter) => filter,
+  getId: (data) => data.plant_rows[0]?.id,
+  path: '/rows',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('plantRow');
-
-async function onScannedQr(code: string) {
-  if (!acceptScannedCode(code)) {
-    return;
-  }
-
-  scannedCodeVariables.value.where = { label_id: { _eq: code } };
-  await nextTick();
-  const { data } = await urql.executeQuery();
-  const id = data.value?.plant_rows?.[0]?.id;
-
-  if (id) {
-    await router.push({ path: `/rows/${id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

@@ -1,4 +1,4 @@
-class LabelIdUtils {
+export class LabelIdUtils {
   constructor(
     public readonly prefix: string,
     private readonly unprefixedLabelIdLength: number,
@@ -74,3 +74,27 @@ export const crossingLabelIdUtils = new LabelIdUtils('X', 8);
 export const motherPlantLabelIdUtils = new LabelIdUtils('M', 8);
 export const pollenLabelIdUtils = new LabelIdUtils('P', 8);
 export const plantRowLabelIdUtils = new LabelIdUtils('R', 8);
+
+export type LabelledEntityType =
+  | 'plant'
+  | 'plantGroup'
+  | 'lot'
+  | 'cultivar'
+  | 'crossing'
+  | 'motherPlant'
+  | 'pollen'
+  | 'plantRow';
+
+export const labelIdUtilsByEntityType: Record<
+  LabelledEntityType,
+  LabelIdUtils
+> = {
+  plant: plantLabelIdUtils,
+  plantGroup: plantGroupLabelIdUtils,
+  lot: lotLabelIdUtils,
+  cultivar: cultivarLabelIdUtils,
+  crossing: crossingLabelIdUtils,
+  motherPlant: motherPlantLabelIdUtils,
+  pollen: pollenLabelIdUtils,
+  plantRow: plantRowLabelIdUtils,
+};

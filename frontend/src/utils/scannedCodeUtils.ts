@@ -1,50 +1,20 @@
 import type { TFunc } from 'src/composables/useI18n';
 import {
-  plantGroupLabelIdUtils,
-  lotLabelIdUtils,
-  cultivarLabelIdUtils,
-  crossingLabelIdUtils,
-  motherPlantLabelIdUtils,
-  pollenLabelIdUtils,
-  plantRowLabelIdUtils,
-  plantLabelIdUtils,
+  labelIdUtilsByEntityType,
+  type LabelledEntityType,
 } from 'src/utils/labelIdUtils';
-
-export type ScannedEntityType =
-  | 'plant'
-  | 'plantGroup'
-  | 'lot'
-  | 'cultivar'
-  | 'crossing'
-  | 'motherPlant'
-  | 'pollen'
-  | 'plantRow';
-
-const labelIdUtilsByEntityType: Record<
-  ScannedEntityType,
-  typeof plantLabelIdUtils
-> = {
-  plant: plantLabelIdUtils,
-  plantGroup: plantGroupLabelIdUtils,
-  lot: lotLabelIdUtils,
-  cultivar: cultivarLabelIdUtils,
-  crossing: crossingLabelIdUtils,
-  motherPlant: motherPlantLabelIdUtils,
-  pollen: pollenLabelIdUtils,
-  plantRow: plantRowLabelIdUtils,
-};
 
 // plant label IDs have no letter prefix
 const entityTypeByPrefix = Object.fromEntries(
   Object.entries(labelIdUtilsByEntityType)
     .filter(([entityType]) => entityType !== 'plant')
     .map(([entityType, utils]) => [utils.prefix, entityType]),
-) as Record<string, ScannedEntityType>;
+) as Record<string, LabelledEntityType>;
 
 // A target accepts codes of its own entity and of anything below it in the
 // breeding hierarchy (plant → plant group → cultivar → lot). Mother plants
 // accept plant codes to search for them.
-const acceptedEntityTypes: Record<ScannedEntityType, ScannedEntityType[]> = {
+const acceptedEntityTypes: Record<LabelledEntityType, LabelledEntityType[]> = {
   plant: ['plant'],
   plantGroup: ['plantGroup', 'plant'],
   cultivar: ['cultivar', 'plantGroup', 'plant'],
@@ -55,7 +25,7 @@ const acceptedEntityTypes: Record<ScannedEntityType, ScannedEntityType[]> = {
   plantRow: ['plantRow'],
 };
 
-export function parseScannedCode(code: string, target: ScannedEntityType) {
+export function parseScannedCode(code: string, target: LabelledEntityType) {
   // plant label IDs are entered by the user and start with a digit or '#'
   const entityType =
     entityTypeByPrefix[code.charAt(0).toUpperCase()] ?? 'plant';
@@ -92,23 +62,34 @@ export function parseTypedLabelId(text: string, picker: PickerEntityType) {
   }
 
   const scanned = parseScannedCode(text, picker);
-  // plant codes without '#' are kept as typed. LabelIdUtils is
-  // case-sensitive, so 'g...' would get a second prefix.
-  const isPrefixed =
-    scanned.entityType !== 'plant' || plantLabelIdUtils.isPrefixed(text);
-  const labelId = isPrefixed
-    ? labelIdUtilsByEntityType[scanned.entityType].zeroFill(text.toUpperCase())
-    : text;
+  // LabelIdUtils is case-sensitive, so 'g...' would get a second prefix
+  const labelId = labelIdUtilsByEntityType[scanned.entityType].zeroFill(
+    text.toUpperCase(),
+  );
   return { ...scanned, labelId };
 }
 
 export function formatWrongLabelMessage(
-  scanned: ScannedEntityType,
-  target: ScannedEntityType,
+  scanned: LabelledEntityType,
+  target: LabelledEntityType,
   t: TFunc,
 ) {
   return t('entity.wrongLabel', {
     scanned: t(`base.entityName.${scanned}`, 1),
     target: t(`base.entityName.${target}`, 1),
   });
+}
+
+export function formatLabelIdNotFoundMessage(
+  entityType: PickerEntityType,
+  labelId: string,
+  t: TFunc,
+) {
+  const namespace = {
+    plant: 'plants',
+    plantGroup: 'plantGroups',
+    cultivar: 'cultivars',
+    lot: 'lots',
+  } as const;
+  return t(`${namespace[entityType]}.errors.labelIdNotFound`, { labelId });
 }

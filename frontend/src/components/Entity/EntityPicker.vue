@@ -225,8 +225,23 @@ const labelIdPrefix = computed(() =>
 
 const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
 
+// The scanner reports a code on every frame while it is in view. Failed
+// lookups aren't cached, so offline every frame would send a request. Look a
+// code up once while it stays in view; showing it again after a pause
+// retries, e.g. once back online.
+const SAME_CODE_PAUSE_MS = 1000;
+let lastScan = { code: '', time: 0 };
+
 function onScannedCode(value: string) {
   if (!value) {
+    return;
+  }
+
+  const now = Date.now();
+  const isSameScan =
+    value === lastScan.code && now - lastScan.time < SAME_CODE_PAUSE_MS;
+  lastScan = { code: value, time: now };
+  if (isSameScan) {
     return;
   }
 

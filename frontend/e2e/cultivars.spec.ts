@@ -130,10 +130,10 @@ async function enterCultivarLabelId(
     page,
     '/#/cultivars/attribute',
     'breedersdb-cultivar-selector-input-method',
-    'cultivar-label-id',
+    'label-id',
     form.name,
   );
-  const input = formField(page, 'Cultivar label ID').locator('input');
+  const input = formField(page, 'Label ID').locator('input');
   await input.fill(code);
   await input.press('Enter');
 }
@@ -170,7 +170,7 @@ test('the cultivar picker selects the cultivar of a plant group label id', async
 
 test('the cultivar picker rejects a lot label', async ({ page, seed }) => {
   await enterCultivarLabelId(page, seed, 'L00000001');
-  await expect(formField(page, 'Cultivar label ID')).toContainText(
+  await expect(formField(page, 'Label ID')).toContainText(
     'This is a lot label. Scan a cultivar label.',
   );
 });
@@ -179,8 +179,8 @@ test('the cultivar picker reports an unknown cultivar label id', async ({
   page,
   seed,
 }) => {
-  await enterCultivarLabelId(page, seed, '99999999');
-  await expect(formField(page, 'Cultivar label ID')).toContainText(
-    'Cultivar C99999999 not found',
+  await enterCultivarLabelId(page, seed, '9999999');
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Cultivar C09999999 not found',
   );
 });

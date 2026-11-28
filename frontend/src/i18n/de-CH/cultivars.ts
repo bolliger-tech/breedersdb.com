@@ -23,7 +23,6 @@ export const cultivars = {
       'Das gewählte Los stammt von diesem Cultivar ab. Das Cultivar kann darum nicht dazu gehören.',
   },
   errors: {
-    labelIdinvalid: 'Ungültige Etiketten-ID',
     labelIdNotFound: 'Das Cultivar {labelId} wurde nicht gefunden',
   },
   breedersCultivar: 'Zuchtnummer | Zuchtnummern',

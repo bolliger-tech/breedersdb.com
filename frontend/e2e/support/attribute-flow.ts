@@ -4,7 +4,7 @@ import { formField, selectOption } from './locators';
 
 // Walk the attribution stepper up to the attribution form: select the form,
 // set the author and pick the cultivar (which auto-advances to the form
-// step). The picker mode is preseeded to name-select: the default QR scanner
+// step). The picker mode is preseeded to name: the default QR scanner
 // mode needs a camera and floods the console with NotSupportedError in
 // headless (Quasar LocalStorage prefixes string values with __q_strn|).
 export async function walkToForm(
@@ -16,7 +16,7 @@ export async function walkToForm(
   await page.addInitScript(() =>
     localStorage.setItem(
       'breedersdb-cultivar-selector-input-method',
-      '__q_strn|cultivar-select',
+      '__q_strn|name',
     ),
   );
   // addInitScript only runs on a fresh document; goto guarantees one (see

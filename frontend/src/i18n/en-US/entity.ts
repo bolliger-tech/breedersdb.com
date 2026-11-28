@@ -58,15 +58,13 @@ export const entity = {
   nameSegmentDataError:
     'Failed to load data. Auto-fill not available, limited validation only.',
 
-  labelIdOmitZeros: 'You can omit leading zeros',
-
   picker: {
     inputMethod: 'Select {entity} by',
     scanQrCode: 'QR code',
-    plantLabelId: 'Plant label ID',
-    plantGroupLabelId: 'Group label ID',
-    cultivarLabelId: 'Cultivar label ID',
-    lotLabelId: 'Lot label ID',
+    labelId: 'Label ID',
+    labelIdHint:
+      'Any label ID. For a {entity} label, the number without leading zeros is enough.',
+    name: 'Name',
     plantGroupSelect: 'Group name',
     cultivarName: 'Cultivar name',
     lotName: 'Lot name',

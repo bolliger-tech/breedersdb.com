@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { parseScannedCode, formatWrongLabelMessage } from './scannedCodeUtils';
+import {
+  parseScannedCode,
+  parseTypedLabelId,
+  formatWrongLabelMessage,
+} from './scannedCodeUtils';
 import type { TFunc } from 'src/composables/useI18n';
 
 describe('parseScannedCode', () => {
@@ -68,6 +72,98 @@ describe('parseScannedCode', () => {
         expect(parseScannedCode(code, target)).toEqual({
           entityType,
           accepted: isAccepted,
+        });
+      },
+    );
+  });
+});
+
+describe('parseTypedLabelId', () => {
+  describe('digits only, fewer than 8: label ID of the picker entity', () => {
+    it.each([
+      ['42', 'plant', '00000042'],
+      ['42', 'plantGroup', 'G00000042'],
+      ['42', 'cultivar', 'C00000042'],
+      ['42', 'lot', 'L00000042'],
+      ['1234567', 'lot', 'L01234567'],
+    ] as const)('%s in the %s picker is %s', (text, picker, labelId) => {
+      expect(parseTypedLabelId(text, picker)).toEqual({
+        entityType: picker,
+        accepted: true,
+        labelId,
+      });
+    });
+  });
+
+  describe('digits only, exactly 8: plant label ID', () => {
+    it.each(['plant', 'plantGroup', 'cultivar', 'lot'] as const)(
+      'in the %s picker',
+      (picker) => {
+        expect(parseTypedLabelId('00012345', picker)).toEqual({
+          entityType: 'plant',
+          accepted: true,
+          labelId: '00012345',
+        });
+      },
+    );
+  });
+
+  describe('#: zero-filled eliminated plant label ID', () => {
+    it.each(['plant', 'plantGroup', 'cultivar', 'lot'] as const)(
+      'in the %s picker',
+      (picker) => {
+        expect(parseTypedLabelId('#123', picker)).toEqual({
+          entityType: 'plant',
+          accepted: true,
+          labelId: '#00000123',
+        });
+        expect(parseTypedLabelId('#00012345', picker)).toEqual({
+          entityType: 'plant',
+          accepted: true,
+          labelId: '#00012345',
+        });
+      },
+    );
+  });
+
+  describe('letter prefix: zero-filled code, accepted as if scanned', () => {
+    const codes = {
+      plantGroup: ['g7', 'G00000007'],
+      cultivar: ['c7', 'C00000007'],
+      lot: ['L00000007', 'L00000007'],
+      crossing: ['x7', 'X00000007'],
+      motherPlant: ['M7', 'M00000007'],
+      pollen: ['p7', 'P00000007'],
+      plantRow: ['r7', 'R00000007'],
+    } as const;
+
+    const accepted = {
+      plant: [],
+      plantGroup: ['plantGroup'],
+      cultivar: ['cultivar', 'plantGroup'],
+      lot: ['lot', 'cultivar', 'plantGroup'],
+    } as const;
+
+    const cells = Object.entries(accepted).flatMap(([picker, types]) =>
+      Object.entries(codes).map(
+        ([entityType, [text, labelId]]) =>
+          [
+            picker as keyof typeof accepted,
+            text,
+            entityType,
+            labelId,
+            (types as readonly string[]).includes(entityType),
+          ] as const,
+      ),
+    );
+
+    it.each(cells)(
+      '%s picker, %s is a %s code %s, accepted=%s',
+      (picker, text, entityType, labelId, isAccepted) => {
+        expect(parseTypedLabelId(text, picker)).toEqual({
+          entityType,
+          accepted: isAccepted,
+          labelId,
         });
       },
     );

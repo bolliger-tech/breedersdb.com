@@ -28,7 +28,6 @@ export const cultivars = {
   },
 
   errors: {
-    labelIdinvalid: 'Invalid label ID',
     labelIdNotFound: 'Cultivar {labelId} not found',
   },
 

@@ -25,7 +25,6 @@ export const lots = {
   },
 
   errors: {
-    labelIdinvalid: 'Invalid label ID',
     labelIdNotFound: 'Lot {labelId} not found',
   },
 

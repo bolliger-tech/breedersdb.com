@@ -26,13 +26,13 @@ test('attribute stepper saves on plants', async ({ page, seed }) => {
     page,
     '/#/plants/attribute',
     'breedersdb-plant-selector-input-method',
-    'plant-label-id',
+    'label-id',
     form.name,
   );
 
   // entering the label id + Enter loads the plant and advances to the form
-  await formField(page, 'Plant label ID').locator('input').fill(plant.label_id);
-  await formField(page, 'Plant label ID').locator('input').press('Enter');
+  await formField(page, 'Label ID').locator('input').fill(plant.label_id);
+  await formField(page, 'Label ID').locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     plant.label_id,
   );
@@ -52,7 +52,7 @@ test('attribute stepper saves on plant groups', async ({ page, seed }) => {
     page,
     '/#/groups/attribute',
     'breedersdb-plant-group-selector-input-method',
-    'plant-group-select',
+    'name',
     form.name,
   );
 
@@ -78,7 +78,7 @@ test('attribute stepper saves on lots', async ({ page, seed }) => {
     page,
     '/#/lots/attribute',
     'breedersdb-lot-selector-input-method',
-    'lot-select',
+    'name',
     form.name,
   );
 

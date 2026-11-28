@@ -49,16 +49,12 @@ const input = ref<{
   plantGroupLabelId: string | null;
   cultivarLabelId: string | null;
   lotLabelId: string | null;
-  plantGroupId: number | null;
-  cultivarId: number | null;
   lotId: number | null;
 }>({
   plantLabelId: null,
   plantGroupLabelId: null,
   cultivarLabelId: null,
   lotLabelId: null,
-  plantGroupId: null,
-  cultivarId: null,
   lotId: null,
 });
 
@@ -163,34 +159,6 @@ const queryLotByLabelId = graphql(
   `,
   [lotFragment],
 );
-const queryLotByPlantGroupId = graphql(
-  `
-    query LotByPlantGroupId(
-      $id: Int!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(where: { cultivars: { plant_groups: { id: { _eq: $id } } } }) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
-const queryLotByCultivarId = graphql(
-  `
-    query LotByCultivarId(
-      $id: Int!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(where: { cultivars: { id: { _eq: $id } } }) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
 const queryLotById = graphql(
   `
     query LotById(
@@ -208,17 +176,13 @@ const queryLotById = graphql(
 const query = computed(() =>
   input.value.lotId
     ? queryLotById
-    : input.value.cultivarId
-      ? queryLotByCultivarId
-      : input.value.plantLabelId
-        ? queryLotByPlantLabelId
-        : input.value.plantGroupLabelId
-          ? queryLotByPlantGroupLabelId
-          : input.value.cultivarLabelId
-            ? queryLotByCultivarLabelId
-            : input.value.lotLabelId
-              ? queryLotByLabelId
-              : queryLotByPlantGroupId,
+    : input.value.plantLabelId
+      ? queryLotByPlantLabelId
+      : input.value.plantGroupLabelId
+        ? queryLotByPlantGroupLabelId
+        : input.value.cultivarLabelId
+          ? queryLotByCultivarLabelId
+          : queryLotByLabelId,
 );
 
 const labelIdForQuery = computed(() => ({
@@ -230,11 +194,7 @@ const labelIdForQuery = computed(() => ({
     '',
 }));
 const entityIdForQuery = computed(() => ({
-  id:
-    input.value.lotId ||
-    input.value.cultivarId ||
-    input.value.plantGroupId ||
-    0,
+  id: input.value.lotId || 0,
 }));
 const variables = computed(() =>
   entityIdForQuery.value.id > 0
@@ -270,8 +230,6 @@ async function loadLot() {
     !input.value.plantGroupLabelId &&
     !input.value.cultivarLabelId &&
     !input.value.lotLabelId &&
-    !input.value.plantGroupId &&
-    !input.value.cultivarId &&
     !input.value.lotId
   ) {
     emit('lot', null);

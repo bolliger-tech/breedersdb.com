@@ -43,7 +43,6 @@ export const plantGroups = {
   },
 
   errors: {
-    labelIdinvalid: 'Invalid label ID',
     disabledNotAllowed: "Disabled groups can't be used here",
     labelIdNotFound: 'Group {labelId} not found',
   },

@@ -12,7 +12,7 @@ test('the eliminate stepper eliminates a plant', async ({ page, seed }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
       'breedersdb-plant-selector-input-method',
-      '__q_strn|plant-label-id',
+      '__q_strn|label-id',
     ),
   );
   await page.goto('/#/plants/eliminate');

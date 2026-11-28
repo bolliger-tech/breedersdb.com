@@ -50,14 +50,13 @@ export const entity = {
   autoFillNextSegment: 'Auto-Ausfüllen',
   nameSegmentDataError:
     'Fehler beim Laden der Daten. Auto-Ausfüllen nicht verfügbar und nur begrenzte Validierung möglich.',
-  labelIdOmitZeros: 'Du kannst führende Nullen weglassen',
   picker: {
     inputMethod: '{entity} auswählen mit',
     scanQrCode: 'QR-code',
-    plantLabelId: 'Etiketten-ID (Pflanze)',
-    plantGroupLabelId: 'Etiketten-ID (Gruppe)',
-    cultivarLabelId: 'Etiketten-ID (Cultivar)',
-    lotLabelId: 'Etiketten-ID (Los)',
+    labelId: 'Etiketten-ID',
+    labelIdHint:
+      'Beliebige Etiketten-ID. Für ein Etikett vom Typ «{entity}» genügt die Zahl ohne führende Nullen.',
+    name: 'Name',
     plantGroupSelect: 'Gruppen-Name',
     cultivarName: 'Cultivar-Name',
     lotName: 'Los-Name',

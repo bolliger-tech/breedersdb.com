@@ -133,10 +133,10 @@ async function enterLotLabelId(
     page,
     '/#/lots/attribute',
     'breedersdb-lot-selector-input-method',
-    'lot-label-id',
+    'label-id',
     form.name,
   );
-  const input = formField(page, 'Lot label ID').locator('input');
+  const input = formField(page, 'Label ID').locator('input');
   await input.fill(code);
   await input.press('Enter');
 }
@@ -172,7 +172,24 @@ test('the lot picker selects the lot of a cultivar label id', async ({
   const lot = await seed.lot();
   const cultivar = await seed.cultivar({ lotId: lot.id });
 
-  await enterLotLabelId(page, seed, `C${String(cultivar.id).padStart(8, '0')}`);
+  // leading zeros may be omitted after the prefix too
+  await enterLotLabelId(page, seed, `c${cultivar.id}`);
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+// eight digits are a plant label ID, as a keyboard scanner types it
+test('the lot picker selects the lot of a plant label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+  const plant = await seed.plant({ plantGroupId: group.id });
+
+  await enterLotLabelId(page, seed, plant.label_id);
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     lot.full_name,
   );
@@ -180,7 +197,7 @@ test('the lot picker selects the lot of a cultivar label id', async ({
 
 test('the lot picker rejects a crossing label', async ({ page, seed }) => {
   await enterLotLabelId(page, seed, 'X00000001');
-  await expect(formField(page, 'Lot label ID')).toContainText(
+  await expect(formField(page, 'Label ID')).toContainText(
     'This is a crossing label. Scan a lot label.',
   );
 });
@@ -189,8 +206,8 @@ test('the lot picker reports an unknown lot label id', async ({
   page,
   seed,
 }) => {
-  await enterLotLabelId(page, seed, '99999999');
-  await expect(formField(page, 'Lot label ID')).toContainText(
-    'Lot L99999999 not found',
+  await enterLotLabelId(page, seed, '9999999');
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Lot L09999999 not found',
   );
 });

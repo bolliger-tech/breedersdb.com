@@ -7,6 +7,7 @@ import {
   motherPlantLabelIdUtils,
   pollenLabelIdUtils,
   plantRowLabelIdUtils,
+  plantLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 
 export type ScannedEntityType =
@@ -19,15 +20,26 @@ export type ScannedEntityType =
   | 'pollen'
   | 'plantRow';
 
-const entityTypeByPrefix: Record<string, ScannedEntityType> = {
-  [plantGroupLabelIdUtils.prefix]: 'plantGroup',
-  [lotLabelIdUtils.prefix]: 'lot',
-  [cultivarLabelIdUtils.prefix]: 'cultivar',
-  [crossingLabelIdUtils.prefix]: 'crossing',
-  [motherPlantLabelIdUtils.prefix]: 'motherPlant',
-  [pollenLabelIdUtils.prefix]: 'pollen',
-  [plantRowLabelIdUtils.prefix]: 'plantRow',
+const labelIdUtilsByEntityType: Record<
+  ScannedEntityType,
+  typeof plantLabelIdUtils
+> = {
+  plant: plantLabelIdUtils,
+  plantGroup: plantGroupLabelIdUtils,
+  lot: lotLabelIdUtils,
+  cultivar: cultivarLabelIdUtils,
+  crossing: crossingLabelIdUtils,
+  motherPlant: motherPlantLabelIdUtils,
+  pollen: pollenLabelIdUtils,
+  plantRow: plantRowLabelIdUtils,
 };
+
+// plant label IDs have no letter prefix
+const entityTypeByPrefix = Object.fromEntries(
+  Object.entries(labelIdUtilsByEntityType)
+    .filter(([entityType]) => entityType !== 'plant')
+    .map(([entityType, utils]) => [utils.prefix, entityType]),
+) as Record<string, ScannedEntityType>;
 
 // A target accepts codes of its own entity and of anything below it in the
 // breeding hierarchy (plant → plant group → cultivar → lot). Mother plants
@@ -52,6 +64,33 @@ export function parseScannedCode(code: string, target: ScannedEntityType) {
     entityType,
     accepted: acceptedEntityTypes[target].includes(entityType),
   };
+}
+
+export type PickerEntityType = 'plant' | 'plantGroup' | 'cultivar' | 'lot';
+
+// Resolves a label ID typed into a picker. A keyboard scanner types the full
+// code, so only a short number is taken as the picker entity's own label ID,
+// typed without prefix and leading zeros.
+export function parseTypedLabelId(text: string, picker: PickerEntityType) {
+  if (/^\d{1,7}$/.test(text)) {
+    const utils = labelIdUtilsByEntityType[picker];
+    const zeroFilled = utils.zeroFill(text);
+    return {
+      entityType: picker,
+      accepted: true,
+      labelId: picker === 'plant' ? zeroFilled : utils.addPrefix(zeroFilled),
+    };
+  }
+
+  const scanned = parseScannedCode(text, picker);
+  // plant codes without '#' are kept as typed. LabelIdUtils is
+  // case-sensitive, so 'g...' would get a second prefix.
+  const isPrefixed =
+    scanned.entityType !== 'plant' || plantLabelIdUtils.isPrefixed(text);
+  const labelId = isPrefixed
+    ? labelIdUtilsByEntityType[scanned.entityType].zeroFill(text.toUpperCase())
+    : text;
+  return { ...scanned, labelId };
 }
 
 export function formatWrongLabelMessage(

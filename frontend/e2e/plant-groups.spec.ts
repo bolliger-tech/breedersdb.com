@@ -81,10 +81,10 @@ async function enterPlantGroupLabelId(
     page,
     '/#/groups/attribute',
     'breedersdb-plant-group-selector-input-method',
-    'plant-group-label-id',
+    'label-id',
     form.name,
   );
-  const input = formField(page, 'Group label ID').locator('input');
+  const input = formField(page, 'Label ID').locator('input');
   await input.fill(code);
   await input.press('Enter');
 }
@@ -109,14 +109,14 @@ test('the plant group picker reads a typed plant code as a plant', async ({
   seed,
 }) => {
   await enterPlantGroupLabelId(page, seed, '#99999999');
-  await expect(formField(page, 'Group label ID')).toContainText(
+  await expect(formField(page, 'Label ID')).toContainText(
     'Plant #99999999 not found',
   );
 });
 
 test('the plant group picker rejects a lot label', async ({ page, seed }) => {
   await enterPlantGroupLabelId(page, seed, 'L00000001');
-  await expect(formField(page, 'Group label ID')).toContainText(
+  await expect(formField(page, 'Label ID')).toContainText(
     'This is a lot label. Scan a group label.',
   );
 });

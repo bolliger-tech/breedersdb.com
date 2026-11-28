@@ -31,7 +31,6 @@ export const plants = {
       'Etiketten-ID wird bereits verwendet. Die nächste freie Etiketten-ID ist {labelId}',
     labelIdNotUnique:
       'Etiketten-ID wird bereits verwendet. Die nächste freie Etiketten-ID ist unbekannt.',
-    labelIdinvalid: 'Ungültige Etiketten-ID',
     eliminatedNotAllowed:
       'Eliminierte Pflanzen können hier nicht verwendet werden',
     labelIdNotFound: 'Die Pflanze {labelId} wurde nicht gefunden',

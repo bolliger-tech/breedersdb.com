@@ -14,7 +14,7 @@
       :view-entity-path-getter="(id) => `/mother-plants/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
-      @scanned-qr="(code) => (search = code)"
+      @scanned-qr="onScannedQr"
       @export="onExport"
     >
       <template #[`body-cell-plant.label_id`]="cellProps">
@@ -41,6 +41,7 @@ import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t, n, d } = useI18n();
 
@@ -201,6 +202,16 @@ watch(
   },
   { immediate: true },
 );
+
+const acceptScannedCode = useAcceptScannedCode('motherPlant');
+
+function onScannedQr(code: string) {
+  if (!acceptScannedCode(code)) {
+    return;
+  }
+
+  search.value = code;
+}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

@@ -41,6 +41,8 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import type { ScannedEntityType } from 'src/utils/scannedCodeUtils';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t } = useI18n();
 
@@ -254,8 +256,9 @@ const queryCultivarIdByPlantLabelId = graphql(`
   }
 `);
 const scannedLabelId = ref({ labelId: '' });
+const scannedEntityType = ref<ScannedEntityType | null>(null);
 const queryCultivarId = computed(() =>
-  scannedLabelId.value.labelId.startsWith('G')
+  scannedEntityType.value === 'plantGroup'
     ? queryCultivarIdByPlantGroupLabelId
     : queryCultivarIdByPlantLabelId,
 );
@@ -267,7 +270,20 @@ const urql = await useQuery({
   context: { additionalTypenames: ['plants'] },
 });
 
+const acceptScannedCode = useAcceptScannedCode('cultivar');
+
 async function onScannedQr(code: string) {
+  scannedEntityType.value = acceptScannedCode(code);
+  if (!scannedEntityType.value) {
+    return;
+  }
+
+  // cultivar codes can't be resolved yet
+  if (scannedEntityType.value === 'cultivar') {
+    search.value = code;
+    return;
+  }
+
   scannedLabelId.value.labelId = code;
   await nextTick();
   const { data } = await urql.executeQuery();

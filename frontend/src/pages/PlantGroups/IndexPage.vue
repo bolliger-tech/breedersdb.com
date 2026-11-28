@@ -48,6 +48,8 @@ import { plantGroupLabelIdUtils } from 'src/utils/labelIdUtils';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import type { ScannedEntityType } from 'src/utils/scannedCodeUtils';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t } = useI18n();
 
@@ -239,8 +241,9 @@ const queryPlantGroupIdByPlantLabelId = graphql(`
   }
 `);
 const scannedLabelId = ref({ labelId: '' });
+const scannedEntityType = ref<ScannedEntityType | null>(null);
 const queryPlantGroupId = computed(() =>
-  scannedLabelId.value.labelId.startsWith('G')
+  scannedEntityType.value === 'plantGroup'
     ? queryPlantGroupIdByLabelId
     : queryPlantGroupIdByPlantLabelId,
 );
@@ -252,7 +255,14 @@ const urql = await useQuery({
   context: { additionalTypenames: ['plant_groups', 'plants'] },
 });
 
+const acceptScannedCode = useAcceptScannedCode('plantGroup');
+
 async function onScannedQr(code: string) {
+  scannedEntityType.value = acceptScannedCode(code);
+  if (!scannedEntityType.value) {
+    return;
+  }
+
   scannedLabelId.value.labelId = code;
   await nextTick();
   const { data } = await urql.executeQuery();

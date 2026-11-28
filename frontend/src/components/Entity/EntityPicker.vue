@@ -17,8 +17,8 @@
     <div v-if="inputMethod === 'qr-code'" class="q-py-sm">
       <BaseQrScanner
         ref="inputRef"
-        :error-message="error"
-        :error="!!error"
+        :error-message="qrError"
+        :error="!!qrError"
         @change="onQrInput"
       />
     </div>
@@ -141,6 +141,10 @@ import {
   plantLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 import PlantGroupSelect from '../PlantGroup/PlantGroupSelect.vue';
+import {
+  parseScannedCode,
+  formatWrongLabelMessage,
+} from 'src/utils/scannedCodeUtils';
 
 type InputMethod =
   | 'qr-code'
@@ -180,6 +184,9 @@ type InputComponent = InstanceType<
 
 const inputRef = ref<InputComponent | null>(null);
 
+const wrongLabelError = ref<string | null>(null);
+const qrError = computed(() => wrongLabelError.value ?? props.error);
+
 const plantLabelId = ref<string | null>(null);
 const plantGroupLabelId = ref<string | null>(null);
 const plantGroupId = ref<number | null>(null);
@@ -218,7 +225,10 @@ const { localStorage } = useQuasar();
 const inputMethod = ref<InputMethod>(
   localStorage.getItem<InputMethod>(localStorageKey.value) ?? 'qr-code',
 );
-watch(inputMethod, (v) => localStorage.set(localStorageKey.value, v));
+watch(inputMethod, (v) => {
+  localStorage.set(localStorageKey.value, v);
+  wrongLabelError.value = null;
+});
 
 const inputMethodIsValid = computed(() => {
   if (inputMethod.value === 'qr-code') return true;
@@ -327,15 +337,32 @@ const entityName = computed(() => {
 });
 
 async function onQrInput(value: string) {
-  const _plantGroupLabelId = value && value.startsWith('G') ? value : null;
-  const _plantLabelId = !_plantGroupLabelId ? value : null;
-
-  if (!_plantLabelId && !_plantGroupLabelId) {
+  if (!value) {
     return;
   }
 
-  plantLabelId.value = _plantLabelId;
-  plantGroupLabelId.value = _plantGroupLabelId;
+  const { entityType, accepted } = parseScannedCode(value, props.entityType);
+
+  if (!accepted) {
+    wrongLabelError.value = formatWrongLabelMessage(
+      entityType,
+      props.entityType,
+      t,
+    );
+    return;
+  }
+
+  wrongLabelError.value = null;
+
+  // other accepted entity types can't be resolved yet
+  if (entityType !== 'plant' && entityType !== 'plantGroup') {
+    return;
+  }
+
+  plantLabelId.value = entityType === 'plant' ? value : null;
+  // LabelIdUtils is case-sensitive, so 'g...' would get a second prefix
+  plantGroupLabelId.value =
+    entityType === 'plantGroup' ? value.toUpperCase() : null;
   plantGroupId.value = null;
   cultivarId.value = null;
   lotId.value = null;

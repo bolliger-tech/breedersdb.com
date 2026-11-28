@@ -15,6 +15,8 @@ export const entity = {
   add: 'Hinzufügen',
   search: 'Liste durchsuchen',
   searchPlaceholderName: 'Nach Namen suchen',
+  wrongLabel:
+    'Dies ist ein Etikett vom Typ «{scanned}». Scanne ein Etikett vom Typ «{target}».',
   tabs: {
     active: 'Aktiv',
     disabled: 'Deaktiviert',

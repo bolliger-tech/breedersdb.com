@@ -43,6 +43,7 @@ import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { plantFragment } from 'src/components/Plant/plantFragment';
 import { useRouter } from 'vue-router';
 import { plantLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
@@ -306,7 +307,13 @@ const urql = await useQuery({
   context: { additionalTypenames: ['plants'] },
 });
 
+const acceptScannedCode = useAcceptScannedCode('plant');
+
 async function onScannedQr(code: string) {
+  if (!acceptScannedCode(code)) {
+    return;
+  }
+
   variablesPlantByLabelId.value.labelId = code;
   await nextTick();
   const result = await urql.executeQuery();

@@ -16,6 +16,7 @@ export const entity = {
   add: 'Add new',
   search: 'Search list',
   searchPlaceholderName: 'Search by name',
+  wrongLabel: 'This is a {scanned} label. Scan a {target} label.',
 
   tabs: {
     active: 'Active',

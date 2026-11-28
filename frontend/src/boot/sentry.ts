@@ -11,6 +11,9 @@ export default defineBoot(({ app }) => {
   Sentry.init({
     app,
     dsn: import.meta.env.VITE_SENTRY_DSN,
+    // The props of a password input hold the password in `modelValue`, which
+    // Sentry's key-based filtering doesn't catch.
+    attachProps: false,
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.replayIntegration({

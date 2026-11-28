@@ -19,10 +19,10 @@ defers _how_ to those docs, so it survives stack changes.
 
 ## Non-negotiable rules (all services)
 
-1. **One package/version at a time.** Never batch.
+1. **One unit at a time.** A unit is one package/version — unless the service section defines groups of packages that must move together (frontend). Never batch unrelated packages.
 2. **Read the changelog for every version you cross, then judge impact against how the code actually uses the package** before applying. Surface breaking changes to the user (a table works well).
 3. **Verify after each bump with the service's real test harness**, not just a typecheck.
-4. **Never commit or push** — in any repo, including the deploy repo. Leave changes in the working tree and report. Commit only if the user later says so. This overrides any "commit after each task" habit.
+4. **Commit each verified unit, never push.** Work on a new branch off `main`; one commit per unit, once its verification is green (`[DEPS] …`). In the deploy repo make only the needed edits and don't commit — it may hold unrelated uncommitted work.
 5. On a test failure, **prove whether it is pre-existing** (fails on the pre-upgrade version too, or is byte-identical to `main`) before blaming the upgrade. Report the attribution.
 6. Track progress with a task list (one task per package/version).
 7. **prettier: every install in the monorepo must be the same version.** Find them all (`fd -t f package.json -E node_modules -x rg -H '"prettier"' {}`; currently root, `backend/tests`, `cloud-function`, `frontend`). When bumping prettier anywhere, bump every one of them to that version in the same change, each with its own package manager, regardless of which service you were asked to update. The root copy is what `bun format` and the pre-commit hook run, so then run `bun format` and keep any reformatting it produces.
@@ -65,4 +65,81 @@ The "dependency" is the Hasura image tag in `backend/docker-compose.yaml` — no
 
 ## service: frontend
 
-**Stub — not yet implemented.** Its verification differs enough (bun, gql.tada type regen, Quasar/Vite, `frontend/TESTING.md`) to need its own procedure. Tell the user it isn't implemented and stop — don't attempt an upgrade.
+**Quasar is authoritative.** `@quasar/app-vite` pins the build stack (vite,
+`@vitejs/plugin-vue`, esbuild/rolldown, sass) as its own dependencies and sets
+peer floors for `vue`, `vue-router`, `typescript` and `workbox-build`; the
+vitest app extension pins vitest and happy-dom. So upgrade Quasar first, then
+let its declared ranges decide what else must move, and work outward from there.
+Never bump a package Quasar pins (vite, `@vitejs/plugin-vue`, sass…) on its own
+or add it as a direct dependency to override Quasar.
+
+### Units, in order
+
+Work through these groups top to bottom; each group is one unit (split it
+further if its changelogs look risky). Drop packages that aren't outdated.
+
+| #   | Unit              | Packages                                                                                                                                                     |
+| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Quasar core       | `quasar`, `@quasar/extras`, `@quasar/app-vite`, `@quasar/cli` — plus any peer the new app-vite requires a higher floor for (e.g. `vue-router`, `typescript`) |
+| 2   | Quasar test ext   | `@quasar/quasar-app-extension-testing-unit-vitest` + the `vitest` / `@vue/test-utils` its peer range requires                                                |
+| 3   | Vue               | `vue`, `vue-router` (if not already in 1), `@vue/test-utils`                                                                                                 |
+| 4   | Type checking     | `typescript`, `vue-tsc`, `vue-component-type-helpers`, `vite-plugin-checker`, `type-fest`, `@types/node`                                                     |
+| 5   | Lint              | `eslint`, `@eslint/js`, `eslint-plugin-vue`, `@vue/eslint-config-typescript`, `@vue/eslint-config-prettier`, `eslint-config-prettier`, `globals`             |
+| 6   | GraphQL           | `@urql/vue`, `@urql/exchange-*` (together); then `gql.tada` + `@0no-co/graphqlsp` (together)                                                                 |
+| 7   | i18n              | `vue-i18n` + `@intlify/unplugin-vue-i18n`                                                                                                                    |
+| 8   | Sentry            | `@sentry/vue`, then `@sentry/cli`                                                                                                                            |
+| 9   | PWA               | all `workbox-*` to the same version                                                                                                                          |
+| 10  | Remaining singles | everything else, one package each (`@playwright/test`, `autoprefixer`, `register-service-worker`, `blueimp-load-image` + its types, …)                       |
+
+### Steps
+
+1. List outdated packages; pick targets by level. For unit 1, also read the
+   target app-vite's `dependencies`/`peerDependencies` (`npm view
+@quasar/app-vite@<v> dependencies peerDependencies`) and those of the vitest
+   app extension — they decide what units 2–4 must reach. For companion tooling
+   versions (eslint, vue-tsc, typescript, checker), the `create-quasar`
+   app-vite TypeScript template for that Quasar release is the reference.
+   Present the unit plan with versions to the user before changing anything.
+2. Bring up the backend and the cloud-function (root CLAUDE.md setup order),
+   then the frontend dev server.
+3. Establish a **green baseline** on the unchanged branch, recording any
+   pre-existing failure: `lint`, `tsc`, unit tests (single pass), production
+   build, and the Playwright e2e suite (`frontend/CLAUDE.md` has each command
+   and which runner — bun or yarn — to use).
+4. Per unit: read the changelogs (for app-vite/cli majors: the official
+   upgrade guide), grep `src/`, `src-pwa/`, `quasar.config.ts`, `e2e/` and the
+   config files for how each package is used, and surface breaking changes.
+   Apply the bump so **both lockfiles** stay in sync — `bun.lockb` (local) and
+   `yarn.lock` (CI installs with yarn) — then rerun the full baseline set. Add
+   per unit:
+   - Quasar core: let `postinstall` (`quasar prepare`) regenerate `.quasar/`,
+     and apply any `quasar.config.ts` / `src-pwa/` changes the upgrade guide
+     names.
+   - GraphQL: regenerate gql.tada output and review the diff of the generated
+     file.
+   - i18n: check the language switcher and a de-CH page render.
+   - PWA / Sentry: confirm the production build still emits the service worker
+     / hidden sourcemaps (`dist/pwa`).
+5. Restart the dev server after every install before running e2e (see gotchas),
+   and stop it when done.
+
+**Gotchas / judgment (raise the relevant ones):**
+
+- The dev server dies with an fsevents assertion (SIGABRT) when many files
+  under `frontend/` change at once — every install does that. Check it responds
+  and restart it before reading an e2e failure as a regression.
+- A type error anywhere (including `e2e/**`) shows the vite-plugin-checker
+  overlay, which **blocks all clicks** in e2e — a whole-suite e2e failure after
+  a bump usually means `tsc` is red, not that the app broke.
+- `@quasar/cli` and `@quasar/app-vite` both install a `quasar` bin; yarn links
+  app-vite's, which lacks `serve`. Re-check after bumping either (the e2e CI
+  workflow calls the cli bin directly).
+- `@types/node`: hold at the oldest Node major we run on (local, CI runner,
+  `.nvmrc`, build target in `quasar.config.ts`) even under `major`.
+- `typescript`: only as far as `vue-tsc` and app-vite's peer range support;
+  `vue-tsc` majors move with Vue's language tools, so keep
+  `vue-component-type-helpers` on the same version.
+- `xlsx`: the npm package is abandoned at 0.18.5 (SheetJS now publishes only
+  from its own CDN) and `outdated` won't show newer versions. Don't switch the
+  source silently — flag it to the user.
+- **prettier**: bump every install in the repo to the same version (rule 7).

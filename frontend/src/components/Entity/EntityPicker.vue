@@ -82,6 +82,7 @@ import CultivarSelect from 'src/components/Cultivar/CultivarSelect.vue';
 import LotSelect from 'src/components/Lot/LotSelect.vue';
 import PlantGroupSelect from '../PlantGroup/PlantGroupSelect.vue';
 import {
+  isPickerLabelId,
   isScannedLabelId,
   parseScannedCode,
   parseTypedLabelId,
@@ -219,9 +220,12 @@ const options = computed(() => {
   return options;
 });
 
-// plant label IDs have no letter prefix ('#' marks eliminated plants)
+// plant label IDs have no letter prefix ('#' marks eliminated plants). Other
+// text, e.g. 8 digits of a plant label, isn't the picker entity's label ID,
+// so the prefix must not suggest it is.
 const labelIdPrefix = computed(() =>
-  props.entityType === 'plant'
+  props.entityType === 'plant' ||
+  (typedLabelId.value && !isPickerLabelId(typedLabelId.value))
     ? undefined
     : labelIdUtilsByEntityType[props.entityType].prefix,
 );

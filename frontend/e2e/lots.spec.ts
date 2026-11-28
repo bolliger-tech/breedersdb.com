@@ -197,14 +197,14 @@ test('the lot picker rejects a crossing label', async ({ page, seed }) => {
   );
 });
 
-test('the lot picker shows the lot prefix and rejects a malformed label id', async ({
+test('the lot picker hides the lot prefix and rejects a malformed label id', async ({
   page,
   seed,
 }) => {
   await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'abc');
   await expect(
     formField(page, 'Label ID').locator('.q-field__prefix'),
-  ).toHaveText('L');
+  ).toHaveCount(0);
   await expect(formField(page, 'Label ID')).toContainText('Invalid label ID');
 });
 
@@ -213,6 +213,9 @@ test('the lot picker reports an unknown lot label id', async ({
   seed,
 }) => {
   await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', '9999999');
+  await expect(
+    formField(page, 'Label ID').locator('.q-field__prefix'),
+  ).toHaveText('L');
   await expect(formField(page, 'Label ID')).toContainText(
     'Lot L09999999 not found',
   );

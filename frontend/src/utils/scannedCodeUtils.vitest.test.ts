@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isPickerLabelId,
   isScannedLabelId,
   parseScannedCode,
   parseTypedLabelId,
@@ -109,6 +110,19 @@ describe('parseScannedCode', () => {
       },
     );
   });
+});
+
+describe('isPickerLabelId', () => {
+  it.each(['1', '42', '1234567'])('accepts %s', (text) => {
+    expect(isPickerLabelId(text)).toBe(true);
+  });
+
+  it.each(['', '12345678', '#42', 'L42', 'L00000042', '4a'])(
+    'rejects %s',
+    (text) => {
+      expect(isPickerLabelId(text)).toBe(false);
+    },
+  );
 });
 
 describe('parseTypedLabelId', () => {

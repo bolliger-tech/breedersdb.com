@@ -106,13 +106,18 @@ const typedLabelIdPattern = new RegExp(
 );
 const pickerLabelIdPattern = new RegExp(`^\\d{1,${LABEL_ID_DIGITS - 1}}$`);
 
+// Tells if typed text is read as the picker entity's own label ID.
+export function isPickerLabelId(text: string) {
+  return pickerLabelIdPattern.test(text);
+}
+
 // Resolves a label ID typed into a picker, or null if it isn't one. A
 // keyboard scanner types the full code, so only a short number is taken as
 // the picker entity's own label ID, typed without prefix and leading zeros.
 export function parseTypedLabelId(text: string, picker: PickerEntityType) {
   if (!typedLabelIdPattern.test(text)) return null;
 
-  if (pickerLabelIdPattern.test(text)) {
+  if (isPickerLabelId(text)) {
     const utils = labelIdUtilsByEntityType[picker];
     const zeroFilled = utils.zeroFill(text);
     return {

@@ -14,7 +14,9 @@ export default defineConfig((ctx) => {
   // config and the colors plugin read them from process.env. The first file
   // that defines a variable wins, so the most specific one comes first.
   // CI has only .env.
+  // Resolved against the app dir like Quasar does, not the cwd.
   [buildEnvFile, '.env.local', '.env']
+    .map((file) => ctx.appPaths.resolve.app(file))
     .filter((file) => existsSync(file))
     .forEach((file) => process.loadEnvFile(file));
 

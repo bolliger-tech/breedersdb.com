@@ -165,6 +165,8 @@ watch(inputMethod, (v) => {
   localStorage.set(localStorageKey.value, v);
   wrongLabelError.value = null;
   acceptedLabelId.value = null;
+  // the entity picked with the previous input method is no longer shown
+  emitSelectedInput();
 });
 
 const inputMethodIsValid = computed(

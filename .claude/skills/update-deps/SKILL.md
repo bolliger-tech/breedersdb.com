@@ -78,18 +78,30 @@ or add it as a direct dependency to override Quasar.
 Work through these groups top to bottom; each group is one unit (split it
 further if its changelogs look risky). Drop packages that aren't outdated.
 
-| #   | Unit              | Packages                                                                                                                                                     |
-| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Quasar core       | `quasar`, `@quasar/extras`, `@quasar/app-vite`, `@quasar/cli` — plus any peer the new app-vite requires a higher floor for (e.g. `vue-router`, `typescript`) |
-| 2   | Quasar test ext   | `@quasar/quasar-app-extension-testing-unit-vitest` + the `vitest` / `@vue/test-utils` its peer range requires                                                |
-| 3   | Vue               | `vue`, `vue-router` (if not already in 1), `@vue/test-utils`                                                                                                 |
-| 4   | Type checking     | `typescript`, `vue-tsc`, `vue-component-type-helpers`, `vite-plugin-checker`, `type-fest`, `@types/node`                                                     |
-| 5   | Lint              | `eslint`, `@eslint/js`, `eslint-plugin-vue`, `@vue/eslint-config-typescript`, `@vue/eslint-config-prettier`, `eslint-config-prettier`, `globals`             |
-| 6   | GraphQL           | `@urql/vue`, `@urql/exchange-*` (together); then `gql.tada` + `@0no-co/graphqlsp` (together)                                                                 |
-| 7   | i18n              | `vue-i18n` + `@intlify/unplugin-vue-i18n`                                                                                                                    |
-| 8   | Sentry            | `@sentry/vue`, then `@sentry/cli`                                                                                                                            |
-| 9   | PWA               | all `workbox-*` to the same version                                                                                                                          |
-| 10  | Remaining singles | everything else, one package each (`@playwright/test`, `autoprefixer`, `register-service-worker`, `blueimp-load-image` + its types, …)                       |
+| #   | Unit              | Packages                                                                                                                                         |
+| --- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Quasar core       | `quasar`, `@quasar/extras`, `@quasar/app-vite`, `@quasar/cli` — plus whatever the new app-vite forces (see below)                                |
+| 2   | Quasar test ext   | `@quasar/quasar-app-extension-testing-unit-vitest` + the `vitest` / `@vue/test-utils` its peer range requires (if not already in 1)              |
+| 3   | Vue               | `vue`, `vue-router` (if not already in 1), `@vue/test-utils`                                                                                     |
+| 4   | Type checking     | `typescript`, `vue-tsc`, `vue-component-type-helpers`, `vite-plugin-checker`, `type-fest`, `@types/node`                                         |
+| 5   | Lint              | `eslint`, `@eslint/js`, `eslint-plugin-vue`, `@vue/eslint-config-typescript`, `@vue/eslint-config-prettier`, `eslint-config-prettier`, `globals` |
+| 6   | GraphQL           | `@urql/vue`, `@urql/exchange-*` (together); then `gql.tada` + `@0no-co/graphqlsp` (together)                                                     |
+| 7   | i18n              | `vue-i18n` + `@intlify/unplugin-vue-i18n`                                                                                                        |
+| 8   | Sentry            | `@sentry/vue`, then `@sentry/cli`                                                                                                                |
+| 9   | PWA               | all `workbox-*` to the same version                                                                                                              |
+| 10  | Remaining singles | everything else, one package each (`@playwright/test`, `autoprefixer`, `register-service-worker`, `blueimp-load-image` + its types, …)           |
+
+Unit 1 pulls in more than its peer ranges show. Check each, and move what it
+forces into unit 1:
+
+- the vitest extension's `api.compatibleWith('@quasar/app-vite', …)` in its
+  `src/index.*` — v1 refuses app-vite ≥ 2.4, so the extension (and the vitest
+  it requires) moves with app-vite;
+- `vue-router`'s own `vue` peer floor, so `vue` may move too;
+- types shipped by the new build stack (e.g. `@vitejs/plugin-vue`) can need a
+  newer `typescript`, and a newer `typescript` can push `vue-tsc` over the heap
+  limit — take the smallest step that makes `tsc` pass (2026-11: TS 5.9 +
+  vue-tsc 3 for app-vite 3).
 
 ### Steps
 
@@ -105,13 +117,18 @@ further if its changelogs look risky). Drop packages that aren't outdated.
 3. Establish a **green baseline** on the unchanged branch, recording any
    pre-existing failure: `lint`, `tsc`, unit tests (single pass), production
    build, and the Playwright e2e suite (`frontend/CLAUDE.md` has each command
-   and which runner — bun or yarn — to use).
+   and which runner — bun or yarn — to use). Run `tsc` the way CI does
+   (`yarn tsc --skipLibCheck`, i.e. node) — see gotchas.
 4. Per unit: read the changelogs (for app-vite/cli majors: the official
    upgrade guide), grep `src/`, `src-pwa/`, `quasar.config.ts`, `e2e/` and the
    config files for how each package is used, and surface breaking changes.
    Apply the bump so **both lockfiles** stay in sync — `bun.lockb` (local) and
-   `yarn.lock` (CI installs with yarn) — then rerun the full baseline set. Add
-   per unit:
+   `yarn.lock` (CI and the deploy install with yarn): install with yarn (also
+   in `src-pwa/`), then `bun install --lockfile-only`, and prove both with a
+   `--frozen-lockfile` install. Never let bun and yarn both write
+   `node_modules` — the mixed tree matches neither lockfile (seen: a stale
+   `@vue/compiler-core` crashing vue-tsc). Then rerun the full baseline set.
+   Add per unit:
    - Quasar core: let `postinstall` (`quasar prepare`) regenerate `.quasar/`,
      and apply any `quasar.config.ts` / `src-pwa/` changes the upgrade guide
      names.
@@ -125,6 +142,19 @@ further if its changelogs look risky). Drop packages that aren't outdated.
 
 **Gotchas / judgment (raise the relevant ones):**
 
+- **`bun --bun run tsc` can exit 0 without checking anything** (seen when
+  vue-tsc ran out of memory). Trust only `yarn tsc --skipLibCheck`. vue-tsc
+  peaks near node's default 4 GB heap (gql.tada types), so a bump can tip it
+  into an OOM crash; prefer a vue-tsc that fits over raising the heap in CI.
+- The editor's GraphQL plugin regenerates `src/graphql-env.d.ts` from the live
+  dev DB. If that DB carries another branch's migrations, the file shows up as
+  modified — revert it, it is not part of the upgrade.
+- Quasar UI changes break e2e locators without breaking the app (q-date day
+  buttons got full accessible names, pagination uses an en dash). Update the
+  spec — but first rule out a real regression: Quasar also changed render
+  order (field label before the input, unkeyed), which made our EntitySelect
+  recreate its input mid-typing. Async-filter selects (e.g. Plant label ID)
+  are the canary; check them by hand if e2e is unclear.
 - The dev server dies with an fsevents assertion (SIGABRT) when many files
   under `frontend/` change at once — every install does that. Check it responds
   and restart it before reading an e2e failure as a regression.

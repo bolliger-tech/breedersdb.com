@@ -219,20 +219,22 @@ function onScannedCode(value: string) {
     return;
   }
 
-  if (!isScannedLabelId(value)) {
+  if (isScannedLabelId(value)) {
+    const { entityType, accepted } = parseScannedCode(value, props.entityType);
+    // show the code as printed in the not found message
+    selectLabelId(entityType, accepted, value.toUpperCase());
+  } else {
     wrongLabelError.value = t('entity.notALabel');
     acceptedLabelId.value = null;
-    return;
   }
 
-  const { entityType, accepted } = parseScannedCode(value, props.entityType);
-  // show the code as printed in the not found message
-  if (selectLabelId(entityType, accepted, value.toUpperCase()))
-    emitSelectedInput();
+  // a rejected code must also clear the entity a previous code selected
+  emitSelectedInput();
 }
 
 function onTypedLabelIdInput() {
-  if (selectTypedLabelId()) emitSelectedInput();
+  selectTypedLabelId();
+  emitSelectedInput();
 }
 
 function selectTypedLabelId() {
@@ -240,16 +242,16 @@ function selectTypedLabelId() {
   if (!typedLabelId.value) {
     wrongLabelError.value = null;
     acceptedLabelId.value = null;
-    return false;
+    return;
   }
 
   const typed = parseTypedLabelId(typedLabelId.value, props.entityType);
   if (!typed) {
     wrongLabelError.value = t('entity.picker.labelIdInvalid');
     acceptedLabelId.value = null;
-    return false;
+    return;
   }
-  return selectLabelId(typed.entityType, typed.accepted, typed.labelId);
+  selectLabelId(typed.entityType, typed.accepted, typed.labelId);
 }
 
 function selectLabelId(
@@ -264,7 +266,7 @@ function selectLabelId(
       t,
     );
     acceptedLabelId.value = null;
-    return false;
+    return;
   }
 
   wrongLabelError.value = null;
@@ -272,6 +274,5 @@ function selectLabelId(
     entityType: entityType as PickerEntityType,
     labelId,
   };
-  return true;
 }
 </script>

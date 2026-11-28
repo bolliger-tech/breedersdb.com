@@ -251,8 +251,7 @@ const existingUniqueValuesResult = computed<{
   isSaved.value && previous
     ? previous
     : {
-        values: (existingUniqueValues.value?.cached_attributions ??
-          []) as CachedAttributionsFragment[],
+        values: existingUniqueValues.value?.cached_attributions ?? [],
         // pending only until the first result: refetches would flicker the hints
         check:
           fetchingExistingUniqueValues.value && !existingUniqueValues.value

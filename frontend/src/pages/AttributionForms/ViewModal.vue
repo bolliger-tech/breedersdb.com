@@ -67,6 +67,7 @@ const { data, error, fetching } = await useQuery({
 
 const attributionForm = computed(
   () =>
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it (eslint infers a narrower type)
     (data.value?.attribution_forms_by_pk ||
       null) as AttributionFormFragment | null,
 );

@@ -158,7 +158,7 @@ export function exportData<T, Q extends DocumentInput, V extends AnyVariables>({
     async *[Symbol.asyncIterator]() {
       // fetch
       const fetchedData: T[] = [];
-      let totalItems = 0;
+      let totalItems: number;
       for await (const data of fetchAllData({
         client,
         entityName,

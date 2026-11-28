@@ -224,8 +224,8 @@ function processVideoFrame() {
 
     let dx = 0,
       dy = 0,
-      dw = 0,
-      dh = 0;
+      dw: number,
+      dh: number;
     if (video.videoWidth > video.videoHeight) {
       dx = (video.videoWidth - video.videoHeight) / 2;
       dw = video.videoHeight;

@@ -179,7 +179,7 @@ export function useBridgePrint(url: string): UsePrintResultCommon & {
   }
 
   async function printWithUserFeedback(str: string) {
-    let printer: Printer | null = null;
+    let printer: Printer | null;
     try {
       printer = await getSelectedPrinter();
       if (!printer) {

@@ -195,7 +195,7 @@ async function save() {
   }
 
   let newId: number | undefined = undefined;
-  let respData: AnalyzeFiltersFragment | undefined = undefined;
+  let respData: AnalyzeFiltersFragment | undefined;
 
   if (props.analyzeId === 'new') {
     const resp = await urqlInsert.executeMutation(getMutationVariables());

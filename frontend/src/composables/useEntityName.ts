@@ -15,7 +15,7 @@ export function useEntityName() {
     capitalize?: boolean;
   }) {
     const count = plural ? 2 : 1;
-    let entityName = '';
+    let entityName: string;
     switch (table) {
       case BaseTable.Crossings:
         entityName = t('base.entityName.crossing', count);

@@ -17,6 +17,14 @@
       @scanned-qr="onScannedQr"
       @export="onExport"
     >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId
+            :label-id="cellProps.value"
+            entity-type="motherPlant"
+          />
+        </q-td>
+      </template>
       <template #[`body-cell-plant.label_id`]="cellProps">
         <q-td :props="cellProps">
           <EntityLabelId :label-id="cellProps.value" entity-type="plant" />
@@ -28,10 +36,11 @@
 
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
+import type { UseQueryArgs } from '@urql/vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf } from 'src/graphql';
+import type { ResultOf, VariablesOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { motherPlantFragment } from 'src/components/MotherPlant/motherPlantFragment';
@@ -42,6 +51,8 @@ import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTable
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
 import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { motherPlantLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useRouter } from 'vue-router';
 
 const { t, n, d } = useI18n();
 
@@ -79,8 +90,42 @@ const query = graphql(
   [motherPlantFragment],
 );
 
-const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
-  searchColumns: ['name', 'crossing.name', 'plant.label_id'],
+const {
+  search,
+  pagination,
+  variables: _variables,
+} = useEntityIndexHooks<typeof query>();
+
+const variables = computed(() => {
+  const where: UseQueryArgs<typeof query>['variables'] = { _and: [] };
+
+  if (search.value) {
+    const or: UseQueryArgs<typeof query>['variables'] = { _or: [] };
+
+    or._or.push(
+      { name: { _ilike: `%${search.value}%` } },
+      { crossing: { name: { _ilike: `%${search.value}%` } } },
+      { plant: { label_id: { _ilike: `%${search.value}%` } } },
+    );
+
+    // digits alone are plant label IDs, which this page also searches
+    if (search.value.match(/^M\d+$/i)) {
+      or._or.push({
+        label_id: {
+          _eq: motherPlantLabelIdUtils.addPrefix(
+            motherPlantLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
+          ),
+        },
+      });
+    }
+
+    where._and.push(or);
+  }
+
+  return {
+    ..._variables.value,
+    where,
+  };
 });
 
 const { data, fetching, error } = await useQuery({
@@ -105,6 +150,13 @@ const columns = [
     sortable: true,
   },
   {
+    name: 'label_id',
+    label: t('motherPlants.fields.labelId'),
+    align: 'left' as const,
+    field: 'label_id',
+    sortable: true,
+  },
+  {
     name: 'crossing.name',
     label: t('motherPlants.fields.crossing'),
     align: 'left' as const,
@@ -113,7 +165,7 @@ const columns = [
   },
   {
     name: 'plant.label_id',
-    label: t('plants.fields.labelId'),
+    label: t('motherPlants.fields.plant'),
     align: 'left' as const,
     field: (row: MotherPlant) => row.plant?.label_id,
     sortable: true,
@@ -203,14 +255,52 @@ watch(
   { immediate: true },
 );
 
+const router = useRouter();
+
+const queryMotherPlantIdByScannedCode = graphql(`
+  query MotherPlantIdByScannedCode($where: mother_plants_bool_exp!) {
+    mother_plants(where: $where) {
+      id
+    }
+  }
+`);
+const scannedCodeVariables = ref<
+  VariablesOf<typeof queryMotherPlantIdByScannedCode>
+>({
+  where: {},
+});
+
+const urql = await useQuery({
+  query: queryMotherPlantIdByScannedCode,
+  variables: scannedCodeVariables,
+  pause: true,
+  context: { additionalTypenames: ['mother_plants'] },
+});
+
 const acceptScannedCode = useAcceptScannedCode('motherPlant');
 
-function onScannedQr(code: string) {
-  if (!acceptScannedCode(code)) {
+async function onScannedQr(code: string) {
+  const scannedEntityType = acceptScannedCode(code);
+  if (!scannedEntityType) {
     return;
   }
 
-  search.value = code;
+  // plant codes search for the mother plants of the plant
+  if (scannedEntityType === 'plant') {
+    search.value = code;
+    return;
+  }
+
+  scannedCodeVariables.value.where = { label_id: { _eq: code } };
+  await nextTick();
+  const { data } = await urql.executeQuery();
+  const id = data.value?.mother_plants?.[0]?.id;
+
+  if (id) {
+    await router.push({ path: `/mother-plants/${id}` });
+  } else {
+    search.value = code;
+  }
 }
 
 const {

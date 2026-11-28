@@ -1,9 +1,11 @@
 export const motherPlants = {
   title: 'Mother Plant | Mother Plants',
 
-  searchPlaceholder: 'Search by name, crossing name or plant label ID',
+  searchPlaceholder:
+    'Search by name, label ID, crossing name or plant label ID',
 
   fields: {
+    labelId: 'Label ID',
     dateImpregnated: 'Date impregnated',
     dateFruitsHarvested: 'Date fruits harvested',
     numbFlowers: 'Number of flowers',

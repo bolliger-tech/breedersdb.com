@@ -63,6 +63,7 @@ const insertMutation = /* GraphQL */ `
       }
     ) {
       id
+      label_id
       name
       date_impregnated
       date_fruits_harvested
@@ -174,6 +175,31 @@ afterEach(async () => {
   });
 });
 
+async function insertMotherPlant() {
+  const motherCultivar = await postOrFail({
+    query: insertCultivarMutation,
+    variables: { name_segment: '001' },
+  });
+
+  const plant = await postOrFail({
+    query: insertPlantMutation,
+    variables: {
+      cultivar_id: motherCultivar.data.insert_cultivars_one.id,
+      label_id: '00000001',
+    },
+  });
+
+  return await postOrFail({
+    query: insertMutation,
+    variables: {
+      name: 'Mother plant 1',
+      plant_id: plant.data.insert_plants_one.id,
+      crossing_name: 'C2',
+      crossing_mother_cultivar_id: motherCultivar.data.insert_cultivars_one.id,
+    },
+  });
+}
+
 test('insert', async () => {
   const motherCultivar = await postOrFail({
     query: insertCultivarMutation,
@@ -230,6 +256,7 @@ test('insert', async () => {
   });
 
   expect(resp.data.insert_mother_plants_one.id).toBeGreaterThan(0);
+  expect(resp.data.insert_mother_plants_one.label_id).toMatch(/^M\d{8}$/);
   expect(resp.data.insert_mother_plants_one.name).toBe('Mother plant 1');
   expect(resp.data.insert_mother_plants_one.date_impregnated).toBe(
     '2021-01-02',
@@ -258,6 +285,72 @@ test('insert', async () => {
   expect(resp.data.insert_mother_plants_one.modified).toEqual(
     resp.data.insert_mother_plants_one.created,
   );
+});
+
+test('label_id is M followed by the id zero-filled to 8 digits', async () => {
+  const resp = await insertMotherPlant();
+
+  const { id, label_id } = resp.data.insert_mother_plants_one;
+  expect(label_id).toBe(`M${String(id).padStart(8, '0')}`);
+});
+
+test('label_id cannot be inserted', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertMotherPlant {
+        insert_mother_plants_one(
+          object: { label_id: "M00000001", name: "Mother plant 1" }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'mother_plants_insert_input'",
+  );
+});
+
+test('label_id cannot be updated', async () => {
+  const resp1 = await insertMotherPlant();
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdateMotherPlant($id: Int!) {
+        update_mother_plants_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: "M00000001" }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { id: resp1.data.insert_mother_plants_one.id },
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'mother_plants_set_input'",
+  );
+});
+
+test('filtering by label_id is case-insensitive', async () => {
+  const resp1 = await insertMotherPlant();
+
+  const { id, label_id } = resp1.data.insert_mother_plants_one;
+
+  const resp = await postOrFail({
+    query: /* GraphQL */ `
+      query MotherPlantByLabelId($label_id: citext!) {
+        mother_plants(where: { label_id: { _eq: $label_id } }) {
+          id
+        }
+      }
+    `,
+    variables: { label_id: label_id.toLowerCase() },
+  });
+
+  expect(resp.data.mother_plants).toEqual([{ id }]);
 });
 
 test('insert with contradicting plant cultivar', async () => {

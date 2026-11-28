@@ -61,3 +61,4 @@ export const plantGroupLabelIdUtils = new LabelIdUtils('G', 8);
 export const lotLabelIdUtils = new LabelIdUtils('L', 8);
 export const cultivarLabelIdUtils = new LabelIdUtils('C', 8);
 export const crossingLabelIdUtils = new LabelIdUtils('X', 8);
+export const motherPlantLabelIdUtils = new LabelIdUtils('M', 8);

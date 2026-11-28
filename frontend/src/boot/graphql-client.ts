@@ -70,7 +70,6 @@ export function createUrqlClient() {
 
   return new Client({
     url: '/api/hasura/v1/graphql',
-    // Hasura only accepts GET for persisted queries
     preferGetMethod: false,
     exchanges: [
       requestPolicyExchange({

@@ -10,4 +10,4 @@ Lots, cultivars, crossings, mother plants, pollen and plant rows get a label ID 
 ## Consequences
 
 - Printed labels cannot be recalled, so the prefixes and the id-to-code mapping are effectively permanent. Do not reuse a prefix letter or renumber records.
-- Scanning resolves upward through the breeding hierarchy (plant → plant group → cultivar → lot): a picker accepts codes of its own entity and of anything below it, and rejects others with an error naming the scanned entity type.
+- Scanning resolves upward through the breeding hierarchy (plant → plant group → cultivar → lot → crossing): a picker or index page accepts codes of its own entity and of anything below it, and rejects others with an error naming the scanned entity type.

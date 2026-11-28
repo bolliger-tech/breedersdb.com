@@ -81,7 +81,7 @@ describe('parseScannedCode', () => {
       plantGroup: ['plantGroup', 'plant'],
       cultivar: ['cultivar', 'plantGroup', 'plant'],
       lot: ['lot', 'cultivar', 'plantGroup', 'plant'],
-      crossing: ['crossing'],
+      crossing: ['crossing', 'lot', 'cultivar', 'plantGroup', 'plant'],
       motherPlant: ['motherPlant', 'plant'],
       pollen: ['pollen'],
       plantRow: ['plantRow'],
@@ -251,6 +251,12 @@ describe('makeLabelIdWhere', () => {
     ['plantGroup', 'plant', { plants: filter }],
     ['motherPlant', 'plant', { plant: filter }],
     ['crossing', 'crossing', filter],
+    ['crossing', 'lot', { lots: filter }],
+    [
+      'crossing',
+      'plant',
+      { lots: { cultivars: { plant_groups: { plants: filter } } } },
+    ],
   ] as const)('filters %s by a %s label ID', (target, scanned, where) => {
     expect(makeLabelIdWhere(target, scanned, 'X')).toEqual(where);
   });

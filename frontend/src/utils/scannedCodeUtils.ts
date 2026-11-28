@@ -13,14 +13,15 @@ const entityTypeByPrefix = Object.fromEntries(
 ) as Record<string, LabelledEntityType>;
 
 // The relation from an entity to the one below it in the breeding hierarchy
-// (plant → plant group → cultivar → lot). Mother plants accept plant codes to
-// search for them.
+// (plant → plant group → cultivar → lot → crossing). Mother plants accept
+// plant codes to search for them.
 const childByEntityType: Partial<
   Record<
     LabelledEntityType,
     { entityType: LabelledEntityType; relation: string }
   >
 > = {
+  crossing: { entityType: 'lot', relation: 'lots' },
   lot: { entityType: 'cultivar', relation: 'cultivars' },
   cultivar: { entityType: 'plantGroup', relation: 'plant_groups' },
   plantGroup: { entityType: 'plant', relation: 'plants' },

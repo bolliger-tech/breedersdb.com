@@ -35,14 +35,14 @@
     "quasar": "^2.36.0",
     "quircs-wasm": "^0.1.1",
     "vue": "^3.5.46",
-    "vue-i18n": "^9.14.3",
+    "vue-i18n": "^11.4.24",
     "vue-router": "^5.5.3",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@0no-co/graphqlsp": "^1.18.0",
     "@eslint/js": "^10.0.1",
-    "@intlify/unplugin-vue-i18n": "^4.0.0",
+    "@intlify/unplugin-vue-i18n": "^11.2.8",
     "@playwright/test": "^1.62.1",
     "@quasar/app-vite": "^3.10.4",
     "@quasar/cli": "^5.0.10",

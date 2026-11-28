@@ -1,6 +1,8 @@
 import type { DocumentInput } from '@urql/vue';
+import { useQuasar } from 'quasar';
 import type { Ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'src/composables/useI18n';
 import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
 import type { LabelledEntityType } from 'src/utils/labelIdUtils';
@@ -24,6 +26,8 @@ export function useOpenScannedEntity<Data, Where>({
   search: Ref<string>;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
+  const { notify } = useQuasar();
   const acceptScannedCode = useAcceptScannedCode(target);
   const { query: queryOnce } = useOneShotQuery();
 
@@ -33,11 +37,21 @@ export function useOpenScannedEntity<Data, Where>({
       return;
     }
 
+    // offline is a regular case in the field: tell the user and keep the
+    // code in the search, which runs again once the list can load
     const result = await queryOnce(
       query,
       { where: makeLabelIdWhere(target, scanned, code) as Where },
       { requestPolicy: 'network-only' },
-    );
+    ).catch(() => {
+      notify({
+        type: 'negative',
+        message: t('entity.scannedLookupFailed'),
+        timeout: 3000,
+        position: 'top',
+      });
+      return null;
+    });
     const id = result?.data && getId(result.data);
 
     if (id) {

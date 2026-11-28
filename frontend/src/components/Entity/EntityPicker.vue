@@ -31,6 +31,7 @@
         v-model="typedLabelId"
         :error-message="codeError"
         :hint="t('entity.picker.labelIdHint', { entity: entityName })"
+        :prefix="labelIdPrefix"
         @keyup.enter="onTypedLabelIdInput"
       />
     </BaseInputLabel>
@@ -86,6 +87,11 @@ import {
   type PickerEntityType,
   type ScannedEntityType,
 } from 'src/utils/scannedCodeUtils';
+import {
+  plantGroupLabelIdUtils,
+  cultivarLabelIdUtils,
+  lotLabelIdUtils,
+} from 'src/utils/labelIdUtils';
 
 type InputMethod = 'qr-code' | 'label-id' | 'name';
 
@@ -220,6 +226,17 @@ const options = computed(() => {
 
   return options;
 });
+
+// plant label IDs have no letter prefix
+const labelIdPrefix = computed(
+  () =>
+    ({
+      plant: undefined,
+      plantGroup: plantGroupLabelIdUtils.prefix,
+      cultivar: cultivarLabelIdUtils.prefix,
+      lot: lotLabelIdUtils.prefix,
+    })[props.entityType],
+);
 
 const entityName = computed(() => {
   switch (props.entityType) {

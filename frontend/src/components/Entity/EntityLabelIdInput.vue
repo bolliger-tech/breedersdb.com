@@ -11,6 +11,7 @@
     :error-message="errorMessage"
     :error="!!errorMessage"
     :hint="hint"
+    :prefix="prefix"
     :rules="[
       (value: string | null) =>
         !!value ||
@@ -32,6 +33,7 @@ import { focusInView } from 'src/utils/focusInView';
 
 export interface EntityLabelIdInputProps {
   hint: string;
+  prefix?: string | undefined;
   errorMessage?: string | undefined;
 }
 

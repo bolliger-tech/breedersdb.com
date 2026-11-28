@@ -54,22 +54,10 @@
       <EntityLabelIdInput
         ref="inputRef"
         :model-value="plantGroupLabelId"
-        :error-message="error"
+        :error-message="codeError"
         entity-type="plantGroup"
         @update:model-value="plantGroupLabelId = $event ?? ''"
-        @keyup.enter="
-          emit('input', {
-            plantLabelId: '',
-            plantGroupLabelId: plantGroupLabelIdUtils.addPrefix(
-              plantGroupLabelIdUtils.zeroFill(plantGroupLabelId),
-            ),
-            cultivarLabelId: '',
-            lotLabelId: '',
-            plantGroupId: null,
-            cultivarId: null,
-            lotId: null,
-          })
-        "
+        @keyup.enter="onTypedLabelIdInput('plantGroup')"
       />
     </BaseInputLabel>
 
@@ -443,10 +431,18 @@ async function onScannedCode(value: string) {
   emitInputs();
 }
 
-async function onTypedLabelIdInput(entityType: 'cultivar' | 'lot') {
-  const code =
-    (entityType === 'cultivar' ? cultivarLabelId.value : lotLabelId.value) ??
-    '';
+async function onTypedLabelIdInput(
+  entityType: 'plantGroup' | 'cultivar' | 'lot',
+) {
+  const { labelIdRef, utils } = {
+    plantGroup: {
+      labelIdRef: plantGroupLabelId,
+      utils: plantGroupLabelIdUtils,
+    },
+    cultivar: { labelIdRef: cultivarLabelId, utils: cultivarLabelIdUtils },
+    lot: { labelIdRef: lotLabelId, utils: lotLabelIdUtils },
+  }[entityType];
+  const code = labelIdRef.value ?? '';
 
   // a keyboard scanner types the full code, which may be another entity's.
   // Plant codes without '#' can't be told apart from label ID digits.
@@ -455,14 +451,12 @@ async function onTypedLabelIdInput(entityType: 'cultivar' | 'lot') {
     return;
   }
 
-  const utils =
-    entityType === 'cultivar' ? cultivarLabelIdUtils : lotLabelIdUtils;
   const labelId = utils.addPrefix(utils.zeroFill(code));
 
   wrongLabelError.value = null;
   emit('input', {
     plantLabelId: '',
-    plantGroupLabelId: '',
+    plantGroupLabelId: entityType === 'plantGroup' ? labelId : '',
     cultivarLabelId: entityType === 'cultivar' ? labelId : '',
     lotLabelId: entityType === 'lot' ? labelId : '',
     plantGroupId: null,

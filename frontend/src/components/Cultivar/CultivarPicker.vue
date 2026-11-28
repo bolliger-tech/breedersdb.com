@@ -47,12 +47,14 @@ defineExpose({
 const input = ref<{
   plantLabelId: string | null;
   plantGroupLabelId: string | null;
+  cultivarLabelId: string | null;
   plantGroupId: number | null;
   cultivarId: number | null;
   lotId: number | null;
 }>({
   plantLabelId: null,
   plantGroupLabelId: null,
+  cultivarLabelId: null,
   plantGroupId: null,
   cultivarId: null,
   lotId: null,
@@ -69,7 +71,9 @@ const error = computed<
 >(() => {
   if (
     data.value?.cultivars.length === 0 &&
-    (input.value.plantLabelId || input.value.plantGroupLabelId)
+    (input.value.plantLabelId ||
+      input.value.plantGroupLabelId ||
+      input.value.cultivarLabelId)
   )
     return {
       type: 'notFound',
@@ -77,9 +81,13 @@ const error = computed<
         ? t('plants.errors.labelIdNotFound', {
             labelId: input.value.plantLabelId,
           })
-        : t('plantGroups.errors.labelIdNotFound', {
-            labelId: input.value.plantGroupLabelId,
-          }),
+        : input.value.plantGroupLabelId
+          ? t('plantGroups.errors.labelIdNotFound', {
+              labelId: input.value.plantGroupLabelId,
+            })
+          : t('cultivars.errors.labelIdNotFound', {
+              labelId: input.value.cultivarLabelId,
+            }),
     };
   return undefined;
 });
@@ -110,6 +118,21 @@ const queryCultivarByPlantGroupLabelId = graphql(
       $LotWithOrchard: Boolean! = false
     ) {
       cultivars(where: { plant_groups: { label_id: { _eq: $labelId } } }) {
+        ...cultivarFragment
+      }
+    }
+  `,
+  [cultivarFragment],
+);
+const queryCultivarByLabelId = graphql(
+  `
+    query CultivarByLabelId(
+      $labelId: citext!
+      $CultivarWithLot: Boolean! = true
+      $LotWithCrossing: Boolean! = true
+      $LotWithOrchard: Boolean! = false
+    ) {
+      cultivars(where: { label_id: { _eq: $labelId } }) {
         ...cultivarFragment
       }
     }
@@ -153,11 +176,17 @@ const query = computed(() =>
       ? queryCultivarByPlantLabelId
       : input.value.plantGroupLabelId
         ? queryCultivarByPlantGroupLabelId
-        : queryCultivarByPlantGroupId,
+        : input.value.cultivarLabelId
+          ? queryCultivarByLabelId
+          : queryCultivarByPlantGroupId,
 );
 
 const labelIdForQuery = computed(() => ({
-  labelId: input.value.plantLabelId || input.value.plantGroupLabelId || '',
+  labelId:
+    input.value.plantLabelId ||
+    input.value.plantGroupLabelId ||
+    input.value.cultivarLabelId ||
+    '',
 }));
 const entityIdForQuery = computed(() => ({
   id: input.value.cultivarId || input.value.plantGroupId || 0,
@@ -194,6 +223,7 @@ async function loadCultivar() {
   if (
     !input.value.plantLabelId &&
     !input.value.plantGroupLabelId &&
+    !input.value.cultivarLabelId &&
     !input.value.plantGroupId &&
     !input.value.cultivarId
   ) {

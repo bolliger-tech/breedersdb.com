@@ -56,6 +56,7 @@ export const entity = {
     scanQrCode: 'QR-code',
     plantLabelId: 'Etiketten-ID (Pflanze)',
     plantGroupLabelId: 'Etiketten-ID (Gruppe)',
+    cultivarLabelId: 'Etiketten-ID (Cultivar)',
     lotLabelId: 'Etiketten-ID (Los)',
     plantGroupSelect: 'Gruppen-Name',
     cultivarName: 'Cultivar-Name',

@@ -37,6 +37,7 @@
           emit('input', {
             plantLabelId: plantLabelIdUtils.zeroFill(plantLabelId),
             plantGroupLabelId: '',
+            cultivarLabelId: '',
             lotLabelId: '',
             plantGroupId: null,
             cultivarId: null,
@@ -62,12 +63,27 @@
             plantGroupLabelId: plantGroupLabelIdUtils.addPrefix(
               plantGroupLabelIdUtils.zeroFill(plantGroupLabelId),
             ),
+            cultivarLabelId: '',
             lotLabelId: '',
             plantGroupId: null,
             cultivarId: null,
             lotId: null,
           })
         "
+      />
+    </BaseInputLabel>
+
+    <BaseInputLabel
+      v-else-if="inputMethod === 'cultivar-label-id'"
+      :label="t('entity.picker.cultivarLabelId')"
+    >
+      <EntityLabelIdInput
+        ref="inputRef"
+        :model-value="cultivarLabelId"
+        :error-message="codeError"
+        entity-type="cultivar"
+        @update:model-value="cultivarLabelId = $event ?? ''"
+        @keyup.enter="onTypedLabelIdInput('cultivar')"
       />
     </BaseInputLabel>
 
@@ -81,7 +97,7 @@
         :error-message="codeError"
         entity-type="lot"
         @update:model-value="lotLabelId = $event ?? ''"
-        @keyup.enter="onLotLabelIdInput"
+        @keyup.enter="onTypedLabelIdInput('lot')"
       />
     </BaseInputLabel>
 
@@ -95,6 +111,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          cultivarLabelId: '',
           lotLabelId: '',
           plantGroupId: $event ?? null,
           cultivarId: null,
@@ -114,6 +131,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          cultivarLabelId: '',
           lotLabelId: '',
           plantGroupId: null,
           cultivarId: $event ?? null,
@@ -134,6 +152,7 @@
         emit('input', {
           plantLabelId: '',
           plantGroupLabelId: '',
+          cultivarLabelId: '',
           lotLabelId: '',
           plantGroupId: null,
           cultivarId: null,
@@ -156,6 +175,7 @@ import EntityLabelIdInput from 'src/components/Entity/EntityLabelIdInput.vue';
 import CultivarSelect from 'src/components/Cultivar/CultivarSelect.vue';
 import LotSelect from 'src/components/Lot/LotSelect.vue';
 import {
+  cultivarLabelIdUtils,
   lotLabelIdUtils,
   plantGroupLabelIdUtils,
   plantLabelIdUtils,
@@ -170,6 +190,7 @@ type InputMethod =
   | 'qr-code'
   | 'plant-label-id'
   | 'plant-group-label-id'
+  | 'cultivar-label-id'
   | 'lot-label-id'
   | 'plant-group-select'
   | 'cultivar-select'
@@ -187,6 +208,7 @@ const emit = defineEmits<{
     data: {
       plantLabelId: string | null;
       plantGroupLabelId: string | null;
+      cultivarLabelId: string | null;
       lotLabelId: string | null;
       plantGroupId: number | null;
       cultivarId: number | null;
@@ -211,6 +233,7 @@ const codeError = computed(() => wrongLabelError.value ?? props.error);
 
 const plantLabelId = ref<string | null>(null);
 const plantGroupLabelId = ref<string | null>(null);
+const cultivarLabelId = ref<string | null>(null);
 const lotLabelId = ref<string | null>(null);
 const plantGroupId = ref<number | null>(null);
 const cultivarId = ref<number | null>(null);
@@ -232,6 +255,12 @@ function emitInputs() {
       )
     : null;
 
+  const _cultivarLabelId = cultivarLabelId.value
+    ? cultivarLabelIdUtils.addPrefix(
+        cultivarLabelIdUtils.zeroFill(cultivarLabelId.value),
+      )
+    : null;
+
   const _lotLabelId = lotLabelId.value
     ? lotLabelIdUtils.addPrefix(lotLabelIdUtils.zeroFill(lotLabelId.value))
     : null;
@@ -239,6 +268,7 @@ function emitInputs() {
   emit('input', {
     plantLabelId: _plantLabelId,
     plantGroupLabelId: _plantGroupLabelId,
+    cultivarLabelId: _cultivarLabelId,
     lotLabelId: _lotLabelId,
     plantGroupId: plantGroupId.value,
     cultivarId: cultivarId.value,
@@ -274,6 +304,7 @@ const inputMethodIsValid = computed(() => {
         inputMethod.value === 'plant-label-id' ||
         inputMethod.value === 'plant-group-label-id' ||
         inputMethod.value === 'plant-group-select' ||
+        inputMethod.value === 'cultivar-label-id' ||
         inputMethod.value === 'cultivar-select'
       );
     case 'lot':
@@ -332,6 +363,14 @@ const options = computed(() => {
 
   if (props.entityType === 'plantGroup') return options;
 
+  if (props.entityType === 'cultivar') {
+    options.push({
+      value: 'cultivar-label-id',
+      label: t('entity.picker.cultivarLabelId'),
+      icon: 'svguse:/icons/sprite.svg#cultivar',
+    });
+  }
+
   options.push({
     value: 'cultivar-select',
     label: t('entity.picker.cultivarName'),
@@ -389,15 +428,12 @@ async function onScannedCode(value: string) {
 
   wrongLabelError.value = null;
 
-  // cultivars don't have label IDs yet
-  if (entityType === 'cultivar') {
-    return;
-  }
-
   plantLabelId.value = entityType === 'plant' ? value : null;
   // LabelIdUtils is case-sensitive, so 'g...' would get a second prefix
   plantGroupLabelId.value =
     entityType === 'plantGroup' ? value.toUpperCase() : null;
+  cultivarLabelId.value =
+    entityType === 'cultivar' ? value.toUpperCase() : null;
   lotLabelId.value = entityType === 'lot' ? value.toUpperCase() : null;
   plantGroupId.value = null;
   cultivarId.value = null;
@@ -407,21 +443,28 @@ async function onScannedCode(value: string) {
   emitInputs();
 }
 
-async function onLotLabelIdInput() {
-  const code = lotLabelId.value ?? '';
+async function onTypedLabelIdInput(entityType: 'cultivar' | 'lot') {
+  const code =
+    (entityType === 'cultivar' ? cultivarLabelId.value : lotLabelId.value) ??
+    '';
 
   // a keyboard scanner types the full code, which may be another entity's.
-  // Plant codes without '#' can't be told apart from lot label ID digits.
+  // Plant codes without '#' can't be told apart from label ID digits.
   if (/^[a-z#]/i.test(code)) {
     await onScannedCode(code);
     return;
   }
 
+  const utils =
+    entityType === 'cultivar' ? cultivarLabelIdUtils : lotLabelIdUtils;
+  const labelId = utils.addPrefix(utils.zeroFill(code));
+
   wrongLabelError.value = null;
   emit('input', {
     plantLabelId: '',
     plantGroupLabelId: '',
-    lotLabelId: lotLabelIdUtils.addPrefix(lotLabelIdUtils.zeroFill(code)),
+    cultivarLabelId: entityType === 'cultivar' ? labelId : '',
+    lotLabelId: entityType === 'lot' ? labelId : '',
     plantGroupId: null,
     cultivarId: null,
     lotId: null,

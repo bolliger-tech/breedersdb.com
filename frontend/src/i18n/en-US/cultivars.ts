@@ -27,6 +27,11 @@ export const cultivars = {
       "The selected lot descends from this cultivar, so the cultivar can't belong to it.",
   },
 
+  errors: {
+    labelIdinvalid: 'Invalid label ID',
+    labelIdNotFound: 'Cultivar {labelId} not found',
+  },
+
   breedersCultivar: 'breeders cultivar | breeders cultivars',
   variety: 'variety | varieties',
 

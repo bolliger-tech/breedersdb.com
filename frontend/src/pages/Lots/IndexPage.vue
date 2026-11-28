@@ -246,7 +246,9 @@ const urql = await useQuery({
   query: queryLotIdByScannedCode,
   variables: scannedCodeVariables,
   pause: true,
-  context: { additionalTypenames: ['lots', 'plant_groups', 'plants'] },
+  context: {
+    additionalTypenames: ['lots', 'cultivars', 'plant_groups', 'plants'],
+  },
 });
 
 const acceptScannedCode = useAcceptScannedCode('lot');
@@ -257,19 +259,15 @@ async function onScannedQr(code: string) {
     return;
   }
 
-  // cultivars don't have label IDs yet
-  if (scannedEntityType === 'cultivar') {
-    search.value = code;
-    return;
-  }
-
   const labelIdFilter = { label_id: { _eq: code } };
   scannedCodeVariables.value.where =
     scannedEntityType === 'lot'
       ? labelIdFilter
-      : scannedEntityType === 'plantGroup'
-        ? { cultivars: { plant_groups: labelIdFilter } }
-        : { cultivars: { plant_groups: { plants: labelIdFilter } } };
+      : scannedEntityType === 'cultivar'
+        ? { cultivars: labelIdFilter }
+        : scannedEntityType === 'plantGroup'
+          ? { cultivars: { plant_groups: labelIdFilter } }
+          : { cultivars: { plant_groups: { plants: labelIdFilter } } };
   await nextTick();
   const { data } = await urql.executeQuery();
   const id = data.value?.lots?.[0]?.id;

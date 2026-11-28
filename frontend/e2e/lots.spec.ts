@@ -120,8 +120,8 @@ test('lots show their label id, are found by it and offer printing', async ({
 
 // The lot picker resolves a typed lot label ID to the lot, and a full code
 // typed into the same field (as a keyboard scanner does) like a scanned
-// label: plant group codes resolve to their lot, codes of entities above
-// the lot show the "wrong label" error.
+// label: cultivar and plant group codes resolve to their lot, codes of
+// entities above the lot show the "wrong label" error.
 async function enterLotLabelId(
   page: Page,
   seed: Seeder,
@@ -160,6 +160,19 @@ test('the lot picker selects the lot of a plant group label id', async ({
   const group = await seed.plantGroup({ cultivarId: cultivar.id });
 
   await enterLotLabelId(page, seed, `G${String(group.id).padStart(8, '0')}`);
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    lot.full_name,
+  );
+});
+
+test('the lot picker selects the lot of a cultivar label id', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+
+  await enterLotLabelId(page, seed, `C${String(cultivar.id).padStart(8, '0')}`);
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     lot.full_name,
   );

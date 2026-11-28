@@ -41,13 +41,14 @@ import {
   plantLabelIdUtils,
   plantGroupLabelIdUtils,
   lotLabelIdUtils,
+  cultivarLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 import { computed } from 'vue';
 import { type QInput } from 'quasar';
 import { focusInView } from 'src/utils/focusInView';
 
 export interface EntityLabelIdInputProps {
-  entityType: 'plant' | 'plantGroup' | 'lot';
+  entityType: 'plant' | 'plantGroup' | 'cultivar' | 'lot';
   errorMessage?: string | undefined;
 }
 
@@ -71,6 +72,12 @@ const config = computed(
         displayedPrefix: 'G',
         fieldName: t('plantGroups.fields.labelId'),
         invalidMessage: t('plantGroups.errors.labelIdinvalid'),
+      },
+      cultivar: {
+        utils: cultivarLabelIdUtils,
+        displayedPrefix: 'C',
+        fieldName: t('cultivars.fields.labelId'),
+        invalidMessage: t('cultivars.errors.labelIdinvalid'),
       },
       lot: {
         utils: lotLabelIdUtils,

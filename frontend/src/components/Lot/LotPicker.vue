@@ -47,6 +47,7 @@ defineExpose({
 const input = ref<{
   plantLabelId: string | null;
   plantGroupLabelId: string | null;
+  cultivarLabelId: string | null;
   lotLabelId: string | null;
   plantGroupId: number | null;
   cultivarId: number | null;
@@ -54,6 +55,7 @@ const input = ref<{
 }>({
   plantLabelId: null,
   plantGroupLabelId: null,
+  cultivarLabelId: null,
   lotLabelId: null,
   plantGroupId: null,
   cultivarId: null,
@@ -73,6 +75,7 @@ const error = computed<
     data.value?.lots.length === 0 &&
     (input.value.plantLabelId ||
       input.value.plantGroupLabelId ||
+      input.value.cultivarLabelId ||
       input.value.lotLabelId)
   )
     return {
@@ -85,9 +88,13 @@ const error = computed<
           ? t('plantGroups.errors.labelIdNotFound', {
               labelId: input.value.plantGroupLabelId,
             })
-          : t('lots.errors.labelIdNotFound', {
-              labelId: input.value.lotLabelId,
-            }),
+          : input.value.cultivarLabelId
+            ? t('cultivars.errors.labelIdNotFound', {
+                labelId: input.value.cultivarLabelId,
+              })
+            : t('lots.errors.labelIdNotFound', {
+                labelId: input.value.lotLabelId,
+              }),
     };
   return undefined;
 });
@@ -122,6 +129,20 @@ const queryLotByPlantGroupLabelId = graphql(
       lots(
         where: { cultivars: { plant_groups: { label_id: { _eq: $labelId } } } }
       ) {
+        ...lotFragment
+      }
+    }
+  `,
+  [lotFragment],
+);
+const queryLotByCultivarLabelId = graphql(
+  `
+    query LotByCultivarLabelId(
+      $labelId: citext!
+      $LotWithCrossing: Boolean! = true
+      $LotWithOrchard: Boolean! = false
+    ) {
+      lots(where: { cultivars: { label_id: { _eq: $labelId } } }) {
         ...lotFragment
       }
     }
@@ -193,15 +214,18 @@ const query = computed(() =>
         ? queryLotByPlantLabelId
         : input.value.plantGroupLabelId
           ? queryLotByPlantGroupLabelId
-          : input.value.lotLabelId
-            ? queryLotByLabelId
-            : queryLotByPlantGroupId,
+          : input.value.cultivarLabelId
+            ? queryLotByCultivarLabelId
+            : input.value.lotLabelId
+              ? queryLotByLabelId
+              : queryLotByPlantGroupId,
 );
 
 const labelIdForQuery = computed(() => ({
   labelId:
     input.value.plantLabelId ||
     input.value.plantGroupLabelId ||
+    input.value.cultivarLabelId ||
     input.value.lotLabelId ||
     '',
 }));
@@ -244,6 +268,7 @@ async function loadLot() {
   if (
     !input.value.plantLabelId &&
     !input.value.plantGroupLabelId &&
+    !input.value.cultivarLabelId &&
     !input.value.lotLabelId &&
     !input.value.plantGroupId &&
     !input.value.cultivarId &&

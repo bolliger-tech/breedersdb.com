@@ -3,7 +3,6 @@ export const settings = {
   print: {
     title: 'Printing',
     qrLabelTemplate: 'QR Label Template',
-    textLabelTemplate: 'Text Label Template',
     labelTemplateHint: 'ZPL with placeholders.',
     bridgeUrl: 'Print Bridge URL',
     selectPrinter: 'Select Printer',

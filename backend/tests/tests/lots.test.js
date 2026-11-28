@@ -43,6 +43,7 @@ const insertMutation = /* GraphQL */ `
       name
       lots {
         id
+        label_id
         name_segment
         full_name
         name_override
@@ -108,6 +109,7 @@ test('insert', async () => {
   });
 
   expect(resp.data.insert_crossings_one.lots[0].id).toBeGreaterThan(0);
+  expect(resp.data.insert_crossings_one.lots[0].label_id).toMatch(/^L\d{8}$/);
   expect(resp.data.insert_crossings_one.lots[0].name_segment).toBe('24A');
   expect(resp.data.insert_crossings_one.lots[0].full_name).toBe('Abcd.24A');
   expect(resp.data.insert_crossings_one.lots[0].display_name).toBe('Abcd.24A');
@@ -128,6 +130,98 @@ test('insert', async () => {
     resp.data.insert_crossings_one.lots[0].created,
   );
   expect(resp.data.insert_crossings_one.lots[0].is_variety).toBe(false);
+});
+
+test('label_id is L followed by the id zero-filled to 8 digits', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      name_segment: '24A',
+      orchard_name: 'Orchard1',
+    },
+  });
+
+  const { id, label_id } = resp.data.insert_crossings_one.lots[0];
+  expect(label_id).toBe(`L${String(id).padStart(8, '0')}`);
+});
+
+test('label_id cannot be inserted', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertLot {
+        insert_lots_one(
+          object: {
+            label_id: "L00000001"
+            name_segment: "24A"
+            crossing: { data: { name: "Abcd" } }
+            orchard: { data: { name: "Orchard1" } }
+          }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'lots_insert_input'",
+  );
+});
+
+test('label_id cannot be updated', async () => {
+  const lot = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      name_segment: '24A',
+      orchard_name: 'Orchard1',
+    },
+  });
+
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdateLot($id: Int!) {
+        update_lots_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: "L00000001" }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { id: lot.data.insert_crossings_one.lots[0].id },
+  });
+
+  expect(resp.errors[0].message).toEqual(
+    "field 'label_id' not found in type: 'lots_set_input'",
+  );
+});
+
+test('filtering by label_id is case-insensitive', async () => {
+  const lot = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      name_segment: '24A',
+      orchard_name: 'Orchard1',
+    },
+  });
+
+  const { id, label_id } = lot.data.insert_crossings_one.lots[0];
+
+  const resp = await postOrFail({
+    query: /* GraphQL */ `
+      query LotByLabelId($label_id: citext!) {
+        lots(where: { label_id: { _eq: $label_id } }) {
+          id
+        }
+      }
+    `,
+    variables: { label_id: label_id.toLowerCase() },
+  });
+
+  expect(resp.data.lots).toEqual([{ id }]);
 });
 
 test('crossing_name is unique', async () => {

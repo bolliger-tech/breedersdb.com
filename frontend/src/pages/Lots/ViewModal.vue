@@ -66,7 +66,7 @@ import EntityRelatedTable from 'src/components/Entity/EntityRelatedTable.vue';
 import { useLocalizedSort } from 'src/composables/useLocalizedSort';
 import EntityName from 'src/components/Entity/EntityName.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 import { useQuery } from '@urql/vue';
 
 const props = defineProps<{ entityId: number | string }>();
@@ -121,10 +121,11 @@ const { t, d } = useI18n();
 
 const print = computed(
   () =>
-    lot.value?.display_name &&
-    makeTextLabel({
-      text: lot.value?.display_name,
-      caption: t('lots.title', 1),
+    lot.value &&
+    lot.value.label_id &&
+    makeQrLabel({
+      code: lot.value.label_id,
+      desc: lot.value.display_name,
     }),
 );
 

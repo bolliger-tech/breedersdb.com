@@ -9,7 +9,7 @@
     index-path="/lots"
     sprite-icon="lot"
     :subtitle="t('lots.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -47,7 +47,7 @@ import LotButtonDelete from 'src/components/Lot/LotButtonDelete.vue';
 import LotEntityForm from 'src/components/Lot/LotEntityForm.vue';
 import EntityModalEdit from 'src/components/Entity/EntityModalEdit.vue';
 import { useI18n } from 'src/composables/useI18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type LotEditInput = Omit<
@@ -58,6 +58,7 @@ export type LotEditInput = Omit<
   | 'orchard'
   | 'full_name'
   | 'display_name'
+  | 'label_id'
   | 'is_variety'
 >;
 export type LotInsertInput = Omit<
@@ -110,6 +111,7 @@ const labelQuery = graphql(`
   query LotLabel($id: Int!) {
     lots_by_pk(id: $id) {
       id
+      label_id
       display_name
     }
   }
@@ -122,11 +124,15 @@ const { getEntity } = useGetEntityById({
 
 async function getLabel(id: number) {
   const data = await getEntity(id);
-  const text = data.value?.lots_by_pk?.display_name;
-  if (!text) {
+  const label_id = data.value?.lots_by_pk?.label_id;
+  const display_name = data.value?.lots_by_pk?.display_name;
+  if (!label_id || !display_name) {
     throw new Error('Failed to fetch label data');
   }
-  const label = makeTextLabel({ text, caption: t('lots.title', 1) });
+  const label = makeQrLabel({
+    code: label_id,
+    desc: display_name,
+  });
   if (!label) {
     throw new Error('Failed to make label');
   }

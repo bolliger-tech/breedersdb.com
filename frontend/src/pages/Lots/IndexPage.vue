@@ -15,7 +15,13 @@
       :is-exporting="isExporting"
       :export-progress="exportProgress"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="lot" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
 </template>
 
@@ -33,6 +39,8 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { lotLabelIdUtils } from 'src/utils/labelIdUtils';
 
 const { t, n, d } = useI18n();
 
@@ -70,7 +78,20 @@ const {
 const variables = computed(() => ({
   ..._variables.value,
   where: {
-    display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
+    _or: [
+      { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
+      ...(search.value.match(/^L?\d+$/i)
+        ? [
+            {
+              label_id: {
+                _eq: lotLabelIdUtils.addPrefix(
+                  lotLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
+                ),
+              },
+            },
+          ]
+        : []),
+    ],
     is_variety: { _eq: false },
   },
 }));
@@ -94,6 +115,13 @@ const columns = [
     label: t('entity.commonColumns.name'),
     align: 'left' as const,
     field: 'display_name',
+    sortable: true,
+  },
+  {
+    name: 'label_id',
+    label: t('lots.fields.labelId'),
+    align: 'left' as const,
+    field: 'label_id',
     sortable: true,
   },
   {

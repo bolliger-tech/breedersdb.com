@@ -58,3 +58,4 @@ class LabelIdUtils {
 
 export const plantLabelIdUtils = new LabelIdUtils('#', 8);
 export const plantGroupLabelIdUtils = new LabelIdUtils('G', 8);
+export const lotLabelIdUtils = new LabelIdUtils('L', 8);

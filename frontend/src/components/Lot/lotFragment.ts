@@ -8,6 +8,7 @@ export const lotFragment = graphql(
   `
     fragment lotFragment on lots @_unmask {
       id
+      label_id
       name_segment
       full_name
       name_override

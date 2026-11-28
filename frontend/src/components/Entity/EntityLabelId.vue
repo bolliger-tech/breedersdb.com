@@ -11,18 +11,23 @@ import { computed } from 'vue';
 import {
   plantLabelIdUtils,
   plantGroupLabelIdUtils,
+  lotLabelIdUtils,
 } from 'src/utils/labelIdUtils';
 
 export interface EntityLabelIdProps {
   labelId: string;
-  entityType: 'plant' | 'plantGroup';
+  entityType: 'plant' | 'plantGroup' | 'lot';
 }
 
 const props = defineProps<EntityLabelIdProps>();
 
-const utils = computed(() =>
-  props.entityType === 'plant' ? plantLabelIdUtils : plantGroupLabelIdUtils,
-);
+const utilsByEntityType = {
+  plant: plantLabelIdUtils,
+  plantGroup: plantGroupLabelIdUtils,
+  lot: lotLabelIdUtils,
+};
+
+const utils = computed(() => utilsByEntityType[props.entityType]);
 
 const prefix = computed(() => utils.value.getPrefix(props.labelId));
 const leadingZeros = computed(() =>

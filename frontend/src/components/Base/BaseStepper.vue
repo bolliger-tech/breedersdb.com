@@ -6,6 +6,7 @@
     contracted
     :transition-duration="transitionDuration"
     class="base-stepper"
+    :data-settled-step="settledStep"
     @transition="handleTransition"
   >
     <slot></slot>
@@ -13,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { type Slot } from 'vue';
+import { ref, type Slot } from 'vue';
 
 export interface AttributionAddStepsProps {
   transitionDuration?: number;
@@ -35,9 +36,14 @@ const emit = defineEmits<{
 
 const WAIT_AFTER_TRANSITION = 10;
 
+// Set after the afterTransition listeners ran (e.g. their scroll to top), so
+// e2e tests can wait for the step to be settled.
+const settledStep = ref<string | number>(modelValue.value);
+
 function handleTransition(to: string | number) {
   setTimeout(() => {
     emit('afterTransition', to);
+    settledStep.value = to;
   }, props.transitionDuration + WAIT_AFTER_TRANSITION);
 }
 </script>

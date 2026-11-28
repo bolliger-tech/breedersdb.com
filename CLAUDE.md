@@ -53,3 +53,17 @@ A husky pre-commit hook runs lint-staged (Prettier). Per-service install/build/t
 ## Setup order
 
 Bring up the the **cloud-function** first, then the **backend** (Docker + `hasura metadata/migrate apply`), then the **frontend**. Details in each service's CLAUDE.md.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as `Status:` lines. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.

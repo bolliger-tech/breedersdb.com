@@ -113,7 +113,10 @@ const lotsQuery = graphql(`
     }
   }
 `);
-const lotsQueryVariables = computed(() => ({ crossingId: props.crossing?.id }));
+// paused without a crossing
+const lotsQueryVariables = computed(() => ({
+  crossingId: props.crossing?.id as number,
+}));
 const {
   data: lotsData,
   error: lotsError,

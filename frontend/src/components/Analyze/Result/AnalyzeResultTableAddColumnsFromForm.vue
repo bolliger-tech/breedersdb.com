@@ -74,7 +74,8 @@ const query = graphql(`
   }
 `);
 
-const variables = computed(() => ({ formId: formId.value }));
+// only executed on select, i.e. with a formId
+const variables = computed(() => ({ formId: formId.value! }));
 
 const { error, fetching, ...urql } = useQuery({
   query,

@@ -12,4 +12,6 @@ runs:
     - name: Install dependencies
       shell: bash
       working-directory: frontend
-      run: yarn install
+      run: |
+        yarn install
+        yarn --cwd src-pwa install

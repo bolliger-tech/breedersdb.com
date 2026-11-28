@@ -171,7 +171,8 @@ const {
   ...urql
 } = await useQuery({
   query,
-  variables,
+  // query and variables switch together at runtime, which urql can't type
+  variables: variables as never,
   pause: true,
   context: { additionalTypenames: ['plant_groups'] },
 });

@@ -1,7 +1,7 @@
 <template>
   <EntityInput
     v-if="['INTEGER', 'FLOAT', 'RATING', 'TEXT'].includes(props.dataType)"
-    :ref="(el: InputRef) => (inputRef = el)"
+    :ref="(el) => (inputRef = el as InputRef | null)"
     v-model="numberOrStringModelValue"
     :label="t('attributes.columns.defaultValue')"
     :rules="rules"

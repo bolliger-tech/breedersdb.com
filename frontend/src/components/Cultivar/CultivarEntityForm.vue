@@ -24,7 +24,7 @@
   </BaseInputLabel>
   <LotSelect
     v-if="type === 'breeders_cultivar' || varietyLots.length !== 1"
-    :ref="(el: InputRef) => (refs.lotId = el)"
+    :ref="(el) => (refs.lotId = el as InputRef | null)"
     v-model="data.lot_id"
     required
     :options="
@@ -41,7 +41,7 @@
   />
   <CultivarNameInputs
     v-if="type === 'breeders_cultivar'"
-    :ref="(el: InputRef) => (refs.nameInputs = el)"
+    :ref="(el) => (refs.nameInputs = el as InputRef | null)"
     v-model:name-segment="data.name_segment"
     v-model:name-override="data.name_override"
     :cultivar-id="('id' in props.cultivar && props.cultivar.id) || undefined"
@@ -49,7 +49,7 @@
   />
   <CultivarNameOverrideInput
     v-if="type === 'variety'"
-    :ref="(el: InputRef) => (refs.nameOverride = el)"
+    :ref="(el) => (refs.nameOverride = el as InputRef | null)"
     v-model="data.name_override"
     :full-name="undefined"
     :hint="`${t('cultivars.nameOverrideHint')}. ${t('base.required')}.`"
@@ -58,7 +58,7 @@
     :required="type === 'variety'"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.acronym = el)"
+    :ref="(el) => (refs.acronym = el as InputRef | null)"
     v-model="data.acronym"
     :label="t('cultivars.fields.acronym')"
     :explainer="t('cultivars.acronymExplainer')"
@@ -82,7 +82,7 @@
   />
   <EntityInput
     v-if="type === 'variety'"
-    :ref="(el: InputRef) => (refs.breeder = el)"
+    :ref="(el) => (refs.breeder = el as InputRef | null)"
     v-model.trim="data.breeder"
     :label="t('cultivars.fields.breeder')"
     type="text"
@@ -93,7 +93,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

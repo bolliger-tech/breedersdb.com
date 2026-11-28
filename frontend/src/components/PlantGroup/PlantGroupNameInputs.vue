@@ -62,7 +62,8 @@ const query = graphql(`
     }
   }
 `);
-const variables = computed(() => ({ id: props.cultivarId }));
+// paused without a cultivarId
+const variables = computed(() => ({ id: props.cultivarId! }));
 const { data, error, fetching, ...urql } = useQuery({
   query: query,
   variables: variables,

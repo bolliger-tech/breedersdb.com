@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -21,7 +21,7 @@
     trim
   />
   <CultivarSelect
-    :ref="(el: InputRef) => (refs.cultivarId = el)"
+    :ref="(el) => (refs.cultivarId = el as InputRef | null)"
     v-model="data.cultivar_id"
     required
     :loading="fetchingMotherPlantsCount"
@@ -33,7 +33,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateHarvested = el)"
+    :ref="(el) => (refs.dateHarvested = el as InputRef | null)"
     v-model="data.date_harvested"
     :label="t('pollen.fields.dateHarvested')"
     type="date"
@@ -44,7 +44,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

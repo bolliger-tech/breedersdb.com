@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import { useQuery } from '@urql/vue';
-import { graphql } from 'src/graphql';
+import { graphql, type VariablesOf } from 'src/graphql';
 import { computed, watch, ref } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import BaseRelativeTime from 'src/components/Base/BaseRelativeTime.vue';
@@ -56,7 +56,7 @@ const query = graphql(`
 `);
 
 const variables = computed(() => {
-  const vars: Record<string, number> = {
+  const vars: VariablesOf<typeof query> = {
     formId: props.formId,
   };
   switch (props.entityType) {

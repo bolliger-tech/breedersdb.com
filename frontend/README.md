@@ -21,9 +21,9 @@ mode using the Quasar CLI with Vite and TypeScript.
 1. Install the dependencies:
 
    ```bash
-   bun install
+   bun install && bun install --cwd src-pwa
    # or
-   yarn
+   yarn && yarn --cwd src-pwa install
    ```
 
 1. Start the frontend (development mode with hot reloading, etc.)

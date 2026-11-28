@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -21,7 +21,7 @@
     trim
   />
   <CrossingSelect
-    :ref="(el: InputRef) => (refs.crossingId = el)"
+    :ref="(el) => (refs.crossingId = el as InputRef | null)"
     v-model="data.crossing_id"
     :include-id="data.crossing_id || undefined"
     :hint="
@@ -49,7 +49,7 @@
     "
   />
   <PlantSelect
-    :ref="(el: InputRef) => (refs.plantId = el)"
+    :ref="(el) => (refs.plantId = el as InputRef | null)"
     v-model="data.plant_id"
     :include-id="motherPlant.plant_id || undefined"
     required
@@ -76,7 +76,7 @@
     @plant-changed="(p) => (selectedPlant = p)"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateImpregnated = el)"
+    :ref="(el) => (refs.dateImpregnated = el as InputRef | null)"
     v-model="data.date_impregnated"
     :label="t('motherPlants.fields.dateImpregnated')"
     type="date"
@@ -87,7 +87,7 @@
     autocomplete="off"
   />
   <PollenSelect
-    :ref="(el: InputRef) => (refs.pollenId = el)"
+    :ref="(el) => (refs.pollenId = el as InputRef | null)"
     v-model="data.pollen_id"
     :hint="
       selectedPollen
@@ -111,7 +111,7 @@
     @pollen-changed="(p) => (selectedPollen = p)"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbFlowers = el)"
+    :ref="(el) => (refs.numbFlowers = el as InputRef | null)"
     v-model="data.numb_flowers"
     :label="t('motherPlants.fields.numbFlowers')"
     type="number"
@@ -123,7 +123,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbFruits = el)"
+    :ref="(el) => (refs.numbFruits = el as InputRef | null)"
     v-model="data.numb_fruits"
     :label="t('motherPlants.fields.numbFruits')"
     type="number"
@@ -135,7 +135,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateFruitsHarvested = el)"
+    :ref="(el) => (refs.dateFruitsHarvested = el as InputRef | null)"
     v-model="data.date_fruits_harvested"
     :label="t('motherPlants.fields.dateFruitsHarvested')"
     type="date"
@@ -146,7 +146,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbSeeds = el)"
+    :ref="(el) => (refs.numbSeeds = el as InputRef | null)"
     v-model="data.numb_seeds"
     :label="t('motherPlants.fields.numbSeeds')"
     type="number"
@@ -158,7 +158,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

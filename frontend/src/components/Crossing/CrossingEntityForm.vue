@@ -1,6 +1,6 @@
 <template>
   <CultivarSelect
-    :ref="(el: InputRef) => (refs.motherCultivarId = el)"
+    :ref="(el) => (refs.motherCultivarId = el as InputRef | null)"
     v-model="data.mother_cultivar_id"
     :label="t('crossings.fields.motherCultivar')"
     :loading="fetchingMotherPlants || fetchingMotherAncestryCycle"
@@ -10,7 +10,7 @@
     :hint="hasMotherPlants ? t('crossings.hints.readonlyCultivar') : undefined"
   />
   <CultivarSelect
-    :ref="(el: InputRef) => (refs.fatherCultivarId = el)"
+    :ref="(el) => (refs.fatherCultivarId = el as InputRef | null)"
     v-model="data.father_cultivar_id"
     :label="t('crossings.fields.fatherCultivar')"
     :loading="fetchingMotherPlants || fetchingFatherAncestryCycle"
@@ -24,7 +24,7 @@
     "
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -59,7 +59,7 @@
     </template>
   </EntityInput>
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

@@ -1,6 +1,6 @@
 <template>
   <CrossingSelect
-    :ref="(el: InputRef) => (refs.crossingId = el)"
+    :ref="(el) => (refs.crossingId = el as InputRef | null)"
     v-model="data.crossing_id"
     :required="true"
     :include-id="data.crossing_id || undefined"
@@ -10,20 +10,20 @@
   />
   <LotNameInputs
     v-if="!isVariety"
-    :ref="(el: InputRef) => (refs.nameInputs = el)"
+    :ref="(el) => (refs.nameInputs = el as InputRef | null)"
     v-model:name-segment="data.name_segment"
     v-model:name-override="data.name_override"
     :crossing-id="data.crossing_id"
     :lot-id="('id' in props.lot && props.lot.id) || undefined"
   />
   <OrchardSelect
-    :ref="(el: InputRef) => (refs.orchardId = el)"
+    :ref="(el) => (refs.orchardId = el as InputRef | null)"
     v-model="data.orchard_id"
     :required="true"
     :include-id="data.orchard_id || undefined"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateSowed = el)"
+    :ref="(el) => (refs.dateSowed = el as InputRef | null)"
     v-model="data.date_sowed"
     :label="t('lots.fields.dateSowed')"
     type="date"
@@ -34,7 +34,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbSeedsSowed = el)"
+    :ref="(el) => (refs.numbSeedsSowed = el as InputRef | null)"
     v-model="data.numb_seeds_sowed"
     :label="t('lots.fields.numbSeedsSowed')"
     type="number"
@@ -48,7 +48,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbSeedlingsGrown = el)"
+    :ref="(el) => (refs.numbSeedlingsGrown = el as InputRef | null)"
     v-model="data.numb_seedlings_grown"
     :label="t('lots.fields.numbSeedlingsGrown')"
     type="number"
@@ -62,7 +62,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.seedTray = el)"
+    :ref="(el) => (refs.seedTray = el as InputRef | null)"
     v-model.trim="data.seed_tray"
     :label="t('lots.fields.seedTray')"
     type="text"
@@ -74,7 +74,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.datePlanted = el)"
+    :ref="(el) => (refs.datePlanted = el as InputRef | null)"
     v-model="data.date_planted"
     :label="t('lots.fields.datePlanted')"
     type="date"
@@ -85,7 +85,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.numbSeedlingsPlanted = el)"
+    :ref="(el) => (refs.numbSeedlingsPlanted = el as InputRef | null)"
     v-model="data.numb_seedlings_planted"
     :label="t('lots.fields.numbSeedlingsPlanted')"
     type="number"
@@ -99,7 +99,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.plot = el)"
+    :ref="(el) => (refs.plot = el as InputRef | null)"
     v-model.trim="data.plot"
     :label="t('lots.fields.plot')"
     type="text"
@@ -112,7 +112,7 @@
     ]"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

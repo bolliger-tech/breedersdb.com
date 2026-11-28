@@ -225,6 +225,7 @@ async function saveInsert() {
 
   const data =
     props.withInsertData?.(insertData.value) ??
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it (eslint infers a narrower type)
     ({ entity: insertData.value } as InsertVariables);
 
   return urqlInsert.executeMutation(data, props.insertMutationContext);
@@ -242,6 +243,7 @@ async function saveEdit() {
 
   const data =
     props.withEditData?.(editedData.value) ??
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs it (eslint infers a narrower type)
     ({
       id: props.entity.id,
       entity: editedData.value,

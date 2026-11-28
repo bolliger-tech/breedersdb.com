@@ -37,7 +37,7 @@ type OptionType = {
 export interface AttributeDataTypeSelectProps {
   required?: boolean;
   initialDataType: AttributeDataTypes;
-  attributeId?: number;
+  attributeId?: number | undefined;
 }
 
 const props = defineProps<AttributeDataTypeSelectProps>();
@@ -87,7 +87,8 @@ const query = graphql(`
   }
 `);
 
-const variables = computed(() => ({ attributeId: props.attributeId }));
+// only executed with an attributeId (see below)
+const variables = computed(() => ({ attributeId: props.attributeId! }));
 
 const { fetching, ...urql } = useQuery({
   query,

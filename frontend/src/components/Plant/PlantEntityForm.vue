@@ -1,12 +1,12 @@
 <template>
   <PlantLabelIdEdit
-    :ref="(el: InputRef) => (refs.labelId = el)"
+    :ref="(el) => (refs.labelId = el as InputRef | null)"
     v-model="data.label_id"
     :eliminated="!!data.date_eliminated"
     :stored-label-id="initialLabelId"
   />
   <PlantGroupSelect
-    :ref="(el: InputRef) => (refs.plantGroupId = el)"
+    :ref="(el) => (refs.plantGroupId = el as InputRef | null)"
     v-model="data.plant_group_id"
     required
     :include-id="props.plant.plant_group?.id"
@@ -20,12 +20,12 @@
     ]"
   />
   <PlantRowSelect
-    :ref="(el: InputRef) => (refs.plantRowId = el)"
+    :ref="(el) => (refs.plantRowId = el as InputRef | null)"
     v-model="data.plant_row_id"
     :include-id="props.plant.plant_row?.id"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.distancePlantRowStart = el)"
+    :ref="(el) => (refs.distancePlantRowStart = el as InputRef | null)"
     v-model="data.distance_plant_row_start"
     :label="t('plants.fields.distancePlantRowStart')"
     :rules="[
@@ -40,7 +40,7 @@
     :hint="t('plants.hints.distancePlantRowStart')"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateGrafted = el)"
+    :ref="(el) => (refs.dateGrafted = el as InputRef | null)"
     v-model="data.date_grafted"
     :label="t('plants.fields.dateGrafted')"
     type="date"
@@ -51,15 +51,15 @@
     autocomplete="off"
   />
   <RootstockSelect
-    :ref="(el: InputRef) => (refs.rootstockId = el)"
+    :ref="(el) => (refs.rootstockId = el as InputRef | null)"
     v-model="data.rootstock_id"
   />
   <GraftingSelect
-    :ref="(el: InputRef) => (refs.graftingId = el)"
+    :ref="(el) => (refs.graftingId = el as InputRef | null)"
     v-model="data.grafting_id"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.datePlanted = el)"
+    :ref="(el) => (refs.datePlanted = el as InputRef | null)"
     v-model="data.date_planted"
     :label="t('plants.fields.datePlanted')"
     type="date"
@@ -70,7 +70,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateLabeled = el)"
+    :ref="(el) => (refs.dateLabeled = el as InputRef | null)"
     v-model="data.date_labeled"
     :label="t('plants.fields.dateLabeled')"
     type="date"
@@ -81,7 +81,7 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.dateEliminated = el)"
+    :ref="(el) => (refs.dateEliminated = el as InputRef | null)"
     v-model="data.date_eliminated"
     :label="t('plants.fields.dateEliminated')"
     type="date"
@@ -97,7 +97,7 @@
     "
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.note = el)"
+    :ref="(el) => (refs.note = el as InputRef | null)"
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"

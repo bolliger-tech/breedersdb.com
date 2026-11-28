@@ -77,7 +77,7 @@ await init(wasmUrl);
 const $q = useQuasar();
 
 const cameraPermission = await navigator.permissions
-  // @ts-expect-error: firefox doesn't know about 'camera', the others do
+  // firefox rejects 'camera', the others know it (hence the catch)
   // https://searchfox.org/mozilla-central/source/dom/webidl/Permissions.webidl#10
   .query({ name: 'camera' })
   .then((result) => result.state)
@@ -224,8 +224,8 @@ function processVideoFrame() {
 
     let dx = 0,
       dy = 0,
-      dw = 0,
-      dh = 0;
+      dw: number,
+      dh: number;
     if (video.videoWidth > video.videoHeight) {
       dx = (video.videoWidth - video.videoHeight) / 2;
       dw = video.videoHeight;

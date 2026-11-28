@@ -1,7 +1,8 @@
 <template>
   <BaseInputLabel :label="label" :explainer="explainer">
+    <!-- Vue types unset props as undefined, Quasar's props don't allow that -->
     <q-input
-      v-bind="$props"
+      v-bind="$props as QInputProps"
       ref="inputRef"
       :label="undefined"
       :bg-color="inputBgColor"

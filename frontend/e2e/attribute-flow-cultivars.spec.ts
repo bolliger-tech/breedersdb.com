@@ -34,8 +34,9 @@ test('attribute stepper on cultivars saves all input types', async ({
   await formField(page, float.name).locator('input').fill('4.2');
   await formField(page, boolean.name).locator('.q-toggle').click();
   // the date input is an inline q-date calendar — pick a day of this month
+  // (day buttons are named like "15 November 2026")
   await formField(page, date.name)
-    .getByRole('button', { name: '15', exact: true })
+    .getByRole('button', { name: /^15 / })
     .click();
   await formField(page, rating.name)
     .getByRole('button', { name: '7', exact: true })

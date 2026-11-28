@@ -1,6 +1,6 @@
 <template>
   <EntityInput
-    :ref="(el: InputRef) => (refs.name = el)"
+    :ref="(el) => (refs.name = el as InputRef | null)"
     v-model="data.name"
     :label="t('entity.commonColumns.name')"
     :rules="[
@@ -21,7 +21,7 @@
     trim
   />
   <EntityInput
-    :ref="(el: InputRef) => (refs.expires = el)"
+    :ref="(el) => (refs.expires = el as InputRef | null)"
     v-model="data.expires"
     :label="t('personalAccessTokens.fields.expires')"
     type="datetime-local"

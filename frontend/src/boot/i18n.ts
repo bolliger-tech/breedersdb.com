@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import { createI18n } from 'vue-i18n';
 
 import { messages, datetimeFormats, DEFAULT_LOCALE } from 'src/i18n';

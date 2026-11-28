@@ -62,7 +62,8 @@ const query = graphql(`
     }
   }
 `);
-const variables = computed(() => ({ id: props.lotId }));
+// paused without a lotId
+const variables = computed(() => ({ id: props.lotId! }));
 const { data, error, fetching, ...urql } = useQuery({
   query: query,
   variables: variables,

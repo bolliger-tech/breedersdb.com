@@ -40,7 +40,6 @@ export function useAttributesAsColumns() {
 
   const { data, fetching, error, ...urql } = useQuery({
     query,
-    variables: undefined,
     pause,
     context: { additionalTypenames: ['attributes'] },
   });

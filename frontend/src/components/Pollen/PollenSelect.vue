@@ -23,7 +23,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 
 export interface PollenSelectProps {
   required?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
 }
 defineProps<PollenSelectProps>();
 

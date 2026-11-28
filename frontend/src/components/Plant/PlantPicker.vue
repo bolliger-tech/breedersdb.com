@@ -110,7 +110,8 @@ const query = graphql(
   [plantFragment],
 );
 
-const variables = computed(() => ({ label_id: input.value.plantLabelId }));
+// only executed with a plantLabelId (see below)
+const variables = computed(() => ({ label_id: input.value.plantLabelId! }));
 
 const {
   fetching,

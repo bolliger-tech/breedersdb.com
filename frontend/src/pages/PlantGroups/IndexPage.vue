@@ -106,7 +106,7 @@ const {
 const variables = computed(() => {
   const where: UseQueryArgs<typeof query>['variables'] = { _and: [] };
 
-  if (subset) {
+  if (subset.value) {
     if (subset.value === 'active') {
       where._and.push({ disabled: { _eq: false } });
     } else if (subset.value === 'disabled') {

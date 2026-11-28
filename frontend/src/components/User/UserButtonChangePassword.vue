@@ -20,7 +20,7 @@
       @reset-errors="() => (validationError = null)"
     >
       <EntityInputPassword
-        :ref="(el: InputRef) => (refs.password = el)"
+        :ref="(el) => (refs.password = el as InputRef | null)"
         v-model="data.password"
         :label="t('users.fields.newPassword')"
         :autocomplete="me?.id === userId ? 'new-password' : 'off'"

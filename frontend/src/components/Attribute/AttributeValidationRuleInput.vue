@@ -1,7 +1,7 @@
 <template>
   <EntityInput
     v-if="['INTEGER', 'FLOAT', 'RATING'].includes(dataType)"
-    :ref="(el: InputRef) => (minRef = el)"
+    :ref="(el) => (minRef = el as InputRef | null)"
     :model-value="validationRule.min"
     :label="t('attributes.minLong')"
     :rules="[
@@ -38,7 +38,7 @@
   />
   <EntityInput
     v-if="['INTEGER', 'FLOAT', 'RATING'].includes(dataType)"
-    :ref="(el: InputRef) => (maxRef = el)"
+    :ref="(el) => (maxRef = el as InputRef | null)"
     :model-value="validationRule.max"
     :label="t('attributes.maxLong')"
     :rules="[
@@ -75,7 +75,7 @@
   />
   <EntityInput
     v-if="['INTEGER', 'FLOAT'].includes(dataType)"
-    :ref="(el: InputRef) => (stepRef = el)"
+    :ref="(el) => (stepRef = el as InputRef | null)"
     :model-value="validationRule.step"
     :label="t('attributes.step')"
     :explainer="

@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import urql, {
   cacheExchange,
   Client,
@@ -70,6 +70,7 @@ export function createUrqlClient() {
 
   return new Client({
     url: '/api/hasura/v1/graphql',
+    preferGetMethod: false,
     exchanges: [
       requestPolicyExchange({
         ttl: 15 * 60 * 1000, // 15 minutes -- in the field, internet may be slow

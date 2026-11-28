@@ -524,7 +524,7 @@ function toAttributionValueCondition({
       ? columnTypeToGraphQLType(attributeDataType)
       : comparison.variable.type;
 
-  let condition = '';
+  let condition: string;
 
   switch (graphQLDataType) {
     case 'String':

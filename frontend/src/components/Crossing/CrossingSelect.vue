@@ -27,7 +27,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 export interface CrossingSelectProps {
   required?: boolean;
   readonly?: boolean;
-  includeId?: number;
+  includeId?: number | undefined;
   rules?: EntitySelectProps<unknown>['rules'];
   loading?: boolean;
 }

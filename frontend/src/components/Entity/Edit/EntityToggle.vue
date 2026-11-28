@@ -3,9 +3,10 @@
     <template v-if="$slots.explainer" #explainer>
       <slot name="explainer"></slot>
     </template>
+    <!-- Vue types unset props as undefined, Quasar's props don't allow that -->
     <q-toggle
       ref="toggleRef"
-      v-bind="$props"
+      v-bind="$props as QToggleProps"
       v-model="modelValue"
       checked-icon="check"
       unchecked-icon="clear"

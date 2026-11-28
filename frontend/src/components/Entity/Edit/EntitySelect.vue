@@ -28,7 +28,7 @@
       bottom-slots
       :readonly="readonly"
       :disable="disable"
-      @popup-show="() => (inlineLabel = label)"
+      @popup-show="() => $q.platform.is.mobile && (inlineLabel = label)"
       @popup-hide="() => (inlineLabel = undefined)"
       @filter="filterOptions"
       @input-value="($event) => $emit('input-value', $event)"

@@ -71,11 +71,8 @@ import {
 import AttributionAddForm from 'src/components/Attribution/Add/AttributionAddForm.vue';
 import type { PlantFragmentWithSegments } from 'src/components/Plant/plantFragment';
 import { plantFragment } from 'src/components/Plant/plantFragment';
-import type { PlantGroupFragment } from 'src/components/PlantGroup/plantGroupFragment';
 import { plantGroupFragment } from 'src/components/PlantGroup/plantGroupFragment';
-import type { CultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
-import type { LotFragment } from 'src/components/Lot/lotFragment';
 import { lotFragment } from 'src/components/Lot/lotFragment';
 import { useQuery } from '@urql/vue';
 import { isFileDataType } from 'src/utils/attributeUtils';
@@ -205,17 +202,17 @@ const editEntity = computed<AttributionAddFormWrapperProps['entity']>(() => {
       }
     : editData.value?.plant_group
       ? {
-          data: editData.value.plant_group as PlantGroupFragment,
+          data: editData.value.plant_group,
           type: AttributableEntities.PlantGroup,
         }
       : editData.value?.cultivar
         ? {
-            data: editData.value.cultivar as CultivarFragment,
+            data: editData.value.cultivar,
             type: AttributableEntities.Cultivar,
           }
         : editData.value?.lot
           ? {
-              data: editData.value.lot as LotFragment,
+              data: editData.value.lot,
               type: AttributableEntities.Lot,
             }
           : { data: null, type: AttributableEntities.Plant };

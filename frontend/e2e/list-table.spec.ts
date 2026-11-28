@@ -82,14 +82,14 @@ test('pagination pages through the filtered rows', async ({ page, seed }) => {
   const rows = page.locator('.entity-list-table tbody tr');
   const bottom = page.locator('.q-table__bottom');
   await expect(rows).toHaveCount(10);
-  await expect(bottom).toContainText('1-10 of 11');
+  await expect(bottom).toContainText('1–10 of 11');
   await expect(rows.last()).toContainText(`${prefix} 10`);
 
   await bottom.getByRole('button').filter({ hasText: 'chevron_right' }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(`${prefix} 11`);
-  await expect(bottom).toContainText('11-11 of 11');
+  await expect(bottom).toContainText('11–11 of 11');
 });
 
 test('the export button downloads an XLSX file', async ({ page, seed }) => {

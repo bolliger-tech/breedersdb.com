@@ -2,7 +2,7 @@
   <template v-if="dataType === 'RATING'">
     <EntityInput
       v-for="step in steps"
-      :ref="(el: InputRef) => (refs[step] = el)"
+      :ref="(el) => (refs[step] = el as InputRef | null)"
       :key="step"
       :model-value="modelValue ? modelValue[step - 1] : ''"
       :label="t('attributes.columns.legend') + ` ${step + (min || 0) - 1}`"

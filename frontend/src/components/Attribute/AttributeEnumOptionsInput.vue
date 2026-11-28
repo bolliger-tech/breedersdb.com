@@ -13,7 +13,7 @@
       @drop="(pos) => onDrop(pos, idx)"
     >
       <EntityInput
-        :ref="(el: InputRef) => (refs[idx] = el)"
+        :ref="(el) => (refs[idx] = el as InputRef | null)"
         class="col"
         :model-value="option.label"
         :placeholder="t('attributes.enumOptions.optionPlaceholder')"

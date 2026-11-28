@@ -170,6 +170,7 @@ entity "**crossings**" #ffff0012 ##888800 {
   ""note"": //character varying(2047) //
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**cultivars**" #ffff0012 ##888800 {
@@ -186,6 +187,7 @@ entity "**cultivars**" #ffff0012 ##888800 {
   ""note"": //character varying(2047) //
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**graftings**" #0000ff12 ##000088 {
@@ -225,6 +227,7 @@ entity "**lots**" #ffff0012 ##888800 {
   ""note"": //character varying(2047) //
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**mother_plants**" #0000ff06 {
@@ -242,6 +245,7 @@ entity "**mother_plants**" #0000ff06 {
   *""crossing_id"": //integer [FK]//
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**orchards**" #0000ff12 ##000088 {
@@ -280,6 +284,7 @@ entity "**plant_rows**" #0000ff12 ##000088 {
   *""disabled"": //boolean  : Derived from date_eliminated.//
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**plants**" #0000ff12 ##000088 {
@@ -315,6 +320,7 @@ entity "**pollen**" #0000ff06 {
   *""cultivar_id"": //integer [FK]//
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+  ""label_id"": //citext  : Generated.//
 }
 
 entity "**rootstocks**" #0000ff12 ##000088 {

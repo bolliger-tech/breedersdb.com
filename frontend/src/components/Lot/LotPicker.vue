@@ -23,10 +23,13 @@ import { useQuery } from '@urql/vue';
 import type { LotFragment } from './lotFragment';
 import { lotFragment } from './lotFragment';
 import { onMounted } from 'vue';
-import EntityPicker, {
+import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import {
+  formatLabelIdNotFoundMessage,
+  isPickedLabelId,
+  makePickedEntityWhere,
   type PickedEntity,
-} from 'src/components/Entity/EntityPicker.vue';
-import { formatLabelIdNotFoundMessage } from 'src/utils/scannedCodeUtils';
+} from 'src/utils/scannedCodeUtils';
 
 const emit = defineEmits<{
   lot: [data: LotFragment | null];
@@ -58,7 +61,7 @@ const error = computed<
     }
   | undefined
 >(() => {
-  if (data.value?.lots.length === 0 && input.value && 'labelId' in input.value)
+  if (data.value?.lots.length === 0 && isPickedLabelId(input.value))
     return {
       type: 'notFound',
       message: formatLabelIdNotFoundMessage(
@@ -70,100 +73,23 @@ const error = computed<
   return undefined;
 });
 
-const queryLotByPlantLabelId = graphql(
+const query = graphql(
   `
-    query LotByPlantLabelId(
-      $labelId: citext!
+    query LotByPickedEntity(
+      $where: lots_bool_exp!
       $LotWithCrossing: Boolean! = true
       $LotWithOrchard: Boolean! = false
     ) {
-      lots(
-        where: {
-          cultivars: {
-            plant_groups: { plants: { label_id: { _eq: $labelId } } }
-          }
-        }
-      ) {
+      lots(where: $where) {
         ...lotFragment
       }
     }
   `,
   [lotFragment],
 );
-const queryLotByPlantGroupLabelId = graphql(
-  `
-    query LotByPlantGroupLabelId(
-      $labelId: citext!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(
-        where: { cultivars: { plant_groups: { label_id: { _eq: $labelId } } } }
-      ) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
-const queryLotByCultivarLabelId = graphql(
-  `
-    query LotByCultivarLabelId(
-      $labelId: citext!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(where: { cultivars: { label_id: { _eq: $labelId } } }) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
-const queryLotByLabelId = graphql(
-  `
-    query LotByLabelId(
-      $labelId: citext!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(where: { label_id: { _eq: $labelId } }) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
-const queryLotById = graphql(
-  `
-    query LotById(
-      $id: Int!
-      $LotWithCrossing: Boolean! = true
-      $LotWithOrchard: Boolean! = false
-    ) {
-      lots(where: { id: { _eq: $id } }) {
-        ...lotFragment
-      }
-    }
-  `,
-  [lotFragment],
-);
-const queryByLabelId = {
-  plant: queryLotByPlantLabelId,
-  plantGroup: queryLotByPlantGroupLabelId,
-  cultivar: queryLotByCultivarLabelId,
-  lot: queryLotByLabelId,
-};
-const query = computed(() =>
-  input.value && 'labelId' in input.value
-    ? queryByLabelId[input.value.entityType]
-    : queryLotById,
-);
-const variables = computed(() =>
-  input.value && 'labelId' in input.value
-    ? { labelId: input.value.labelId }
-    : { id: input.value?.id ?? 0 },
-);
+const variables = computed(() => ({
+  where: makePickedEntityWhere(input.value, 'lot'),
+}));
 
 const {
   fetching,

@@ -1,6 +1,6 @@
 <template>
   <EntityViewTable :dense="dense">
-    <EntityViewTableRow :label="t('cultivars.fields.labelId')">
+    <EntityViewTableRow :label="t('entity.commonColumns.labelId')">
       {{ cultivar.label_id }}
     </EntityViewTableRow>
     <template v-if="cultivar.name_override">

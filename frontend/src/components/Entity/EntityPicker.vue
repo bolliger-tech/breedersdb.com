@@ -85,6 +85,8 @@ import {
   parseTypedLabelId,
   formatWrongLabelMessage,
   type PickerEntityType,
+  type PickedEntity,
+  type PickedLabelId,
 } from 'src/utils/scannedCodeUtils';
 import {
   labelIdUtilsByEntityType,
@@ -92,9 +94,6 @@ import {
 } from 'src/utils/labelIdUtils';
 
 type InputMethod = 'qr-code' | 'label-id' | 'name';
-
-export type PickedEntity =
-  { entityType: PickerEntityType; labelId: string } | { id: number } | null;
 
 export interface EntityPickerProps {
   entityType: PickerEntityType;
@@ -123,10 +122,7 @@ const codeError = computed(() => wrongLabelError.value ?? props.error);
 
 const typedLabelId = ref<string | null>(null);
 // a picker only accepts codes of its own entity or of picker entities below it
-const acceptedLabelId = ref<{
-  entityType: PickerEntityType;
-  labelId: string;
-} | null>(null);
+const acceptedLabelId = ref<PickedLabelId | null>(null);
 const entityId = ref<number | null>(null);
 
 defineExpose({

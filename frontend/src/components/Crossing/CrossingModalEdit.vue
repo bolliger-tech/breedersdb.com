@@ -48,7 +48,7 @@ import { graphql } from 'src/graphql';
 import type { CrossingFragment } from 'src/components/Crossing/crossingFragment';
 import { crossingFragment } from 'src/components/Crossing/crossingFragment';
 import { useI18n } from 'vue-i18n';
-import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type CrossingEditInput = Omit<
@@ -109,19 +109,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const label_id = data.value?.crossings_by_pk?.label_id;
-  const name = data.value?.crossings_by_pk?.name;
-  if (!label_id || !name) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeQrLabel({
-    code: label_id,
-    desc: name,
-  });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.crossings_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.name);
 }
 </script>

@@ -2,7 +2,6 @@ export const plantRows = {
   title: 'Zeile | Zeilen',
   searchPlaceholder: 'Nach Namen oder Etiketten-ID suchen',
   fields: {
-    labelId: 'Etiketten-ID',
     orchard: 'Standort',
     dateCreated: 'Erstellungsdatum',
     dateEliminated: 'Deaktivierungsdatum',

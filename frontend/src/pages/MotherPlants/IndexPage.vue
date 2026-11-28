@@ -49,6 +49,7 @@ import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 import { parseScannedCode } from 'src/utils/scannedCodeUtils';
 import { motherPlantLabelIdUtils } from 'src/utils/labelIdUtils';
@@ -115,13 +116,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('motherPlants.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'crossing.name',
     label: t('motherPlants.fields.crossing'),
@@ -232,7 +227,6 @@ const queryMotherPlantIdByScannedCode = graphql(`
 const openScannedEntity = useOpenScannedEntity({
   target: 'motherPlant',
   query: queryMotherPlantIdByScannedCode,
-  where: (filter) => filter,
   getId: (data) => data.mother_plants[0]?.id,
   path: '/mother-plants',
   search,

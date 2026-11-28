@@ -1,6 +1,6 @@
 <template>
   <EntityViewTable :dense="dense">
-    <EntityViewTableRow :label="t('plantRows.fields.labelId')">
+    <EntityViewTableRow :label="t('entity.commonColumns.labelId')">
       {{ plantRow.label_id }}
     </EntityViewTableRow>
     <EntityViewTableRow :label="t('entity.commonColumns.name')">

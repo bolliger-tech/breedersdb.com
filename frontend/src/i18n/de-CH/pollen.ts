@@ -2,7 +2,6 @@ export const pollen = {
   title: 'Pollen | Pollen',
   searchPlaceholder: 'Nach Namen, Etiketten-ID oder Cultivar suchen',
   fields: {
-    labelId: 'Etiketten-ID',
     cultivarName: 'Cultivar',
     dateHarvested: 'Erntedatum',
   },

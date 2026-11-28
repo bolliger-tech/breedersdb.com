@@ -2,7 +2,6 @@ export const lots = {
   title: 'Lot | Lots',
 
   fields: {
-    labelId: 'Label ID',
     dateSowed: 'Date sowed',
     numbSeedsSowed: 'Number of seeds sowed',
     numbSeedlingsGrown: 'Number of seedlings grown',

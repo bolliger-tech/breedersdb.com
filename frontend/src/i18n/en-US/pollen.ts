@@ -3,7 +3,6 @@ export const pollen = {
   searchPlaceholder: 'Search by name, label ID or cultivar',
 
   fields: {
-    labelId: 'Label ID',
     cultivarName: 'Cultivar',
     dateHarvested: 'Date harvested',
   },

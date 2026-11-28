@@ -41,8 +41,12 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
-import { pollenLabelIdUtils } from 'src/utils/labelIdUtils';
+import {
+  pollenLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, d } = useI18n();
@@ -83,10 +87,6 @@ const {
   variables: _variables,
 } = useEntityIndexHooks<typeof query>();
 
-const searchedLabelId = computed(() =>
-  pollenLabelIdUtils.parseSearchTerm(search.value),
-);
-
 const variables = computed(() => ({
   ..._variables.value,
   where: {
@@ -97,9 +97,7 @@ const variables = computed(() => ({
           display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
         },
       },
-      ...(searchedLabelId.value
-        ? [{ label_id: { _eq: searchedLabelId.value } }]
-        : []),
+      ...makeLabelIdSearchFilters(pollenLabelIdUtils, search.value),
     ],
   },
 }));
@@ -125,13 +123,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('pollen.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'cultivar.display_name',
     label: t('pollen.fields.cultivarName'),
@@ -193,7 +185,6 @@ const queryPollenIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'pollen',
   query: queryPollenIdByScannedCode,
-  where: (filter) => filter,
   getId: (data) => data.pollen[0]?.id,
   path: '/pollen',
   search,

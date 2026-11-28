@@ -3,7 +3,6 @@ export const motherPlants = {
   searchPlaceholder:
     'Suche nach Name, Etiketten-ID, Kreuzungsname oder Etiketten-ID der Pflanze',
   fields: {
-    labelId: 'Etiketten-ID',
     dateImpregnated: 'Datum Befruchtung',
     dateFruitsHarvested: 'Erntedatum der Früchte',
     numbFlowers: 'Anzahl Blüten',

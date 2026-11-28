@@ -1,6 +1,7 @@
 export const entity = {
   commonColumns: {
     id: 'ID',
+    labelId: 'Label ID',
     name: 'Name',
     note: 'Notes',
     created: 'Created',

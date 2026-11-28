@@ -44,6 +44,7 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { plantRowLabelIdUtils } from 'src/utils/labelIdUtils';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
@@ -115,13 +116,7 @@ const columns = computed(() => [
     field: 'name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('plantRows.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'orchard.name',
     label: t('plantRows.fields.orchard'),
@@ -207,7 +202,6 @@ const queryPlantRowIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'plantRow',
   query: queryPlantRowIdByScannedCode,
-  where: (filter) => filter,
   getId: (data) => data.plant_rows[0]?.id,
   path: '/rows',
   search,

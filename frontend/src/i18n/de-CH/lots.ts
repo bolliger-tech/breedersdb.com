@@ -1,7 +1,6 @@
 export const lots = {
   title: 'Los | Lose',
   fields: {
-    labelId: 'Etiketten-ID',
     dateSowed: 'Datum Aussaat',
     numbSeedsSowed: 'Anzahl ausgesäter Samen',
     numbSeedlingsGrown: 'Anzahl gesprossener Sämlinge',

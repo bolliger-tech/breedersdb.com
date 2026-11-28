@@ -49,7 +49,7 @@ import { graphql } from 'src/graphql';
 import type { CultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { cultivarFragment } from 'src/components/Cultivar/cultivarFragment';
 import { useI18n } from 'vue-i18n';
-import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type CultivarEditInput = Omit<
@@ -119,19 +119,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const label_id = data.value?.cultivars_by_pk?.label_id;
-  const display_name = data.value?.cultivars_by_pk?.display_name;
-  if (!label_id || !display_name) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeQrLabel({
-    code: label_id,
-    desc: display_name,
-  });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.cultivars_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.display_name);
 }
 </script>

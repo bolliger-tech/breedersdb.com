@@ -49,7 +49,7 @@ import { graphql } from 'src/graphql';
 import type { MotherPlantFragment } from 'src/components/MotherPlant/motherPlantFragment';
 import { motherPlantFragment } from 'src/components/MotherPlant/motherPlantFragment';
 import { useI18n } from 'vue-i18n';
-import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
+import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type MotherPlantEditInput = Omit<
@@ -131,19 +131,7 @@ const { getEntity } = useGetEntityById({
 });
 
 async function getLabel(id: number) {
-  const data = await getEntity(id);
-  const label_id = data.value?.mother_plants_by_pk?.label_id;
-  const name = data.value?.mother_plants_by_pk?.name;
-  if (!label_id || !name) {
-    throw new Error('Failed to fetch label data');
-  }
-  const label = makeQrLabel({
-    code: label_id,
-    desc: name,
-  });
-  if (!label) {
-    throw new Error('Failed to make label');
-  }
-  return label;
+  const entity = (await getEntity(id)).value?.mother_plants_by_pk;
+  return makeQrLabelOrThrow(entity?.label_id, entity?.name);
 }
 </script>

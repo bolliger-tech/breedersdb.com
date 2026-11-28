@@ -1,5 +1,6 @@
 import type { TFunc } from 'src/composables/useI18n';
 import {
+  LABEL_ID_DIGITS,
   labelIdUtilsByEntityType,
   type LabelledEntityType,
 } from 'src/utils/labelIdUtils';
@@ -11,19 +12,30 @@ const entityTypeByPrefix = Object.fromEntries(
     .map(([entityType, utils]) => [utils.prefix, entityType]),
 ) as Record<string, LabelledEntityType>;
 
-// A target accepts codes of its own entity and of anything below it in the
-// breeding hierarchy (plant → plant group → cultivar → lot). Mother plants
-// accept plant codes to search for them.
-const acceptedEntityTypes: Record<LabelledEntityType, LabelledEntityType[]> = {
-  plant: ['plant'],
-  plantGroup: ['plantGroup', 'plant'],
-  cultivar: ['cultivar', 'plantGroup', 'plant'],
-  lot: ['lot', 'cultivar', 'plantGroup', 'plant'],
-  crossing: ['crossing'],
-  motherPlant: ['motherPlant', 'plant'],
-  pollen: ['pollen'],
-  plantRow: ['plantRow'],
+// The relation from an entity to the one below it in the breeding hierarchy
+// (plant → plant group → cultivar → lot). Mother plants accept plant codes to
+// search for them.
+const childByEntityType: Partial<
+  Record<
+    LabelledEntityType,
+    { entityType: LabelledEntityType; relation: string }
+  >
+> = {
+  lot: { entityType: 'cultivar', relation: 'cultivars' },
+  cultivar: { entityType: 'plantGroup', relation: 'plant_groups' },
+  plantGroup: { entityType: 'plant', relation: 'plants' },
+  motherPlant: { entityType: 'plant', relation: 'plant' },
 };
+
+// A target accepts codes of its own entity and of anything below it.
+function getAcceptedEntityTypes(
+  target: LabelledEntityType,
+): LabelledEntityType[] {
+  const child = childByEntityType[target];
+  return child
+    ? [target, ...getAcceptedEntityTypes(child.entityType)]
+    : [target];
+}
 
 export function parseScannedCode(code: string, target: LabelledEntityType) {
   // plant label IDs are entered by the user and start with a digit or '#'
@@ -32,18 +44,54 @@ export function parseScannedCode(code: string, target: LabelledEntityType) {
 
   return {
     entityType,
-    accepted: acceptedEntityTypes[target].includes(entityType),
+    accepted: getAcceptedEntityTypes(target).includes(entityType),
+  };
+}
+
+export type LabelIdWhere =
+  { label_id: { _eq: string } } | { [relation: string]: LabelIdWhere };
+
+// Filters the target by the label ID of an accepted entity, e.g.
+// { cultivars: { label_id: { _eq: labelId } } } for a cultivar code on lots.
+export function makeLabelIdWhere(
+  target: LabelledEntityType,
+  scanned: LabelledEntityType,
+  labelId: string,
+): LabelIdWhere {
+  if (scanned === target) return { label_id: { _eq: labelId } };
+
+  const child = childByEntityType[target]!;
+  return {
+    [child.relation]: makeLabelIdWhere(child.entityType, scanned, labelId),
   };
 }
 
 export type PickerEntityType = 'plant' | 'plantGroup' | 'cultivar' | 'lot';
 
+export type PickedLabelId = { entityType: PickerEntityType; labelId: string };
+export type PickedEntity = PickedLabelId | { id: number } | null;
+
+export function isPickedLabelId(picked: PickedEntity): picked is PickedLabelId {
+  return !!picked && 'labelId' in picked;
+}
+
+// Filters the picker entity by the picked label ID or entity ID.
+export function makePickedEntityWhere(
+  picked: PickedEntity,
+  picker: PickerEntityType,
+) {
+  return isPickedLabelId(picked)
+    ? makeLabelIdWhere(picker, picked.entityType, picked.labelId)
+    : { id: { _eq: picked?.id ?? 0 } };
+}
+
 const typedLabelIdPattern = new RegExp(
   `^(${Object.values(labelIdUtilsByEntityType)
     .map((utils) => utils.prefix)
-    .join('|')})?\\d{1,8}$`,
+    .join('|')})?\\d{1,${LABEL_ID_DIGITS}}$`,
   'i',
 );
+const pickerLabelIdPattern = new RegExp(`^\\d{1,${LABEL_ID_DIGITS - 1}}$`);
 
 // Resolves a label ID typed into a picker, or null if it isn't one. A
 // keyboard scanner types the full code, so only a short number is taken as
@@ -51,7 +99,7 @@ const typedLabelIdPattern = new RegExp(
 export function parseTypedLabelId(text: string, picker: PickerEntityType) {
   if (!typedLabelIdPattern.test(text)) return null;
 
-  if (/^\d{1,7}$/.test(text)) {
+  if (pickerLabelIdPattern.test(text)) {
     const utils = labelIdUtilsByEntityType[picker];
     const zeroFilled = utils.zeroFill(text);
     return {

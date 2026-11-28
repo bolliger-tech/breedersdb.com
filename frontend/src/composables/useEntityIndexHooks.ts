@@ -2,7 +2,10 @@ import { usePagination } from 'src/components/Entity/List/usePagination';
 import { useQueryArg } from './useQueryArg';
 import { computed, toValue, type MaybeRef, type Ref } from 'vue';
 import type { UseQueryArgs } from '@urql/vue';
-import type { LabelIdUtils } from 'src/utils/labelIdUtils';
+import {
+  makeLabelIdSearchFilters,
+  type LabelIdUtils,
+} from 'src/utils/labelIdUtils';
 
 // { "key": "payload" } -> { "key": "payload" }
 // { "key.subkey": "payload" } -> { "key": { "subkey": "payload" } }
@@ -74,9 +77,10 @@ export function useEntityIndexHooks<T>({
         }),
       );
 
-      const labelId = labelIdUtils?.parseSearchTerm(search.value);
-      if (labelId) {
-        searchFilters.push({ label_id: { _eq: labelId } });
+      if (labelIdUtils) {
+        searchFilters.push(
+          ...makeLabelIdSearchFilters(labelIdUtils, search.value),
+        );
       }
 
       where._and.push(

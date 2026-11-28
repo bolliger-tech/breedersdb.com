@@ -3,7 +3,6 @@ export const plantRows = {
   searchPlaceholder: 'Search by name or label ID',
 
   fields: {
-    labelId: 'Label ID',
     orchard: 'Orchard',
     dateCreated: 'Date created',
     dateEliminated: 'Date disabled',

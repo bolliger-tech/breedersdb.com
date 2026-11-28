@@ -40,8 +40,12 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
-import { lotLabelIdUtils } from 'src/utils/labelIdUtils';
+import {
+  lotLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 
 const { t, n, d } = useI18n();
@@ -77,18 +81,12 @@ const {
   defaultSortBy: 'display_name',
 });
 
-const searchedLabelId = computed(() =>
-  lotLabelIdUtils.parseSearchTerm(search.value),
-);
-
 const variables = computed(() => ({
   ..._variables.value,
   where: {
     _or: [
       { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
-      ...(searchedLabelId.value
-        ? [{ label_id: { _eq: searchedLabelId.value } }]
-        : []),
+      ...makeLabelIdSearchFilters(lotLabelIdUtils, search.value),
     ],
     is_variety: { _eq: false },
   },
@@ -115,13 +113,7 @@ const columns = [
     field: 'display_name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('lots.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'date_sowed',
     label: t('lots.fields.dateSowed'),
@@ -235,14 +227,6 @@ const queryLotIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'lot',
   query: queryLotIdByScannedCode,
-  where: (filter, scanned) =>
-    scanned === 'lot'
-      ? filter
-      : scanned === 'cultivar'
-        ? { cultivars: filter }
-        : scanned === 'plantGroup'
-          ? { cultivars: { plant_groups: filter } }
-          : { cultivars: { plant_groups: { plants: filter } } },
   getId: (data) => data.lots[0]?.id,
   path: '/lots',
   search,

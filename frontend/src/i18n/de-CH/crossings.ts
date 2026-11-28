@@ -1,7 +1,6 @@
 export const crossings = {
   title: 'Kreuzung | Kreuzungen',
   fields: {
-    labelId: 'Etiketten-ID',
     motherCultivar: 'Mutter-Cultivar',
     fatherCultivar: 'Vater-Cultivar',
   },

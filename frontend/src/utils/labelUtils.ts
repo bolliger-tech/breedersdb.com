@@ -13,6 +13,20 @@ export function makeQrLabel({ code, desc }: { code: string; desc: string }) {
   return getQrTemplate()?.replaceAll('{code}', code).replaceAll('{desc}', desc);
 }
 
+export function makeQrLabelOrThrow(
+  code: string | null | undefined,
+  desc: string | null | undefined,
+) {
+  if (!code || !desc) {
+    throw new Error('Failed to fetch label data');
+  }
+  const label = makeQrLabel({ code, desc });
+  if (!label) {
+    throw new Error('Failed to make label');
+  }
+  return label;
+}
+
 export function hasQrTemplate() {
   return !!getQrTemplate();
 }

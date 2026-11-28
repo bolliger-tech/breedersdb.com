@@ -3,6 +3,7 @@ import {
   parseScannedCode,
   parseTypedLabelId,
   formatWrongLabelMessage,
+  makeLabelIdWhere,
 } from './scannedCodeUtils';
 import type { TFunc } from 'src/composables/useI18n';
 
@@ -203,6 +204,23 @@ describe('parseTypedLabelId', () => {
         labelId,
       });
     });
+  });
+});
+
+describe('makeLabelIdWhere', () => {
+  const filter = { label_id: { _eq: 'X' } };
+
+  it.each([
+    ['lot', 'lot', filter],
+    ['lot', 'cultivar', { cultivars: filter }],
+    ['lot', 'plantGroup', { cultivars: { plant_groups: filter } }],
+    ['lot', 'plant', { cultivars: { plant_groups: { plants: filter } } }],
+    ['cultivar', 'plant', { plant_groups: { plants: filter } }],
+    ['plantGroup', 'plant', { plants: filter }],
+    ['motherPlant', 'plant', { plant: filter }],
+    ['crossing', 'crossing', filter],
+  ] as const)('filters %s by a %s label ID', (target, scanned, where) => {
+    expect(makeLabelIdWhere(target, scanned, 'X')).toEqual(where);
   });
 });
 

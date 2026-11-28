@@ -35,20 +35,20 @@ import { useQuery } from '@urql/vue';
 import type { ResultOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
 import type { UnwrapRef } from 'vue';
-import { computed, watch, ref, nextTick } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { plantFragment } from 'src/components/Plant/plantFragment';
-import { useRouter } from 'vue-router';
 import { plantLabelIdUtils } from 'src/utils/labelIdUtils';
-import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
+import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 
 const { t, n, d } = useI18n();
 
@@ -150,13 +150,7 @@ type Plant = ResultOf<typeof query>['plants'][0];
 
 const columns = computed(() => [
   useIdColumn(),
-  {
-    name: 'label_id',
-    label: t('plants.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'cultivar_name',
     label: t('plants.fields.cultivarName'),
@@ -286,43 +280,21 @@ watch(search, (newValue) => {
   }
 });
 
-const router = useRouter();
-
-const variablesPlantByLabelId = ref({ labelId: '' });
-const queryPlantByLabelId = graphql(
-  `
-    query PlantIdByLabelId($labelId: citext!) {
-      plants(where: { label_id: { _eq: $labelId } }) {
-        id
-      }
+const queryPlantIdByScannedCode = graphql(`
+  query PlantIdByScannedCode($where: plants_bool_exp!) {
+    plants(where: $where) {
+      id
     }
-  `,
-  [plantFragment],
-);
+  }
+`);
 
-const urql = await useQuery({
-  query: queryPlantByLabelId,
-  variables: variablesPlantByLabelId,
-  pause: true,
-  context: { additionalTypenames: ['plants'] },
+const onScannedQr = useOpenScannedEntity({
+  target: 'plant',
+  query: queryPlantIdByScannedCode,
+  getId: (data) => data.plants[0]?.id,
+  path: '/plants',
+  search,
 });
-
-const acceptScannedCode = useAcceptScannedCode('plant');
-
-async function onScannedQr(code: string) {
-  if (!acceptScannedCode(code)) {
-    return;
-  }
-
-  variablesPlantByLabelId.value.labelId = code;
-  await nextTick();
-  const result = await urql.executeQuery();
-  if (result.data.value?.plants.length === 1 && result.data.value.plants[0]) {
-    await router.push({ path: `/plants/${result.data.value.plants[0].id}` });
-  } else {
-    search.value = code;
-  }
-}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

@@ -46,9 +46,13 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
-import { cultivarLabelIdUtils } from 'src/utils/labelIdUtils';
+import {
+  cultivarLabelIdUtils,
+  makeLabelIdSearchFilters,
+} from 'src/utils/labelIdUtils';
 
 const { t } = useI18n();
 
@@ -138,12 +142,8 @@ const variables = computed(() => {
     or._or.push(
       { display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` } },
       { acronym: { _ilike: `%${search.value}%` } },
+      ...makeLabelIdSearchFilters(cultivarLabelIdUtils, search.value),
     );
-
-    const labelId = cultivarLabelIdUtils.parseSearchTerm(search.value);
-    if (labelId) {
-      or._or.push({ label_id: { _eq: labelId } });
-    }
 
     const searchNumber = parseInt(search.value);
     if (!isNaN(searchNumber)) {
@@ -180,13 +180,7 @@ const columns = computed(() => [
     field: 'display_name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('cultivars.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'acronym',
     label: t('cultivars.fields.acronym'),
@@ -263,12 +257,6 @@ const queryCultivarIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'cultivar',
   query: queryCultivarIdByScannedCode,
-  where: (filter, scanned) =>
-    scanned === 'cultivar'
-      ? filter
-      : scanned === 'plantGroup'
-        ? { plant_groups: filter }
-        : { plant_groups: { plants: filter } },
   getId: (data) => data.cultivars[0]?.id,
   path: '/cultivars',
   search,

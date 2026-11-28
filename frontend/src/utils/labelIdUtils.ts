@@ -66,14 +66,15 @@ export class LabelIdUtils {
 }
 
 // Prefixes must never change, as printed labels can't be recalled (ADR 0003).
-export const plantLabelIdUtils = new LabelIdUtils('#', 8);
-export const plantGroupLabelIdUtils = new LabelIdUtils('G', 8);
-export const lotLabelIdUtils = new LabelIdUtils('L', 8);
-export const cultivarLabelIdUtils = new LabelIdUtils('C', 8);
-export const crossingLabelIdUtils = new LabelIdUtils('X', 8);
-export const motherPlantLabelIdUtils = new LabelIdUtils('M', 8);
-export const pollenLabelIdUtils = new LabelIdUtils('P', 8);
-export const plantRowLabelIdUtils = new LabelIdUtils('R', 8);
+export const LABEL_ID_DIGITS = 8;
+export const plantLabelIdUtils = new LabelIdUtils('#', LABEL_ID_DIGITS);
+export const plantGroupLabelIdUtils = new LabelIdUtils('G', LABEL_ID_DIGITS);
+export const lotLabelIdUtils = new LabelIdUtils('L', LABEL_ID_DIGITS);
+export const cultivarLabelIdUtils = new LabelIdUtils('C', LABEL_ID_DIGITS);
+export const crossingLabelIdUtils = new LabelIdUtils('X', LABEL_ID_DIGITS);
+export const motherPlantLabelIdUtils = new LabelIdUtils('M', LABEL_ID_DIGITS);
+export const pollenLabelIdUtils = new LabelIdUtils('P', LABEL_ID_DIGITS);
+export const plantRowLabelIdUtils = new LabelIdUtils('R', LABEL_ID_DIGITS);
 
 export type LabelledEntityType =
   | 'plant'
@@ -98,3 +99,12 @@ export const labelIdUtilsByEntityType: Record<
   pollen: pollenLabelIdUtils,
   plantRow: plantRowLabelIdUtils,
 };
+
+// Finds the entity by its label ID, if the search term is one.
+export function makeLabelIdSearchFilters(
+  utils: LabelIdUtils,
+  searchTerm: string,
+) {
+  const labelId = utils.parseSearchTerm(searchTerm);
+  return labelId ? [{ label_id: { _eq: labelId } }] : [];
+}

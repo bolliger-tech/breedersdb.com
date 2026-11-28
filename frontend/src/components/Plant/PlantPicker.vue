@@ -24,9 +24,8 @@ import { useQuery } from '@urql/vue';
 import type { PlantFragmentWithSegments } from './plantFragment';
 import { plantFragment } from './plantFragment';
 import { onMounted } from 'vue';
-import EntityPicker, {
-  type PickedEntity,
-} from 'src/components/Entity/EntityPicker.vue';
+import EntityPicker from 'src/components/Entity/EntityPicker.vue';
+import { isPickedLabelId, type PickedEntity } from 'src/utils/scannedCodeUtils';
 
 export interface PlantPickerProps {
   rejectEliminated?: boolean;
@@ -58,7 +57,7 @@ defineExpose({
 const input = ref<PickedEntity>(null);
 // plant pickers only accept plant codes, and have no name input
 const plantLabelId = computed(() =>
-  input.value && 'labelId' in input.value ? input.value.labelId : null,
+  isPickedLabelId(input.value) ? input.value.labelId : null,
 );
 
 const { t } = useI18n();

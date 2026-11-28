@@ -41,6 +41,7 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import { useLabelIdColumn } from 'src/composables/useLabelIdColumn';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import { crossingLabelIdUtils } from 'src/utils/labelIdUtils';
 import { useOpenScannedEntity } from 'src/composables/useOpenScannedEntity';
@@ -118,13 +119,7 @@ const columns = [
     field: 'name',
     sortable: true,
   },
-  {
-    name: 'label_id',
-    label: t('crossings.fields.labelId'),
-    align: 'left' as const,
-    field: 'label_id',
-    sortable: true,
-  },
+  useLabelIdColumn(),
   {
     name: 'mother_cultivar.display_name',
     label: t('crossings.fields.motherCultivar'),
@@ -185,7 +180,6 @@ const queryCrossingIdByScannedCode = graphql(`
 const onScannedQr = useOpenScannedEntity({
   target: 'crossing',
   query: queryCrossingIdByScannedCode,
-  where: (filter) => filter,
   getId: (data) => data.crossings[0]?.id,
   path: '/crossings',
   search,

@@ -14,8 +14,15 @@
       :view-entity-path-getter="(id) => `/pollen/${id}`"
       :is-exporting="isExporting"
       :export-progress="exportProgress"
+      @scanned-qr="onScannedQr"
       @export="onExport"
-    />
+    >
+      <template #body-cell-label_id="cellProps">
+        <q-td :props="cellProps">
+          <EntityLabelId :label-id="cellProps.value" entity-type="pollen" />
+        </q-td>
+      </template>
+    </EntityContainer>
   </PageLayout>
   <router-view name="modal" />
 </template>
@@ -23,9 +30,9 @@
 <script setup lang="ts">
 import PageLayout from 'src/layouts/PageLayout.vue';
 import { useQuery } from '@urql/vue';
-import type { ResultOf } from 'src/graphql';
+import type { ResultOf, VariablesOf } from 'src/graphql';
 import { graphql } from 'src/graphql';
-import { computed, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { pollenFragment } from 'src/components/Pollen/pollenFragment';
@@ -34,6 +41,10 @@ import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
 import { useExport } from 'src/composables/useExport';
 import { useIdColumn } from 'src/composables/useIdColumn';
+import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
+import { pollenLabelIdUtils } from 'src/utils/labelIdUtils';
+import { useRouter } from 'vue-router';
+import { useAcceptScannedCode } from 'src/composables/useAcceptScannedCode';
 
 const { t, d } = useI18n();
 
@@ -83,6 +94,17 @@ const variables = computed(() => ({
           display_name: { _ilike: `%${search.value.replaceAll('.', '%.%')}%` },
         },
       },
+      ...(search.value.match(/^P?\d+$/i)
+        ? [
+            {
+              label_id: {
+                _eq: pollenLabelIdUtils.addPrefix(
+                  pollenLabelIdUtils.zeroFill(search.value.toLocaleUpperCase()),
+                ),
+              },
+            },
+          ]
+        : []),
     ],
   },
 }));
@@ -106,6 +128,13 @@ const columns = [
     label: t('entity.commonColumns.name'),
     align: 'left' as const,
     field: 'name',
+    sortable: true,
+  },
+  {
+    name: 'label_id',
+    label: t('pollen.fields.labelId'),
+    align: 'left' as const,
+    field: 'label_id',
     sortable: true,
   },
   {
@@ -157,6 +186,47 @@ watch(
   },
   { immediate: true },
 );
+
+const router = useRouter();
+
+const queryPollenIdByScannedCode = graphql(`
+  query PollenIdByScannedCode($where: pollen_bool_exp!) {
+    pollen(where: $where) {
+      id
+    }
+  }
+`);
+const scannedCodeVariables = ref<
+  VariablesOf<typeof queryPollenIdByScannedCode>
+>({
+  where: {},
+});
+
+const urql = await useQuery({
+  query: queryPollenIdByScannedCode,
+  variables: scannedCodeVariables,
+  pause: true,
+  context: { additionalTypenames: ['pollen'] },
+});
+
+const acceptScannedCode = useAcceptScannedCode('pollen');
+
+async function onScannedQr(code: string) {
+  if (!acceptScannedCode(code)) {
+    return;
+  }
+
+  scannedCodeVariables.value.where = { label_id: { _eq: code } };
+  await nextTick();
+  const { data } = await urql.executeQuery();
+  const id = data.value?.pollen?.[0]?.id;
+
+  if (id) {
+    await router.push({ path: `/pollen/${id}` });
+  } else {
+    search.value = code;
+  }
+}
 
 const {
   exportDataAndWriteNewXLSX: onExport,

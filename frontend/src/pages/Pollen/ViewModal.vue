@@ -83,7 +83,7 @@ import EntityRelatedTable from 'src/components/Entity/EntityRelatedTable.vue';
 import EntityLabelId from 'src/components/Entity/EntityLabelId.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import PollenEntityTable from 'src/components/Pollen/PollenEntityTable.vue';
-import { makeTextLabel } from 'src/utils/labelUtils';
+import { makeQrLabel } from 'src/utils/labelUtils';
 
 const props = defineProps<{ entityId: number | string }>();
 
@@ -130,10 +130,11 @@ const { t, d } = useI18n();
 
 const print = computed(
   () =>
-    pollen.value?.name &&
-    makeTextLabel({
-      text: pollen.value?.name,
-      caption: t('pollen.title', 1),
+    pollen.value &&
+    pollen.value.label_id &&
+    makeQrLabel({
+      code: pollen.value.label_id,
+      desc: pollen.value.name,
     }),
 );
 

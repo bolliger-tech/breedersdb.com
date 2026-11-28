@@ -61,3 +61,29 @@ test('pollen can be created, viewed, edited and deleted', async ({
     renamed,
   );
 });
+
+// Pollen gets a generated label ID (P + id zero-filled to 8 digits), shown on
+// the detail page and in the list, found by the search and printed as a QR
+// label.
+test('pollen shows its label id, is found by it and offers printing', async ({
+  page,
+  seed,
+}) => {
+  const pollen = await seed.pollen();
+  const labelId = `P${String(pollen.id).padStart(8, '0')}`;
+
+  // list: label id column, search by (lowercase) label id
+  await page.goto(`/#/pollen?s=${encodeURIComponent(labelId.toLowerCase())}`);
+  await expect(listRow(page, pollen.name)).toHaveCount(1);
+  await expect(listRow(page, pollen.name)).toContainText(labelId);
+
+  // view shows the label id and offers printing
+  await listRow(page, pollen.name).click();
+  const dialog = page.locator('.q-dialog');
+  await expect(
+    dialog.getByRole('row').filter({ hasText: 'Label ID' }).first(),
+  ).toContainText(labelId);
+  await expect(
+    dialog.getByRole('button', { name: 'Print', exact: true }),
+  ).toBeVisible();
+});

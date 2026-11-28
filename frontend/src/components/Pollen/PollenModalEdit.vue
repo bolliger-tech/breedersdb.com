@@ -6,7 +6,7 @@
     index-path="/pollen"
     sprite-icon="male"
     :subtitle="t('pollen.title', 1)"
-    :make-label="hasTextTemplate() ? getLabel : undefined"
+    :make-label="hasQrTemplate() ? getLabel : undefined"
     @new-from-template="
       (templateId) => {
         $router.push({
@@ -43,12 +43,12 @@ import { graphql } from 'src/graphql';
 import type { PollenFragment } from 'src/components/Pollen/pollenFragment';
 import { pollenFragment } from 'src/components/Pollen/pollenFragment';
 import { useI18n } from 'vue-i18n';
-import { makeTextLabel, hasTextTemplate } from 'src/utils/labelUtils';
+import { makeQrLabel, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
 
 export type PollenEditInput = Omit<
   PollenFragment,
-  'created' | 'modified' | 'cultivar' | 'mother_plants'
+  'created' | 'modified' | 'label_id' | 'cultivar' | 'mother_plants'
 >;
 export type PollenInsertInput = Omit<PollenEditInput, 'id' | 'cultivar_id'> &
   Partial<Pick<PollenEditInput, 'cultivar_id'>>;
@@ -102,6 +102,7 @@ const labelQuery = graphql(`
   query PollenLabel($id: Int!) {
     pollen_by_pk(id: $id) {
       id
+      label_id
       name
     }
   }
@@ -114,11 +115,15 @@ const { getEntity } = useGetEntityById({
 
 async function getLabel(id: number) {
   const data = await getEntity(id);
-  const text = data.value?.pollen_by_pk?.name;
-  if (!text) {
+  const label_id = data.value?.pollen_by_pk?.label_id;
+  const name = data.value?.pollen_by_pk?.name;
+  if (!label_id || !name) {
     throw new Error('Failed to fetch label data');
   }
-  const label = makeTextLabel({ text, caption: t('pollen.title', 1) });
+  const label = makeQrLabel({
+    code: label_id,
+    desc: name,
+  });
   if (!label) {
     throw new Error('Failed to make label');
   }

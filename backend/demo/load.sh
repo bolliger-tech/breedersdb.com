@@ -52,8 +52,9 @@ function check_migrations_match() {
   fi
 }
 
+# reads the sql from stdin: as an argument, the demo data exceeds Linux's 128 KB limit per argument
 function run_sql() {
-  jq -n --arg sql "$1" '{type: "run_sql", args: {source: "Postgres", sql: $sql}}' \
+  jq -Rs '{type: "run_sql", args: {source: "Postgres", sql: .}}' \
     | curl --fail-with-body -sS \
       -H 'Content-Type: application/json' \
       -H "x-hasura-admin-secret: ${admin_secret}" \
@@ -63,9 +64,10 @@ function run_sql() {
 
 function check_database_name() {
   local database
-  database=$(run_sql 'select current_database()' | jq -r '.result[1][0]')
+  database=$(echo 'select current_database()' | run_sql | jq -r '.result[1][0]')
 
-  # never wipe a database with real data, e.g. the local dev database
+  # never wipe a database with real data, e.g. the local dev database or another instance's.
+  # the deployed demo's database is named demo too (pg_db_name in the deploy repo's inventory)
   if [[ "${database}" != "demo" && "${database}" != "test" ]]; then
     echo "ERROR: ${endpoint} is connected to the database '${database}'. Only 'demo' or 'test' may be reset."
     exit 1
@@ -76,7 +78,7 @@ function load_demo_data() {
   echo "Loading demo data..."
 
   # run_sql executes everything in one transaction
-  run_sql "$(cat "${base_dir}/reset.sql" "${backend_dir}"/seeds/Postgres/*.sql)" > /dev/null
+  cat "${base_dir}/reset.sql" "${backend_dir}"/seeds/Postgres/*.sql | run_sql > /dev/null
 }
 
 while [ "$#" -gt 0 ]; do

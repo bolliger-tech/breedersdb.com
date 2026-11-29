@@ -6,7 +6,7 @@ base_dir=$(dirname "$(realpath "$0")")
 backend_dir=$(realpath "${base_dir}/..")
 
 endpoint=http://localhost:8080
-admin_secret=""
+admin_secret="${HASURA_GRAPHQL_ADMIN_SECRET:-}"
 
 function usage() {
   cat << EOF
@@ -16,7 +16,8 @@ Usage:
 Options:
   -h, --help                Show this help message and exit
   --endpoint <url>          Hasura endpoint (default: ${endpoint})
-  --admin-secret <secret>   Hasura admin secret (default: HASURA_GRAPHQL_ADMIN_SECRET from backend/.env)
+  --admin-secret <secret>   Hasura admin secret (default: the HASURA_GRAPHQL_ADMIN_SECRET
+                            environment variable, else the one in backend/.env)
 
 Description:
   Replaces all data of the given Hasura instance with the demo data, except

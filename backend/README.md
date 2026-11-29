@@ -32,6 +32,23 @@ GraphQL API for BreederDB, built with [Hasura](https://hasura.io/docs/latest).
 
 1. Run the [cloud-function](../cloud-function/README.md) for authentication to work (not needed if you only run queries with the admin-secret).
 
+## Demo data
+
+Realistic, breeder-approved example data for the demo instance and the
+documentation (see [GLOSSARY.md](../GLOSSARY.md)). Bring up a local demo on its
+own database (`demo`) and bucket (`demo-bucket`), leaving your dev data untouched:
+
+```bash
+./demo/run.sh
+```
+
+Log in with `tester@breedersdb.com` / `Asdfasdf.1`. Every run resets the demo
+data; users survive. The script prints how to switch back to your dev database.
+For a completely fresh demo database, run
+`docker compose exec postgres dropdb -U postgres demo` first.
+
+The deployed demo is reset with the `reset-demo.yaml` play of the deploy repo.
+
 ## Database & Schema
 
 See [database.md](./docs/database.md).

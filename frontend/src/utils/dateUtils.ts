@@ -86,9 +86,6 @@ export function getFileNameDateTime(input?: Date | string) {
   return date.toISOString().split('.')[0];
 }
 
-// The user's local date as YYYY-MM-DD. Don't use toISOString() (UTC) or the
-// database's now() (session time zone) for "today": after midnight they
-// return the previous day.
 export function getLocalDate() {
   const date = new Date();
   const year = date.getFullYear();

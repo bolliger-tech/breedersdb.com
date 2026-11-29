@@ -63,12 +63,10 @@ const plant = computed(() => {
       plant_group: data.value.plants_by_pk.plant_group,
       date_grafted: data.value.plants_by_pk.date_grafted,
       date_planted: data.value.plants_by_pk.date_planted,
-      date_eliminated: data.value.plants_by_pk.date_eliminated,
       date_labeled: data.value.plants_by_pk.date_labeled,
       rootstock: data.value.plants_by_pk.rootstock,
       grafting: data.value.plants_by_pk.grafting,
       plant_row: data.value.plants_by_pk.plant_row,
-      disabled: data.value.plants_by_pk.disabled,
     };
   } else {
     return emptyPlant;

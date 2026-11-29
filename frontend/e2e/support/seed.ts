@@ -168,13 +168,17 @@ export class Seeder {
   }
 
   async plantRow(
-    opts: { orchardId?: number } = {},
+    opts: { orchardId?: number; dateEliminated?: string } = {},
   ): Promise<IdRow & { label_id: string; name: string }> {
     const orchardId = opts.orchardId ?? (await this.orchard()).id;
     return this.insertOne(
       'plant_rows',
       'plant_rows_insert_input',
-      { name: `E2E Row ${this.uid()}`, orchard_id: orchardId },
+      {
+        name: `E2E Row ${this.uid()}`,
+        orchard_id: orchardId,
+        date_eliminated: opts.dateEliminated,
+      },
       'id name label_id',
     );
   }
@@ -244,13 +248,19 @@ export class Seeder {
   }
 
   async plant(
-    opts: { plantGroupId?: number } = {},
+    opts: { plantGroupId?: number; dateEliminated?: string } = {},
   ): Promise<IdRow & { label_id: string }> {
     const plantGroupId = opts.plantGroupId ?? (await this.plantGroup()).id;
+    // the DB's #-prefix trigger runs on update only, so prefix on insert here
+    const labelId = (opts.dateEliminated ? '#' : '') + this.labelId();
     return this.insertOne(
       'plants',
       'plants_insert_input',
-      { label_id: this.labelId(), plant_group_id: plantGroupId },
+      {
+        label_id: labelId,
+        plant_group_id: plantGroupId,
+        date_eliminated: opts.dateEliminated,
+      },
       'id label_id',
     );
   }

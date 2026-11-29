@@ -88,7 +88,7 @@ One plant used as the mother in a crossing, together with the record of that pol
 _Avoid_: Female parent, pollination
 
 **Pollen**:
-A harvested batch of pollen from one cultivar, used to pollinate mother plants. Its cultivar must be the crossing's father cultivar.
+A harvested batch of pollen from one cultivar, used to pollinate mother plants. The pollen of a mother plant must be of its crossing's father cultivar.
 _Avoid_: Pollen batch, father
 
 **Pedigree**:
@@ -124,7 +124,7 @@ An ordered set of attributes that are recorded together, such as a form for a ha
 _Avoid_: Template, questionnaire, survey
 
 **Required field**:
-An attribute in an attribution form that the author is warned about if they leave it empty. Saving without it is still possible.
+An attribute that an attribution form marks as required. The user is warned if they leave it empty, but can still save the attribution. This is a setting of the attribution form, not the validation that blocks saving in other forms.
 _Avoid_: Mandatory field
 
 **Attribution**:
@@ -177,20 +177,6 @@ _Avoid_: Conflict, duplicate
 
 **Collision behavior**:
 What happens on a collision: **block** (the new value is rejected) or **replace** (the existing value, including its notes, is removed and the new one kept, regardless of either's date).
-
-## Analyzing
-
-**Analysis**:
-A saved table of attributed entities of one kind with chosen columns, defined by a base filter and an attribution filter.
-_Avoid_: Report, query, saved search
-
-**Base filter**:
-The criteria that select which attributed entities are rows of an analysis.
-_Avoid_: Entity filter
-
-**Attribution filter**:
-The criteria that select which attribution values fill the cells of an analysis.
-_Avoid_: Value filter
 
 ## Labels
 

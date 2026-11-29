@@ -11,5 +11,5 @@ The UI is used by breeders who are not technical, while the code is read by deve
 
 - A mismatch between a UI label and a code identifier is not drift. Don't "fix" it in either direction; check the glossary's `_UI_:` line first.
 - Use code terms in identifiers, GraphQL, migrations and comments, and `_UI_` terms only in i18n strings.
-- Both sides must still agree on the concept. A different word is fine, a different concept is not: for example, plants are _eliminated_ and plant rows are _disabled_, in the UI and in the code alike (see #355).
-- Breeders' own words win over more precise inventions, even in code: a mother plant is really a pollination record, but it is called a mother plant.
+- Both sides must still agree on the concept. A different word is fine, a different concept is not: for example, plants are _eliminated_ and plant rows are _disabled_, in the UI and in the code alike (the column `plant_rows.date_eliminated` still has the old name until #355 renames it).
+- Breeders' own words take precedence over more precise inventions, even in code: a mother plant is really a pollination record, but it is called a mother plant.

@@ -1,25 +1,19 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { formField, selectOption } from './locators';
+import { preseedPickerInputMethod, type PickerEntity } from './picker';
 import type { Seeder } from './seed';
 
 // Walk the attribution stepper up to the attribution form: select the form,
-// set the author and pick the cultivar (which auto-advances to the form
-// step). The picker mode is preseeded to name: the default QR scanner
-// mode needs a camera and floods the console with NotSupportedError in
-// headless (Quasar LocalStorage prefixes string values with __q_strn|).
+// set the author and pick the cultivar by name (which auto-advances to the
+// form step).
 export async function walkToForm(
   page: Page,
   formName: string,
   cultivarName: string,
   opts: { repeat?: number } = {},
 ): Promise<void> {
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'breedersdb-cultivar-selector-input-method',
-      '__q_strn|name',
-    ),
-  );
+  await preseedPickerInputMethod(page, 'cultivar', 'name');
   // addInitScript only runs on a fresh document; goto guarantees one (see
   // fixtures.ts), so the preseeded picker mode is in place no matter where
   // the caller navigated before.
@@ -78,21 +72,16 @@ export async function uploadPhoto(
   ).toBeVisible();
 }
 
-// Steps 1 + 2: select the form, set the author. The entity picker mode is
-// preseeded via localStorage — the default QR scanner needs a camera and
-// floods the console with NotSupportedError in headless (Quasar LocalStorage
-// prefixes string values with __q_strn|).
+// Steps 1 + 2: select the form, set the author. The entity picker's input
+// method is preseeded.
 export async function walkToEntityStep(
   page: Page,
   path: string,
-  pickerStorageKey: string,
-  pickerMode: string,
+  pickerEntity: PickerEntity,
+  pickerInputMethod: Parameters<typeof preseedPickerInputMethod>[2],
   formName: string,
 ): Promise<void> {
-  await page.addInitScript(
-    ([key, mode]) => localStorage.setItem(key!, `__q_strn|${mode}`),
-    [pickerStorageKey, pickerMode],
-  );
+  await preseedPickerInputMethod(page, pickerEntity, pickerInputMethod);
   await page.goto(path);
 
   // completed step panels stay rendered — the active step's button is last
@@ -121,7 +110,7 @@ export async function enterPickerLabelId(
   await walkToEntityStep(
     page,
     attributePath,
-    `breedersdb-${pickerEntity}-selector-input-method`,
+    pickerEntity,
     'label-id',
     form.name,
   );

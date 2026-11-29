@@ -76,6 +76,7 @@ import BaseStepper from 'src/components/Base/BaseStepper.vue';
 import { nextTick, ref, watch } from 'vue';
 import type { PlantFragmentWithSegments } from 'src/components/Plant/plantFragment';
 import { useMutation } from '@urql/vue';
+import { getLocalDate } from 'src/utils/dateUtils';
 import { graphql } from 'src/graphql';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import { useQuasar, type QBtn } from 'quasar';
@@ -94,10 +95,10 @@ const {
   ...urql
 } = useMutation(
   graphql(`
-    mutation EliminatePlant($id: Int!) {
+    mutation EliminatePlant($id: Int!, $dateEliminated: date!) {
       update_plants_by_pk(
         pk_columns: { id: $id }
-        _set: { date_eliminated: "now()" }
+        _set: { date_eliminated: $dateEliminated }
       ) {
         id
       }
@@ -121,7 +122,10 @@ async function eliminate() {
     return;
   }
 
-  await urql.executeMutation({ id: plant.value.id });
+  await urql.executeMutation({
+    id: plant.value.id,
+    dateEliminated: getLocalDate(),
+  });
   await nextTick();
 
   if (!error.value) {

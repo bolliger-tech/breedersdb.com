@@ -44,7 +44,7 @@ export const plants = {
       'Erforderlich. Nummer (max. 8 Ziffern). Mit # vorangestellt, wenn die Pflanze eliminiert wurde',
     distancePlantRowStart: 'Meter',
     dateEliminatedTrue:
-      'Das Hinzufügen eines Eliminierungsdatums wird diese Pflanze deaktivieren und die der Etiketten-ID eine # voranstellen',
+      'Das Hinzufügen eines Eliminierungsdatums wird diese Pflanze deaktivieren und der Etiketten-ID ein # voranstellen',
     dateEliminatedFalse:
       'Das Entfernen des Eliminierungsdatums wird diese Pflanze aktivieren und die vorangestellte # der Etiketten-ID entfernen',
   },

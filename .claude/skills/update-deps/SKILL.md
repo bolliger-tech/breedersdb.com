@@ -5,14 +5,10 @@ description: Upgrade a service's dependencies. Args:(backend|cloud-function|fron
 
 # update-deps
 
-Upgrade one service's dependencies.
-
-**Read the root `CLAUDE.md` and the target service's `CLAUDE.md` first.** They
-describe the stack, the commands and the test harness.
-
-This skill gives only principles. Details change with every release, so find
-them out each run from the packages, their changelogs and the code: what is
-outdated, what must move together, and what each release breaks.
+**Read the target service's `CLAUDE.md` first** — it owns the stack, commands
+and test harness. This skill gives only principles: find what is outdated,
+what must move together and what each release breaks from the packages, their
+changelogs and the code, each run.
 
 **Arguments:** `<service> [level]`
 

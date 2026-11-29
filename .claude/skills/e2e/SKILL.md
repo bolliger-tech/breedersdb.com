@@ -11,8 +11,7 @@ grow coverage for new or changed features (`extend`), and find coverage gaps
 [frontend/e2e/COVERAGE.md](../../../frontend/e2e/COVERAGE.md).
 **Read [frontend/CLAUDE.md](../../../frontend/CLAUDE.md) and the e2e section of
 [frontend/TESTING.md](../../../frontend/TESTING.md) first** — they own the
-stack and commands. This skill adds only the workflows, the harness contract,
-and the non-obvious gotchas.
+stack, commands and harness setup.
 
 **Arguments:** `<mode> [args]` — mode is required; if missing or ambiguous,
 ask, don't guess.
@@ -82,27 +81,23 @@ regression and reported), COVERAGE.md truthful.
    never depend on pre-existing rows. Entities the test creates through the UI
    must be registered with `seed.track(table, id)` or deleted through the UI
    within the test.
-4. **Iterate on the new spec in isolation** until green:
-   `bun run test:e2e -- <file>` (debug with `--trace on` and the html report,
-   not guesswork). Then run the **full suite** to catch cross-test bleed.
+4. **Iterate on the new spec in isolation** until green
+   (`bun run test:e2e -- <file>`), then run the **full suite** to catch
+   cross-test bleed.
 5. **Green must mean something.** Assert the user-visible outcome (row
    appears, value renders, URL changes). Never weaken an assertion, add a
    retry-loop, or `waitForTimeout` your way to green.
-6. **Test bug vs app bug.** If the app misbehaves, do NOT code around it:
-   mark the row `blocked (<one-line repro>)` in COVERAGE.md and report it.
-   The human decides. Prove a failure is pre-existing (baseline run) before
-   attributing it to your change.
-7. **Update COVERAGE.md** (status + spec path + new gotchas worth keeping)
-   after each row.
-8. **Selector escalation:** if a field is genuinely unreachable with the
+6. **App misbehaves?** Handle it as an app regression (see fix mode). Prove a
+   failure is pre-existing (baseline run) before attributing it to your
+   change.
+7. **Selector escalation:** if a field is genuinely unreachable with the
    existing hooks, add a `data-test` attribute to the shared wrapper component
    (matching the existing convention in `src/components/Analyze/`) as a
    separate, minimal change — and flag it in your report.
-9. **Never commit or push.** Leave changes in the working tree and report.
-10. Track progress with a task list when processing more than one row.
 
 **Done when (per row):** spec green in isolation AND full suite green,
-`bun --bun run lint` and `bun --bun run tsc` clean, COVERAGE.md updated.
+`bun --bun run lint` and `bun --bun run tsc` clean, COVERAGE.md row updated
+(status, spec path, gotchas worth keeping).
 Report per row: what the spec covers, anything blocked, any app bugs found.
 
 ## Mode: audit
@@ -125,19 +120,12 @@ delivered.
 
 ## Harness contract
 
-- `import { test, expect } from './support/fixtures'` — never from
-  `@playwright/test` directly. The fixtures provide `seed` (a `Seeder`,
-  auto-cleanup after each test) and fail any test that logs a console error.
-- `Seeder` factories create valid uniquely-named entities via admin GraphQL
-  (`seed.hierarchy()` for the full crossing→lot→cultivar→group→plants chain);
+- Import `test`/`expect` from `./support/fixtures`, which provides `seed`
+  (auto-cleanup) and fails any test that logs a console error.
+- `seed.hierarchy()` builds the full crossing→lot→cultivar→group→plants chain;
   `seed.uid()` / `seed.labelId()` give unique values for names typed into the
   UI. PHOTO attribution values cannot be seeded — only created via UI upload.
-- `e2e/support/locators.ts`: `formField`, `selectOption`, `saveButton`,
-  `listRow`. Extend these helpers rather than repeating selector knowledge in
-  specs.
-- `e2e/global.setup.ts` already guarantees the stack is reachable and the
-  sign-in user exists; specs start signed-in (storage state) with locale
-  pinned to en-US.
+- Put selector knowledge in `e2e/support/locators.ts` helpers, not in specs.
 
 ## Gotchas (raise the relevant ones while working)
 
@@ -164,6 +152,4 @@ delivered.
 - **localStorage prefills**: attribution stepper (form/author/repeat) and
   "new analysis" filters seed themselves from localStorage. Fresh contexts
   start clean; within a test, earlier steps can prefill later ones.
-- **Backend schema changed?** Regenerate frontend types
-  (`bun --bun run graphql:output`) — but schema changes are out of scope here;
-  report instead.
+- **Backend schema changes are out of scope** — report them instead.

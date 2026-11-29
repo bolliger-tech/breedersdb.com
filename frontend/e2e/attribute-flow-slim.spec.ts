@@ -25,7 +25,7 @@ test('attribute stepper saves on plants', async ({ page, seed }) => {
   await walkToEntityStep(
     page,
     '/#/plants/attribute',
-    'breedersdb-plant-selector-input-method',
+    'plant',
     'label-id',
     form.name,
   );
@@ -51,7 +51,7 @@ test('attribute stepper saves on plant groups', async ({ page, seed }) => {
   await walkToEntityStep(
     page,
     '/#/groups/attribute',
-    'breedersdb-plant-group-selector-input-method',
+    'plant-group',
     'name',
     form.name,
   );
@@ -74,13 +74,7 @@ test('attribute stepper saves on lots', async ({ page, seed }) => {
   const form = await seed.attributionForm([{ id: attribute.id }]);
   const lot = await seed.lot();
 
-  await walkToEntityStep(
-    page,
-    '/#/lots/attribute',
-    'breedersdb-lot-selector-input-method',
-    'name',
-    form.name,
-  );
+  await walkToEntityStep(page, '/#/lots/attribute', 'lot', 'name', form.name);
 
   await selectOption(page, formField(page, 'Lot name'), lot.full_name, {
     resets: true,

@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { listRow } from './support/locators';
+import { preseedPickerInputMethod } from './support/picker';
 import { E2E_USER } from './config';
 
 // The /plants/eliminate stepper: pick a plant by label id, confirm, toast,
@@ -7,14 +8,7 @@ import { E2E_USER } from './config';
 test('the eliminate stepper eliminates a plant', async ({ page, seed }) => {
   const plant = await seed.plant();
 
-  // preseed the picker to label-id mode: the default QR scanner needs a
-  // camera and floods the console with NotSupportedError in headless
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      'breedersdb-plant-selector-input-method',
-      '__q_strn|label-id',
-    ),
-  );
+  await preseedPickerInputMethod(page, 'plant', 'label-id');
   await page.goto('/#/plants/eliminate');
 
   const labelInput = page.locator('input:not([readonly])').first();
@@ -46,12 +40,7 @@ test.describe('elimination date', () => {
     // resume() keeps the clock running: the app busy-waits on Date.now()
     await page.clock.install({ time: new Date('2026-01-15T00:30:00+01:00') });
     await page.clock.resume();
-    await page.addInitScript(() =>
-      localStorage.setItem(
-        'breedersdb-plant-selector-input-method',
-        '__q_strn|label-id',
-      ),
-    );
+    await preseedPickerInputMethod(page, 'plant', 'label-id');
     await page.goto('/#/plants/eliminate');
 
     const labelInput = page.locator('input:not([readonly])').first();

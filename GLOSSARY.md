@@ -64,3 +64,9 @@ _Avoid_: Family tree, lineage, ancestry
 **Label ID**:
 The code printed on a label, as text and as a QR code, that identifies exactly one plant, plant group, lot, cultivar, crossing, mother plant, pollen or plant row. A plant's label ID is taken from the physical label attached to it. All other label IDs are assigned by BreedersDB and never change. Each kind of entity has its own letter prefix: G (plant group), L (lot), C (cultivar), X (crossing), M (mother plant), P (pollen), R (plant row).
 _Avoid_: Barcode, QR ID, tag number
+
+## Demo
+
+**Demo data**:
+Realistic, breeder-approved breeding material and attributions that are loaded into an empty BreedersDB for the demo instance and for the app's documentation. It is not real breeding data.
+_Avoid_: Seeds, seed data (a seed is plant material), sample data (a sample is an attribute type)

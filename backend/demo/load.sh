@@ -43,10 +43,19 @@ function check_migrations_match() {
     --database-name Postgres \
     --endpoint "${endpoint}" \
     --admin-secret "${admin_secret}" \
-    --skip-update-check 2> /dev/null)
+    --skip-update-check)
 
-  # every row must be present locally (source) and applied (database)
-  if echo "${status}" | grep -E '^[0-9]' | grep -v -E '\sPresent\s+Present\s*$'; then
+  local rows
+  rows=$(echo "${status}" | grep -E '^[0-9]' || true)
+  if [ -z "${rows}" ]; then
+    echo "ERROR: Could not read the migration status of ${endpoint}:"
+    echo "${status}"
+    exit 1
+  fi
+
+  # every row must be present locally (source) and applied (database).
+  # match the whole row: 'Not Present  Present' also ends in 'Present  Present'
+  if echo "${rows}" | grep -v -E '^[0-9]+\s+\S+\s+Present\s+Present\s*$'; then
     echo "ERROR: The migrations of ${endpoint} differ from the local ones (see above). Deploy first."
     exit 1
   fi

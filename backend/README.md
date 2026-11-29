@@ -43,7 +43,8 @@ own database (`demo`) and bucket (`demo-bucket`), leaving your dev data untouche
 ```
 
 Log in with `tester@breedersdb.com` / `Asdfasdf.1`. Every run resets the demo
-data; users survive. The script prints how to switch back to your dev database.
+data; users survive. Switch back to your dev database and bucket with
+`./demo/run.sh --switch-back`.
 For a completely fresh demo database, run
 `docker compose exec postgres dropdb -U postgres demo` first.
 

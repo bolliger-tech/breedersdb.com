@@ -79,3 +79,25 @@ test('plant rows show their label id, are found by it and offer printing', async
     plantRow.label_id,
   );
 });
+
+// "Save & new copy" opens /rows/new/<id>: the copy is a new, active row, so
+// the template's disabled date must not carry over (#352).
+test('a copy of a disabled plant row has no disabled date', async ({
+  page,
+  seed,
+}) => {
+  const orchard = await seed.orchard();
+  const row = await seed.plantRow({
+    orchardId: orchard.id,
+    dateEliminated: '2024-05-01',
+  });
+
+  await page.goto(`/#/rows/new/${row.id}`);
+  // the template is loaded once its orchard shows up
+  await expect(formField(page, 'Orchard').locator('input')).toHaveValue(
+    orchard.name,
+  );
+  await expect(formField(page, 'Date disabled').locator('input')).toHaveValue(
+    '',
+  );
+});

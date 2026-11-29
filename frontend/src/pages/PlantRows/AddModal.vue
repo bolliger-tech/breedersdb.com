@@ -53,9 +53,7 @@ const plantRow = computed(() => {
     }
     return {
       ...emptyPlantRow,
-      disabled: data.value.plant_rows_by_pk.disabled,
       date_created: data.value.plant_rows_by_pk.date_created,
-      date_eliminated: data.value.plant_rows_by_pk.date_eliminated,
       orchard_id: data.value.plant_rows_by_pk.orchard_id,
     };
   } else {

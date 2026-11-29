@@ -16,7 +16,12 @@ NC="\e[0m"
 function usage() {
   cat << EOF
 Usage:
-  $0
+  $0 [options]
+
+Options:
+  -h, --help       Show this help message and exit
+  --switch-back    Switch Hasura back to your dev database and the
+                   cloud-function back to your dev bucket
 
 Description:
   Brings up the local demo: Hasura on the 'demo' database (created if missing)
@@ -75,6 +80,20 @@ EOF
   hasura metadata apply --skip-update-check # effectively apply the metadata
 }
 
+# hasura first: a cloud-function on the dev bucket with hasura still on the demo
+# database would let the PruneAssets cron delete the dev assets
+function switch_back() {
+  echo "Connecting Hasura to your dev database..."
+  docker compose --file="${backend_dir}/docker-compose.yaml" up -d hasura
+
+  echo "Starting cloud-function on your dev bucket..."
+  docker compose --file="${cloud_function_dir}/docker-compose.yaml" up --build -d
+
+  # so nginx picks up the restarted cloud-function
+  docker compose --file="${backend_dir}/docker-compose.yaml" up -d
+  docker compose --file="${backend_dir}/docker-compose.yaml" restart nginx
+}
+
 function ensure_tester_exists() {
   local admin_secret query
   admin_secret=$(grep -E '^HASURA_GRAPHQL_ADMIN_SECRET=' "${backend_dir}/.env" | cut -d= -f2-)
@@ -100,6 +119,7 @@ function ensure_tester_exists() {
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -h|--help) usage; exit 0;;
+    --switch-back) switch_back; exit 0;;
     *) usage; exit 1;;
   esac
 done
@@ -112,10 +132,4 @@ ensure_tester_exists
 
 echo ""
 echo -e "${YELLOW}INFO${NC} The demo is running. Log in with ${tester_email} / ${tester_password}"
-echo "     To switch back to your dev database and bucket, run:"
-echo ""
-# hasura first: a cloud-function on the dev bucket with hasura still on the demo
-# database would let the PruneAssets cron delete the dev assets
-echo "     docker compose --file=${backend_dir}/docker-compose.yaml up -d"
-echo "     docker compose --file=${cloud_function_dir}/docker-compose.yaml up -d"
-echo ""
+echo "     To switch back to your dev database and bucket, run: $0 --switch-back"

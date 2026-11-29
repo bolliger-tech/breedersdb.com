@@ -18,6 +18,7 @@
 import { useQuasar } from 'quasar';
 import { watch, computed } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
+import { getLocalDate } from 'src/utils/dateUtils';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
 
 const STORAGE_KEY = 'breedersdb-attribution-last-date-value';
@@ -38,7 +39,7 @@ const notCurrentYearMonth = computed(() => {
   if (modelValue.value === null) {
     return false;
   }
-  const currentYearMonth = new Date().toISOString().slice(0, 7);
+  const currentYearMonth = getLocalDate().slice(0, 7);
   return modelValue.value.slice(0, 7) !== currentYearMonth;
 });
 

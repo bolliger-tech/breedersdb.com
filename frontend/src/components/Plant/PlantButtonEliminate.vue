@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { useMutation } from '@urql/vue';
+import { getLocalDate } from 'src/utils/dateUtils';
 import { useI18n } from 'src/composables/useI18n';
 import { graphql } from 'src/graphql';
 import { ref } from 'vue';
@@ -59,10 +60,10 @@ const confirm = ref(false);
 
 const { error, fetching, ...urql } = useMutation(
   graphql(`
-    mutation EliminatePlant($id: Int!) {
+    mutation EliminatePlant($id: Int!, $dateEliminated: date!) {
       update_plants_by_pk(
         pk_columns: { id: $id }
-        _set: { date_eliminated: "now()" }
+        _set: { date_eliminated: $dateEliminated }
       ) {
         id
       }
@@ -71,8 +72,10 @@ const { error, fetching, ...urql } = useMutation(
 );
 
 async function eliminate() {
-  await urql.executeMutation({ id: props.plantId }).then(() => {
-    confirm.value = !!error.value;
-  });
+  await urql
+    .executeMutation({ id: props.plantId, dateEliminated: getLocalDate() })
+    .then(() => {
+      confirm.value = !!error.value;
+    });
 }
 </script>

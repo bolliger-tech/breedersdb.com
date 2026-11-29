@@ -121,6 +121,7 @@ import { useI18n } from 'src/composables/useI18n';
 import type { Ref } from 'vue';
 import { computed, ref, watch, type Slot } from 'vue';
 import { useQueryArg } from 'src/composables/useQueryArg';
+import { getLocalDate } from 'src/utils/dateUtils';
 import { useQuasar } from 'quasar';
 import {
   attributionFormFragment,
@@ -233,7 +234,7 @@ watch(author, (a) => localStorage.set(AUTHOR_STORAGE_KEY, a));
 
 const { queryArg: date } = useQueryArg({
   key: DATE_URL_KEY,
-  defaultValue: new Date().toISOString().split('T')[0] as string,
+  defaultValue: getLocalDate(),
   replace: true,
   showDefaultInUrl: true,
 });

@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import { useMutation, useQuery } from '@urql/vue';
+import { getLocalDate } from 'src/utils/dateUtils';
 import EntityButtonDelete from 'src/components/Entity/EntityButtonDelete.vue';
 import { graphql } from 'src/graphql';
 import { useI18n } from 'src/composables/useI18n';
@@ -91,10 +92,10 @@ const {
   ...urqlDisable
 } = useMutation(
   graphql(`
-    mutation DisablePlantRow($id: Int!) {
+    mutation DisablePlantRow($id: Int!, $dateEliminated: date!) {
       update_plant_rows_by_pk(
         pk_columns: { id: $id }
-        _set: { date_eliminated: "now()" }
+        _set: { date_eliminated: $dateEliminated }
       ) {
         id
       }
@@ -113,13 +114,15 @@ async function deletePlantRow() {
 }
 
 async function disablePlantRow() {
-  await urqlDisable.executeMutation({ id: props.plantRowId }).then((result) => {
-    if (!result.data?.update_plant_rows_by_pk) {
-      console.error(`Failed to disable plantRow ${props.plantRowId}`);
-    } else {
-      emit('deleted');
-    }
-  });
+  await urqlDisable
+    .executeMutation({ id: props.plantRowId, dateEliminated: getLocalDate() })
+    .then((result) => {
+      if (!result.data?.update_plant_rows_by_pk) {
+        console.error(`Failed to disable plantRow ${props.plantRowId}`);
+      } else {
+        emit('deleted');
+      }
+    });
 }
 
 const { t } = useI18n();

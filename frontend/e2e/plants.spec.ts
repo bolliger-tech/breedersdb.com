@@ -1,5 +1,4 @@
 import { expect, test } from './support/fixtures';
-import { adminGql } from './support/graphql';
 import {
   expectDialogClosed,
   expectRowGone,
@@ -85,18 +84,15 @@ test('plants can be created, viewed, edited and eliminated', async ({
 
 // "Save & new copy" opens /plants/new/<id>: the copy is a new, active plant,
 // so the template's elimination date must not carry over (#352).
-test('a copy of an eliminated plant is not eliminated', async ({
+test('a copy of an eliminated plant has no elimination date', async ({
   page,
   seed,
 }) => {
   const group = await seed.plantGroup();
-  const plant = await seed.plant({ plantGroupId: group.id });
-  await adminGql(
-    `mutation ($id: Int!) {
-      update_plants_by_pk(pk_columns: { id: $id }, _set: { date_eliminated: "2024-05-01" }) { id }
-    }`,
-    { id: plant.id },
-  );
+  const plant = await seed.plant({
+    plantGroupId: group.id,
+    dateEliminated: '2024-05-01',
+  });
 
   await page.goto(`/#/plants/new/${plant.id}`);
   // the template is loaded once its group shows up

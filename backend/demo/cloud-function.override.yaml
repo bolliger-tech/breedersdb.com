@@ -1,0 +1,15 @@
+# Demo mode for ../../cloud-function/docker-compose.yaml (see run.sh). Relative paths resolve from cloud-function/.
+#
+# A separate bucket keeps the dev files safe from the monthly PruneAssets cron while Hasura is connected to the demo
+# database, and the other way round.
+services:
+  cloud-function:
+    environment:
+      # dotenv does not override variables that are already set
+      GOOGLE_STORAGE_BUCKET_NAME: demo-bucket
+
+  fake-gcs:
+    command: -scheme http -port 4443 -backend filesystem -filesystem-root /storage -data /data
+    volumes:
+      # preloaded at startup: demo/assets/images -> demo-bucket/images, demo/assets/attachments -> demo-bucket/attachments
+      - ../backend/demo/assets:/data/demo-bucket:ro

@@ -114,6 +114,8 @@ echo ""
 echo -e "${YELLOW}INFO${NC} The demo is running. Log in with ${tester_email} / ${tester_password}"
 echo "     To switch back to your dev database and bucket, run:"
 echo ""
-echo "     docker compose --file=${cloud_function_dir}/docker-compose.yaml up -d"
+# hasura first: a cloud-function on the dev bucket with hasura still on the demo
+# database would let the PruneAssets cron delete the dev assets
 echo "     docker compose --file=${backend_dir}/docker-compose.yaml up -d"
+echo "     docker compose --file=${cloud_function_dir}/docker-compose.yaml up -d"
 echo ""

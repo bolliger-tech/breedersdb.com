@@ -9,7 +9,6 @@
       dense
       outlined
       :hint="resolvedHint"
-      :rules="resolvedRules"
       :clearable="!required"
       :model-value="modelValue"
       :min="min"
@@ -43,7 +42,6 @@ import { computed, nextTick, ref, type Slot } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { focusInView } from 'src/utils/focusInView';
-import { TEXTAREA_MAX_LENGTH } from 'src/utils/constants';
 
 export interface EntityInputProps extends Omit<
   QInputProps,
@@ -57,7 +55,6 @@ export interface EntityInputProps extends Omit<
   autocomplete?: string | undefined;
   explainer?: string | undefined;
   placeholder?: string | undefined;
-  maxLength?: number | undefined;
   trim?: boolean | undefined; // workaround for https://github.com/quasarframework/quasar/issues/17663
 }
 
@@ -115,20 +112,4 @@ const resolvedHint = computed<string | undefined>(
         ? undefined
         : ''),
 );
-
-const resolvedRules = computed<QInputProps['rules']>(() => {
-  const maxLength =
-    props.maxLength ??
-    (props.type === 'textarea' ? TEXTAREA_MAX_LENGTH : undefined);
-  if (maxLength === undefined) {
-    return props.rules;
-  }
-  return [
-    ...(props.rules ?? []),
-    (val: string | null | undefined) =>
-      !val ||
-      val.length <= maxLength ||
-      t('base.validation.maxLen', { x: maxLength }),
-  ];
-});
 </script>

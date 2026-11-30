@@ -66,7 +66,10 @@
     v-model.trim="data.description"
     :label="t('attributes.columns.description')"
     type="textarea"
-    :max-length="255"
+    :rules="[
+      (val: string | null | undefined) =>
+        !val || val.length <= 255 || t('base.validation.maxLen', { x: 255 }),
+    ]"
   />
   <AttributeTypeSelect
     :ref="(el) => (refs.attributeType = el as InputRef | null)"

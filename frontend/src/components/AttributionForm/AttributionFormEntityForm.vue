@@ -24,7 +24,10 @@
     v-model.trim="data.description"
     :label="t('attributionForms.columns.description')"
     type="textarea"
-    :max-length="255"
+    :rules="[
+      (val: string | null | undefined) =>
+        !val || val.length <= 255 || t('base.validation.maxLen', { x: 255 }),
+    ]"
   />
   <EntityToggle
     :ref="(el) => (refs.disabledRef = el as InputRef | null)"

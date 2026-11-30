@@ -29,8 +29,8 @@
         :rules="[
           (val: string | null) =>
             !val ||
-            val.length <= TEXTAREA_MAX_LENGTH ||
-            t('base.validation.maxLen', { x: TEXTAREA_MAX_LENGTH }),
+            val.length <= 2047 ||
+            t('base.validation.maxLen', { x: 2047 }),
         ]"
         style="max-width: 500px"
         :style="!editMode ? 'margin-top: -0.9em' : ''"
@@ -47,7 +47,6 @@ import { useI18n } from 'src/composables/useI18n';
 import { ref, nextTick } from 'vue';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { type QInput } from 'quasar';
-import { TEXTAREA_MAX_LENGTH } from 'src/utils/constants';
 
 const modelValue = defineModel<string | null>({ required: true });
 

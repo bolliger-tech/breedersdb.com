@@ -35,7 +35,7 @@
     </div>
   </div>
   <BaseGraphqlError v-if="saveError" :error="saveError" />
-  <AnalyzeHeaderNote v-model="note" />
+  <AnalyzeHeaderNote ref="noteRef" v-model="note" />
   <AnalyzeHeaderNameDialog
     v-model:show="showNameDialog"
     v-model:name="name"
@@ -187,8 +187,14 @@ function getMutationVariables(id: number | undefined = undefined) {
 
 const savedData = ref(props.initialData);
 const showNameDialog = ref(false);
+const noteRef = ref<InstanceType<typeof AnalyzeHeaderNote> | null>(null);
 
 async function save() {
+  if (!(await noteRef.value?.validate())) {
+    await noteRef.value?.focus();
+    return;
+  }
+
   if (!name.value) {
     showNameDialog.value = true;
     return;

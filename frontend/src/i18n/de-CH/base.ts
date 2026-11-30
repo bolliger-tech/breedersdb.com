@@ -67,6 +67,8 @@ export const base = {
       'Ungültige Zeichen oder Länge. Zeilenumbrüche sind nicht erlaubt. Muss zwischen 1 und {max} Zeichen lang sein.',
     noSpecialCharsMaxLength:
       'Ungültige Zeichen oder Länge. Erlaubt sind nur Zahlen und Buchstaben, Bindestriche und Unterstriche (keine Leerzeichen oder Sonderzeichen). Muss zwischen 1 und {max} Zeichen lang sein.',
+    noSlashesOrNewLinesMaxLength:
+      'Ungültige Zeichen oder Länge. Schrägstriche und Zeilenumbrüche sind nicht erlaubt. Muss zwischen 1 und {max} Zeichen lang sein.',
     noDotsOrNewLines: 'Punkte und Zeilenumbrüche sind nicht erlaubt.',
   },
   noResults: 'Keine Ergebnisse',

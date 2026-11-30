@@ -8,6 +8,7 @@ export const analyze = {
     hideExplanation: 'Erklärungen ausblenden',
     analysis: 'Analyse',
     addName: 'Speichern als …',
+    addNote: 'Bemerkung hinzufügen',
     leaveConfirmation:
       'Du hast ungespeicherte Änderungen! Möchtest du die Seite wirklich verlassen?',
   },

@@ -48,6 +48,10 @@
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"
+    :rules="[
+      (val: string | null | undefined) =>
+        !val || val.length <= 2047 || t('base.validation.maxLen', { x: 2047 }),
+    ]"
     autocomplete="off"
     autogrow
   />

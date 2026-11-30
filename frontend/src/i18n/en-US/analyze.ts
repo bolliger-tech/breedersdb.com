@@ -9,6 +9,7 @@ export const analyze = {
     hideExplanation: 'Hide explanations',
     analysis: 'analysis',
     addName: 'Save as …',
+    addNote: 'Add note',
     leaveConfirmation: 'You have unsaved changes! Do you really want to leave?',
   },
 

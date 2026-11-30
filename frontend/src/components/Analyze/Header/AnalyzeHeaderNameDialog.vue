@@ -20,6 +20,9 @@
               t('base.validation.xIsRequired', {
                 x: t('entity.commonColumns.name'),
               }),
+            (val: string) =>
+              /^[^/\n]{1,45}$/.test(val) ||
+              t('base.validation.noSlashesOrNewLinesMaxLength', { max: 45 }),
             async (val: string) =>
               (await isUnique(val)) || t('base.validation.nameNotUnique'),
           ]"

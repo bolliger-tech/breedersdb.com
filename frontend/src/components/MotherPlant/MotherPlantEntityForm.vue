@@ -9,7 +9,7 @@
         t('base.validation.xIsRequired', { x: t('entity.commonColumns.name') }),
       (val: string) =>
         /^[^\n]{1,45}$/.test(val) ||
-        t('base.validation.noNewLinesMaxLength', { maxLength: 45 }),
+        t('base.validation.noNewLinesMaxLength', { max: 45 }),
       async (val: string) =>
         (await isNameUnique(val)) || t('base.validation.nameNotUnique'),
     ]"
@@ -162,6 +162,10 @@
     v-model.trim="data.note"
     :label="t('entity.commonColumns.note')"
     type="textarea"
+    :rules="[
+      (val: string | null | undefined) =>
+        !val || val.length <= 2047 || t('base.validation.maxLen', { x: 2047 }),
+    ]"
     autocomplete="off"
     autogrow
   />

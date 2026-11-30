@@ -26,6 +26,7 @@
         dense
         :clearable="editMode"
         type="textarea"
+        hide-bottom-space
         :rules="[
           (val: string | null) =>
             !val ||
@@ -37,7 +38,13 @@
         @focus="editMode = true"
         @blur="editMode = false"
       />
-      <q-btn v-else color="primary" flat label="Add note" @click="editNote" />
+      <q-btn
+        v-else
+        color="primary"
+        flat
+        :label="t('analyze.header.addNote')"
+        @click="editNote"
+      />
     </template>
   </BaseInputLabel>
 </template>

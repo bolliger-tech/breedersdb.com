@@ -20,7 +20,6 @@ export const base = {
     motherPlant: 'mother plant | mother plants',
     attribute: 'attribute | attributes',
     attributionForm: 'attribution form | attribution forms',
-    user: 'user | users',
   },
 
   timespan: {

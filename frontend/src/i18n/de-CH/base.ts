@@ -19,7 +19,6 @@ export const base = {
     motherPlant: 'Mutterpflanze | Mutterpflanzen',
     attribute: 'Attribut | Attribute',
     attributionForm: 'Attributionsformular | Attributionsformulare',
-    user: 'User | Users',
   },
   timespan: {
     second: 'Sekunde | Sekunden',

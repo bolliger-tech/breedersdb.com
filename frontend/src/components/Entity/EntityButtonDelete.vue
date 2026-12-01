@@ -95,7 +95,6 @@ const entityNameByTable: Partial<
   attribution_form_fields: 'attributionForm',
   attributions: 'attribution',
   attribution_values: 'attribution',
-  users: 'user',
 };
 
 const foreignKeyError = computed(() => {

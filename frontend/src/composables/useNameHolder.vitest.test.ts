@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { defineComponent } from 'vue';
 import { fromValue, never } from 'wonka';
 import { mount, type MockQuery } from 'src/utils/testHelpers';
-import { useNameHolder, type NameHolder } from './useNameHolder';
+import { useNameHolder, type NamedEntityType } from './useNameHolder';
 
 type TableName = 'crossings' | 'lots' | 'cultivars' | 'plant_groups';
 type Row = { id: number; name?: string; name_override?: string | null };
@@ -42,13 +42,13 @@ function makeServer(rows: Partial<Rows>): MockQuery {
 
 function mountNameHolder(
   executeQuery: MockQuery,
-  entity: NameHolder,
+  entity: NamedEntityType,
   existingId?: number,
 ) {
   const wrapper = mount(
     defineComponent({
       template: '<div />',
-      setup: () => useNameHolder({ entity, existingId }),
+      setup: () => useNameHolder({ entityType: entity, existingId }),
     }),
     { urqlMock: { executeQuery } },
   );
@@ -69,7 +69,7 @@ describe('useNameHolder', () => {
     expect(await findNameHolder('Free')).toBeNull();
   });
 
-  it.each<[string, NameHolder]>([
+  it.each<[string, NamedEntityType]>([
     ['TopRes', 'crossing'],
     ['Early', 'lot'],
     ['Topaz', 'cultivar'],

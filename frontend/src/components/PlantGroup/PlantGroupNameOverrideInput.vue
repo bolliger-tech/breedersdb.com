@@ -48,7 +48,7 @@ defineExpose({
 });
 
 const { findNameHolder, fetching: fetchingNameHolder } = useNameHolder({
-  entity: 'plantGroup',
+  entityType: 'plantGroup',
   existingId: props.plantGroupId || undefined,
 });
 

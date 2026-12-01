@@ -132,7 +132,7 @@ watch(data, (newData) => emits('change', newData), { deep: true });
 const { t } = useI18n();
 
 const { findNameHolder, fetching: fetchingNameHolder } = useNameHolder({
-  entity: 'crossing',
+  entityType: 'crossing',
   existingId: ('id' in props.crossing && props.crossing.id) || undefined,
 });
 

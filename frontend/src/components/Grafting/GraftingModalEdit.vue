@@ -28,7 +28,7 @@
         v-if="'id' in grafting"
         :grafting-id="grafting.id"
         @deleted="
-          () => $router.push({ path: '/grafting', query: $route.query })
+          () => $router.push({ path: '/graftings', query: $route.query })
         "
       />
       <div v-else></div>

@@ -32,7 +32,7 @@
         v-if="'id' in crossing"
         :crossing-id="crossing.id"
         @deleted="
-          () => $router.push({ path: '/crossing', query: $route.query })
+          () => $router.push({ path: '/crossings', query: $route.query })
         "
       />
       <div v-else></div>

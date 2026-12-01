@@ -27,7 +27,9 @@
       <OrchardButtonDelete
         v-if="'id' in orchard && !orchard.disabled"
         :orchard-id="orchard.id"
-        @deleted="() => $router.push({ path: '/orchard', query: $route.query })"
+        @deleted="
+          () => $router.push({ path: '/orchards', query: $route.query })
+        "
       />
       <div v-else></div>
     </template>

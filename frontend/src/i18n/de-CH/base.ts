@@ -62,6 +62,12 @@ export const base = {
       'Muss eine Ganzzahl zwischen {min} und {max} sein mit einem Abstand von {step}.',
     dateBetween: 'Muss ein Datum zwischen {min} und {max} sein.',
     nameNotUnique: 'Dieser Name ist bereits vergeben.',
+    nameUsedBy: {
+      crossing: 'Dieser Name wird bereits von einer Kreuzung verwendet.',
+      lot: 'Dieser Name wird bereits von einem Los verwendet.',
+      cultivar: 'Dieser Name wird bereits von einem Cultivar verwendet.',
+      plantGroup: 'Dieser Name wird bereits von einer Gruppe verwendet.',
+    },
     xMustBeGreaterThanZero: '{x} muss grösser als Null sein.',
     noNewLinesMaxLength:
       'Ungültige Zeichen oder Länge. Zeilenumbrüche sind nicht erlaubt. Muss zwischen 1 und {max} Zeichen lang sein.',

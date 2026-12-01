@@ -1,7 +1,9 @@
 import { expect, test as setup } from '@playwright/test';
 import { E2E_USER, STORAGE_STATE } from './config';
+import { failOnCheckerOverlay } from './support/checker-overlay';
 
 setup('sign in', async ({ page }) => {
+  await failOnCheckerOverlay(page);
   await page.goto('/#/sign-in');
 
   // The form has no test ids; autocomplete tokens are the stable hook and are

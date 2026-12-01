@@ -32,9 +32,9 @@ ask, don't guess.
    in `backend/`.
    The frontend dev server intermittently dies on mass file changes (fsevents
    crash) — restart `bun --bun run dev` in `frontend/` before blaming a spec.
-   A red vite-plugin-checker overlay (type/lint error in ANY file, including
-   `e2e/**`) blocks all pointer events, so `bun --bun run tsc` must be clean
-   or every click times out.
+   A type or lint error in ANY file (including `e2e/**`) fails every test
+   with the vite-plugin-checker message (`e2e/support/checker-overlay.ts`):
+   fix that error first; the specs are not at fault.
 3. Establish the baseline: `cd frontend && bun run test:e2e`. For `extend` and
    `audit` it must be green before you change anything — if it is not, switch
    to `fix` (or report) first; never build on a red baseline. For `fix`, the

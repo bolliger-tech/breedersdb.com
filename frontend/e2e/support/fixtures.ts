@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { failOnCheckerOverlay } from './checker-overlay';
 import { Seeder } from './seed';
 
 interface Fixtures {
@@ -16,6 +17,7 @@ export const test = base.extend<Fixtures>({
   // list that never saw a mutation made in between. Turn every such
   // navigation into a real load, so goto means what it looks like.
   page: async ({ page }, use) => {
+    await failOnCheckerOverlay(page);
     const goto = page.goto.bind(page);
     page.goto = async (url, options) => {
       const before = page.url();

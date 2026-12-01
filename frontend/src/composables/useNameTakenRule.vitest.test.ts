@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { defineComponent } from 'vue';
 import { fromValue, never } from 'wonka';
 import { mount, type MockQuery } from 'src/utils/testHelpers';
-import { useNameHolder, type NamedEntityType } from './useNameHolder';
+import { useNameTakenRule, type NamedEntityType } from './useNameTakenRule';
 
 type TableName = 'crossings' | 'lots' | 'cultivars' | 'plant_groups';
 type Row = { id: number; name?: string; name_override?: string | null };
@@ -40,20 +40,20 @@ function makeServer(rows: Partial<Rows>): MockQuery {
   };
 }
 
-function mountNameHolder(
+function mountNameTakenRule(
   executeQuery: MockQuery,
-  entity: NamedEntityType,
+  entityType: NamedEntityType,
   existingId?: number,
 ) {
   const wrapper = mount(
     defineComponent({
       template: '<div />',
-      setup: () => useNameHolder({ entityType: entity, existingId }),
+      setup: () => useNameTakenRule({ entityType, existingId }),
     }),
     { urqlMock: { executeQuery } },
   );
-  const { findNameHolder } = wrapper.vm;
-  return { wrapper, findNameHolder };
+  const { nameTakenRule } = wrapper.vm;
+  return { wrapper, nameTakenRule };
 }
 
 const rows: Rows = {
@@ -63,57 +63,73 @@ const rows: Rows = {
   plant_groups: [{ id: 1, name_override: 'Mother' }],
 };
 
-describe('useNameHolder', () => {
-  it('returns null if no entity uses the name', async () => {
-    const { findNameHolder } = mountNameHolder(makeServer(rows), 'plantGroup');
-    expect(await findNameHolder('Free')).toBeNull();
+describe('useNameTakenRule', () => {
+  it('passes an empty value without a query', async () => {
+    const { nameTakenRule } = mountNameTakenRule(() => {
+      throw new Error('queried for an empty value');
+    }, 'plantGroup');
+    expect(await nameTakenRule('')).toBe(true);
+    expect(await nameTakenRule(null)).toBe(true);
   });
 
-  it.each<[string, NamedEntityType]>([
-    ['TopRes', 'crossing'],
-    ['Early', 'lot'],
-    ['Topaz', 'cultivar'],
-    ['Mother', 'plantGroup'],
-  ])('returns the type of the entity using %s', async (name, holder) => {
-    const { findNameHolder } = mountNameHolder(makeServer(rows), 'plantGroup');
-    expect(await findNameHolder(name)).toBe(holder);
+  it('passes a name no entity uses', async () => {
+    const { nameTakenRule } = mountNameTakenRule(
+      makeServer(rows),
+      'plantGroup',
+    );
+    expect(await nameTakenRule('Free')).toBe(true);
   });
 
-  it('ignores the entity being edited', async () => {
-    const { findNameHolder } = mountNameHolder(
+  it.each([
+    ['TopRes', 'This name is already used by a crossing.'],
+    ['Early', 'This name is already used by a lot.'],
+    ['Topaz', 'This name is already used by a cultivar.'],
+    ['Mother', 'This name is already used by a group.'],
+  ])('names the type of the entity using %s', async (name, message) => {
+    const { nameTakenRule } = mountNameTakenRule(
+      makeServer(rows),
+      'plantGroup',
+    );
+    expect(await nameTakenRule(name)).toBe(message);
+  });
+
+  it('passes the name of the entity being edited', async () => {
+    const { nameTakenRule } = mountNameTakenRule(
       makeServer(rows),
       'plantGroup',
       1,
     );
-    expect(await findNameHolder('Mother')).toBeNull();
+    expect(await nameTakenRule('Mother')).toBe(true);
   });
 
-  it('still reports other types whose row has the same id', async () => {
-    const { findNameHolder } = mountNameHolder(
+  it('still rejects other types whose row has the same id', async () => {
+    const { nameTakenRule } = mountNameTakenRule(
       makeServer(rows),
       'plantGroup',
       1,
     );
-    expect(await findNameHolder('Topaz')).toBe('cultivar');
+    expect(await nameTakenRule('Topaz')).toBe(
+      'This name is already used by a cultivar.',
+    );
   });
 
-  it('returns null if the form is closed during the check', async () => {
+  it('passes if the form is closed during the check', async () => {
     // the query is cancelled, so no response will ever arrive
-    const { wrapper, findNameHolder } = mountNameHolder(
+    const { wrapper, nameTakenRule } = mountNameTakenRule(
       () => never,
       'plantGroup',
     );
-    const check = findNameHolder('TopRes');
+    const check = nameTakenRule('TopRes');
     await new Promise((resolve) => setTimeout(resolve, 1));
     wrapper.unmount();
-    expect(await check).toBeNull();
+    expect(await check).toBe(true);
   });
 
   it('fails if the response has no data', async () => {
-    const { findNameHolder } = mountNameHolder(
+    const { nameTakenRule } = mountNameTakenRule(
       () => fromValue({ data: undefined }),
       'plantGroup',
     );
-    await expect(findNameHolder('TopRes')).rejects.toThrow();
+    await expect(nameTakenRule('TopRes')).rejects.toThrow();
   });
 });

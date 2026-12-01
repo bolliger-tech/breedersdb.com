@@ -11,12 +11,9 @@
         !val ||
         /^[^\n\.]{1,77}$/.test(val) ||
         t('base.validation.noDotsOrNewLines'),
-      async (val: string | null | undefined) => {
-        const holder = val ? await findNameHolder(val) : null;
-        return !holder || t(`base.validation.nameUsedBy.${holder}`);
-      },
+      nameTakenRule,
     ]"
-    :loading="fetchingNameHolder"
+    :loading="fetchingNameTaken"
     :hint="
       t('entity.nameOverrideHint.onNameOverride', {
         entity: t('base.entityName.plantGroup', 1),
@@ -27,7 +24,7 @@
 
 <script setup lang="ts">
 import EntityNameOverrideInput from 'src/components/Entity/Edit/EntityNameOverrideInput.vue';
-import { useNameHolder } from 'src/composables/useNameHolder';
+import { useNameTakenRule } from 'src/composables/useNameTakenRule';
 import { useI18n } from 'src/composables/useI18n';
 import { ref } from 'vue';
 import { focusInView } from 'src/utils/focusInView';
@@ -47,7 +44,7 @@ defineExpose({
   focus: () => inputRef.value && focusInView(inputRef.value),
 });
 
-const { findNameHolder, fetching: fetchingNameHolder } = useNameHolder({
+const { nameTakenRule, fetching: fetchingNameTaken } = useNameTakenRule({
   entityType: 'plantGroup',
   existingId: props.plantGroupId || undefined,
 });

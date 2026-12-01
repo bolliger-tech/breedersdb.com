@@ -1,5 +1,6 @@
 import { graphql, type VariablesOf } from 'src/graphql';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
+import { useI18n } from 'src/composables/useI18n';
 
 // Mirrors the triggers prevent_name_override_conflicts() and
 // prevent_name_conflicts(): a crossing name and the display name overrides of
@@ -37,7 +38,7 @@ const query = graphql(`
 
 const entityTypes = Object.keys(nameColumns) as NamedEntityType[];
 
-export function useNameHolder({
+export function useNameTakenRule({
   entityType,
   existingId,
 }: {
@@ -45,6 +46,7 @@ export function useNameHolder({
   existingId?: number | undefined;
 }) {
   const { query: queryOnce, fetching } = useOneShotQuery();
+  const { t } = useI18n();
 
   function buildWhere(type: NamedEntityType, name: string) {
     const where: Record<string, unknown> = {
@@ -80,5 +82,11 @@ export function useNameHolder({
     );
   }
 
-  return { findNameHolder, fetching };
+  async function nameTakenRule(name: string | null | undefined) {
+    if (!name) return true;
+    const holder = await findNameHolder(name);
+    return !holder || t(`base.validation.nameUsedBy.${holder}`);
+  }
+
+  return { nameTakenRule, fetching };
 }

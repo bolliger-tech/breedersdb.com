@@ -77,7 +77,7 @@ defineEmits<{
 
 const { t } = useI18n();
 
-// Join tables map to the entity the user knows them as.
+// Join and cache tables map to the entity the user knows them as.
 const entityNameByTable: Partial<
   Record<string, keyof MessageSchema['base']['entityName']>
 > = {
@@ -97,6 +97,7 @@ const entityNameByTable: Partial<
   attribution_form_fields: 'attributionForm',
   attributions: 'attribution',
   attribution_values: 'attribution',
+  cached_attributions: 'attribution',
 };
 
 const foreignKeyError = computed(() => {

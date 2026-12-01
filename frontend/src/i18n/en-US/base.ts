@@ -66,6 +66,12 @@ export const base = {
       'Must be an integer between {min} and {max} with a step of {step}.',
     dateBetween: 'Must be a date between {min} and {max}.',
     nameNotUnique: 'This name is already in use.',
+    nameUsedBy: {
+      crossing: 'This name is already used by a crossing.',
+      lot: 'This name is already used by a lot.',
+      cultivar: 'This name is already used by a cultivar.',
+      plantGroup: 'This name is already used by a group.',
+    },
     xMustBeGreaterThanZero: '{x} must be greater than zero.',
     noNewLinesMaxLength:
       'Invalid characters or length. No new lines allowed. It must be between 1 and {max} characters long.',

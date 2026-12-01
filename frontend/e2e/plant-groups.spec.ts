@@ -65,6 +65,29 @@ test('plant groups can be created, viewed, edited and deleted', async ({
   );
 });
 
+// Crossing names and the display names of lots, cultivars and groups share
+// one namespace (DB trigger prevent_name_override_conflicts): the field
+// rejects a clash before saving instead of showing the raw DB error.
+test('a group display name cannot be a crossing name', async ({
+  page,
+  seed,
+}) => {
+  const group = await seed.plantGroup();
+  const crossing = await seed.crossing();
+
+  await page.goto(`/#/groups/${group.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const field = formField(page, 'Display name');
+  await field.locator('input').fill(crossing.name);
+  const message = 'This name is already used by a crossing.';
+  await expect(field).toContainText(message);
+
+  // saving is blocked: the modal stays open
+  await save(page);
+  await expect(field).toContainText(message);
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
 // The plant group picker resolves a typed group label ID to the group, and a
 // full code typed into the same field (as a keyboard scanner does) like a
 // scanned label: lot codes show the "wrong label" error.

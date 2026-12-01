@@ -34,13 +34,15 @@
       (val: string) =>
         /^[-_\p{Letter}\d]{1,8}$/u.test(val) ||
         t('base.validation.noSpecialCharsMaxLength', { max: 8 }),
-      async (val: string) =>
-        (await isNameUnique(val)) || t('base.validation.nameNotUnique'),
+      async (val: string) => {
+        const holder = await findNameHolder(val);
+        return !holder || t(`base.validation.nameUsedBy.${holder}`);
+      },
     ]"
     type="text"
     autocomplete="off"
     debounce="300"
-    :loading="fetchingNameUnique"
+    :loading="fetchingNameHolder"
     :error="acronymsError ? true : undefined"
     :error-message="
       acronymsError ? t('crossings.acronymsLoadError') : undefined
@@ -82,7 +84,7 @@ import { useInjectOrThrow } from 'src/composables/useInjectOrThrow';
 import type { CrossingModalEditProps } from './CrossingModalEdit.vue';
 import type { InputRef } from 'src/composables/useEntityForm';
 import { useEntityForm } from 'src/composables/useEntityForm';
-import { useIsUnique } from 'src/composables/useIsUnique';
+import { useNameHolder } from 'src/composables/useNameHolder';
 import { useAncestryCycleRule } from 'src/composables/useAncestryCycleRule';
 import CultivarSelect from '../Cultivar/CultivarSelect.vue';
 import { graphql } from 'src/graphql';
@@ -129,8 +131,8 @@ watch(data, (newData) => emits('change', newData), { deep: true });
 
 const { t } = useI18n();
 
-const { isUnique: isNameUnique, fetching: fetchingNameUnique } = useIsUnique({
-  tableName: 'crossings',
+const { findNameHolder, fetching: fetchingNameHolder } = useNameHolder({
+  entity: 'crossing',
   existingId: ('id' in props.crossing && props.crossing.id) || undefined,
 });
 

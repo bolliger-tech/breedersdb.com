@@ -11,12 +11,12 @@
         !val ||
         /^[^\n\.]{1,25}$/.test(val) ||
         t('base.validation.noDotsOrNewLines'),
-      async (val: string | null | undefined) =>
-        !val ||
-        (await isNameOverrideUnique(val)) ||
-        t('base.validation.nameNotUnique'),
+      async (val: string | null | undefined) => {
+        const holder = val ? await findNameHolder(val) : null;
+        return !holder || t(`base.validation.nameUsedBy.${holder}`);
+      },
     ]"
-    :loading="fetchingNameOverrideUnique"
+    :loading="fetchingNameHolder"
     :hint="
       t('entity.nameOverrideHint.onNameOverride', {
         entity: t('base.entityName.lot', 1),
@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import EntityNameOverrideInput from '../Entity/Edit/EntityNameOverrideInput.vue';
-import { useIsUnique } from 'src/composables/useIsUnique';
+import { useNameHolder } from 'src/composables/useNameHolder';
 import { useI18n } from 'src/composables/useI18n';
 import { ref } from 'vue';
 import { focusInView } from 'src/utils/focusInView';
@@ -47,12 +47,10 @@ defineExpose({
   focus: () => inputRef.value && focusInView(inputRef.value),
 });
 
-const { isUnique: isNameOverrideUnique, fetching: fetchingNameOverrideUnique } =
-  useIsUnique({
-    tableName: 'lots',
-    existingId: props.lotId || undefined,
-    columnName: 'name_override',
-  });
+const { findNameHolder, fetching: fetchingNameHolder } = useNameHolder({
+  entity: 'lot',
+  existingId: props.lotId || undefined,
+});
 
 const { t } = useI18n();
 </script>

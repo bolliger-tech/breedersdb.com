@@ -173,3 +173,26 @@ test('the cultivar picker reports an unknown cultivar label id', async ({
     'Cultivar C09999999 not found',
   );
 });
+
+// The foreign key error is shown as a translated message naming the
+// dependants, instead of the raw GraphQL error (#365).
+test('a cultivar with plant groups cannot be deleted', async ({
+  page,
+  context,
+  seed,
+}) => {
+  // the failed delete is logged as a console error on purpose
+  context.removeAllListeners('console');
+
+  const cultivar = await seed.cultivar();
+  await seed.plantGroup({ cultivarId: cultivar.id });
+
+  await page.goto(`/#/cultivars/${cultivar.id}`);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const dialog = page.locator('.q-dialog').last();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+
+  await expect(dialog).toContainText(
+    'This cultivar cannot be deleted because some groups depend on it. Delete the groups first.',
+  );
+});

@@ -55,7 +55,7 @@ import { useI18n } from 'src/composables/useI18n';
 import { computed, ref } from 'vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
-import { singularize } from 'src/utils/stringUtils';
+import { type MessageSchema } from 'src/boot/i18n';
 import { type QBtnProps } from 'quasar';
 import type { CombinedError } from '@urql/core';
 
@@ -75,6 +75,30 @@ defineEmits<{
   resetErrors: [];
 }>();
 
+// Join and cache tables map to the entity the user knows them as.
+const entityNameByTable: Partial<
+  Record<string, keyof MessageSchema['base']['entityName']>
+> = {
+  crossings: 'crossing',
+  lots: 'lot',
+  cultivars: 'cultivar',
+  plant_groups: 'plantGroup',
+  plants: 'plant',
+  plant_rows: 'plantRow',
+  orchards: 'orchard',
+  rootstocks: 'rootstock',
+  graftings: 'grafting',
+  pollen: 'pollen',
+  mother_plants: 'motherPlant',
+  attributes: 'attribute',
+  attribution_forms: 'attributionForm',
+  attribution_form_fields: 'attributionForm',
+  attributions: 'attribution',
+  attribution_values: 'attribution',
+  cached_attributions: 'attribution',
+  users: 'user',
+};
+
 const foreignKeyError = computed(() => {
   const regex =
     /Foreign key violation\..* on table "([^"]+)" violates foreign key constraint.* on table "([^"]+)"/i;
@@ -92,13 +116,18 @@ const foreignKeyError = computed(() => {
     throw new Error('Failed to parse foreign key error message');
   }
 
-  const currentEntity = singularize(
-    currentTable.replace('plant_', '').replace('_', ' '),
-  );
-  const foreignEntity = foreignTable.replace('plant_', '').replace('_', ' ');
+  const currentEntity = entityNameByTable[currentTable];
+  const foreignEntity = entityNameByTable[foreignTable];
 
-  // this is too tedious to translate…
-  return `Failed to delete ${currentEntity} because some ${foreignEntity} depend on it. Delete the ${foreignEntity} first.`;
+  // unknown tables fall through to the generic error display
+  if (!currentEntity || !foreignEntity) {
+    return null;
+  }
+
+  return t('base.deleteBlockedByDependants', {
+    entity: t(`base.entityName.${currentEntity}`, 1),
+    dependants: t(`base.entityName.${foreignEntity}`, 2),
+  });
 });
 
 const { t } = useI18n();

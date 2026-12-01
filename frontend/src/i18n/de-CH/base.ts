@@ -17,6 +17,9 @@ export const base = {
     plantRow: 'Zeile | Zeilen',
     pollen: 'Pollen | Pollen',
     motherPlant: 'Mutterpflanze | Mutterpflanzen',
+    attribute: 'Attribut | Attribute',
+    attributionForm: 'Attributionsformular | Attributionsformulare',
+    user: 'User | Users',
   },
   timespan: {
     second: 'Sekunde | Sekunden',
@@ -92,6 +95,8 @@ export const base = {
   },
   notAvailable: 'N/A',
   deleteConfirmation: 'Möchtest du diese/n {entity} wirklich löschen?',
+  deleteBlockedByDependants:
+    'Du kannst diese/n {entity} nicht löschen, weil noch {dependants} davon abhängen. Lösche zuerst die {dependants}.',
   disableConfirmation: 'Möchtest du diese/n {entity} wirklich deaktivieren?',
   locales: {
     'en-US': 'Englisch',

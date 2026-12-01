@@ -18,6 +18,9 @@ export const base = {
     plantRow: 'row | rows',
     pollen: 'pollen | pollen',
     motherPlant: 'mother plant | mother plants',
+    attribute: 'attribute | attributes',
+    attributionForm: 'attribution form | attribution forms',
+    user: 'user | users',
   },
 
   timespan: {
@@ -98,6 +101,8 @@ export const base = {
 
   notAvailable: 'N/A',
   deleteConfirmation: 'Are you sure you want to delete this {entity}?',
+  deleteBlockedByDependants:
+    'This {entity} cannot be deleted because some {dependants} depend on it. Delete the {dependants} first.',
   disableConfirmation: 'Are you sure you want to disable this {entity}?',
 
   locales: {

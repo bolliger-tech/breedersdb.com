@@ -33,7 +33,7 @@
         v-if="'id' in cultivar"
         :cultivar-id="cultivar.id"
         @deleted="
-          () => $router.push({ path: '/cultivar', query: $route.query })
+          () => $router.push({ path: '/cultivars', query: $route.query })
         "
       />
       <div v-else></div>

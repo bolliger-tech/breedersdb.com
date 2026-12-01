@@ -75,6 +75,8 @@ defineEmits<{
   resetErrors: [];
 }>();
 
+const { t } = useI18n();
+
 // Join tables map to the entity the user knows them as.
 const entityNameByTable: Partial<
   Record<string, keyof MessageSchema['base']['entityName']>
@@ -127,8 +129,6 @@ const foreignKeyError = computed(() => {
     dependants: t(`base.entityName.${foreignEntity}`, 2),
   });
 });
-
-const { t } = useI18n();
 
 const confirm = ref(false);
 </script>

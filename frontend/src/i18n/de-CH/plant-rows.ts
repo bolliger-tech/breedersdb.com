@@ -13,7 +13,7 @@ export const plantRows = {
       'Entfernen des Deaktivierungsdatums aktiviert diese Zeile',
   },
   disableConfirmation:
-    'Wenn du diese Zeile deaktivierst, kann du keine Pflanzen mehr zu dieser Zeile hinzufügen. Wirklich deaktivieren?',
+    'Wenn du diese Zeile deaktivierst, kannst du keine Pflanzen mehr zu dieser Zeile hinzufügen. Wirklich deaktivieren?',
   deleteConfirmation:
     'Diese Zeile hat keine Pflanzen und wird daher dauerhaft gelöscht. Löschen?',
 };

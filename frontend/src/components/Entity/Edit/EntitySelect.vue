@@ -179,6 +179,7 @@ defineExpose({
   validate: () => selectRef.value?.validate(),
   focus: () => selectRef.value && focusInView(selectRef.value),
   filteredOptions,
+  getOptionIndex: () => selectRef.value?.getOptionIndex(),
   updateInputValue: (value: string, noFilter?: boolean) =>
     selectRef.value?.updateInputValue(value, noFilter),
   hidePopup: () => selectRef.value?.hidePopup(),

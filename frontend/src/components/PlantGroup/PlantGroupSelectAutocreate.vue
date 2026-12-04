@@ -12,12 +12,11 @@
   <template v-else-if="searchValue.includes('.') && propositions?.length">
     <q-item
       v-for="proposition in propositions"
-      :id="`plant-group-select-${proposition.label.existing}${proposition.label.new}`"
-      :key="`${proposition.label.existing}${proposition.label.new}`"
+      :id="`plant-group-select-${proposition.display_name}`"
+      :key="proposition.display_name"
       clickable
       @keydown.down="focusNext"
       @click="select(proposition)"
-      @keydown.enter="select(proposition)"
     >
       <q-item-section>
         <div class="row align-center">
@@ -92,7 +91,7 @@ const emit = defineEmits<{
 }>();
 
 defineExpose({
-  focusNext,
+  focusFirst,
   selectFirst,
 });
 
@@ -100,10 +99,16 @@ const { t } = useI18n();
 
 const selectedItem = ref<number | null>(null);
 
+function focusFirst() {
+  selectedItem.value = null;
+  return focusNext();
+}
+
+// returns whether a proposition got the focus
 function focusNext() {
   if (!propositions.value) {
     selectedItem.value = null;
-    return;
+    return false;
   }
 
   if (selectedItem.value === null) {
@@ -112,16 +117,18 @@ function focusNext() {
     selectedItem.value = (selectedItem.value + 1) % propositions.value.length;
   }
 
-  const label = propositions.value[selectedItem.value]?.label;
+  const displayName = propositions.value[selectedItem.value]?.display_name;
 
-  if (!label) {
-    return;
+  if (!displayName) {
+    return false;
   }
 
-  const item = document.getElementById(
-    `plant-group-select-${label.existing}${label.new}`,
-  );
-  item?.focus();
+  const item = document.getElementById(`plant-group-select-${displayName}`);
+  if (!item) {
+    return false;
+  }
+  item.focus();
+  return true;
 }
 
 const insertCultivarMutation = graphql(`

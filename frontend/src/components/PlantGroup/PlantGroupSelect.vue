@@ -13,22 +13,21 @@
     :rules="rules"
     filter-with-wildcards-around-dots
     @input-value="($event) => (searchValue = $event)"
-    @keydown.down="() => !hasOptions && autocreateRef?.focusNext()"
+    @keydown.down="onKeydownDown"
     @keydown.enter="() => !hasOptions && autocreateRef?.selectFirst()"
   >
-    <template v-if="autocreate" #[`no-option`]>
+    <!-- no-option renders without existing options, after-options below them -->
+    <template
+      v-for="slot in autocreate
+        ? (['no-option', 'after-options'] as const)
+        : []"
+      #[slot]
+      :key="slot"
+    >
       <PlantGroupSelectAutocreate
-        ref="autocreateRef"
+        :ref="(el) => (autocreateRefs[slot] = el as AutocreateInstance | null)"
         :search-value="searchValue"
-        @saving="savingAutocreate = $event"
-        @save-error="saveAutocreateError = $event"
-        @select="onAutocreateSelect"
-      />
-    </template>
-    <template v-if="autocreate" #[`after-options`]>
-      <PlantGroupSelectAutocreate
-        :search-value="searchValue"
-        hide-no-results
+        :hide-no-results="slot === 'after-options'"
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
@@ -108,15 +107,35 @@ const searchValue = ref('');
 const renderKey = ref(0);
 const savingAutocreate = ref(false);
 const saveAutocreateError = ref<CombinedError | undefined>(undefined);
-const autocreateRef = ref<InstanceType<
-  typeof PlantGroupSelectAutocreate
-> | null>(null);
+type AutocreateInstance = InstanceType<typeof PlantGroupSelectAutocreate>;
+// by slot: only one of them renders at a time
+const autocreateRefs = ref<
+  Partial<Record<'no-option' | 'after-options', AutocreateInstance | null>>
+>({});
 
-// with existing options listed, the keyboard belongs to them: enter picks
-// the first existing option instead of creating a plant group
+// with existing options listed, enter picks the first existing option
+// instead of creating a plant group
 const hasOptions = computed(
   () => !!plantGroupRef.value?.filteredOptions.length,
 );
+
+const autocreateRef = computed(
+  () => autocreateRefs.value[hasOptions.value ? 'after-options' : 'no-option'],
+);
+
+// arrow down moves through the existing options first, then into the
+// proposals below them
+function onKeydownDown(event: KeyboardEvent) {
+  const optionCount = plantGroupRef.value?.filteredOptions.length ?? 0;
+  const isLastOptionHighlighted =
+    plantGroupRef.value?.getOptionIndex() === optionCount - 1;
+  if (optionCount && !isLastOptionHighlighted) return;
+
+  if (autocreateRef.value?.focusFirst()) {
+    // keep the select from wrapping around to its first option
+    event.preventDefault();
+  }
+}
 
 async function onAutocreateSelect(plantGroupId: number) {
   modelValue.value = plantGroupId;

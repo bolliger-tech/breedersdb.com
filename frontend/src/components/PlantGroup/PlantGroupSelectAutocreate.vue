@@ -102,6 +102,7 @@ const propositionCount = computed(() =>
 defineExpose({
   propositions,
   propositionCount,
+  fetching,
   selectAt,
   scrollIntoView,
 });

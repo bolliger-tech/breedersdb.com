@@ -200,13 +200,19 @@ function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
 
 function onKeydownEnter(event: KeyboardEvent) {
   const proposition = highlightedProposition.value;
-  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
-  if (proposition === null || proposition >= propositionCount) return;
+  if (proposition === null) return;
 
   // the propositions follow the debounced filter, so they may still belong
-  // to the previously typed term
+  // to the previously typed term. the select would close its menu, so the
+  // propositions of the typed term would only show after reopening it.
   const typed = (event.target as HTMLInputElement).value;
-  if (typed !== searchValue.value) return;
+  if (typed !== searchValue.value || autocreateRef.value?.fetching) {
+    event.preventDefault();
+    return;
+  }
+
+  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
+  if (proposition >= propositionCount) return;
 
   // the select would close its menu, which unmounts the propositions before
   // the created plant group is selected

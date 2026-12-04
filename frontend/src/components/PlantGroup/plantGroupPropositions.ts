@@ -136,11 +136,24 @@ function toGroupSegment(typed: string | undefined) {
 }
 
 /**
- * Proposes plant groups to create for the typed term. The term is read in
- * each name structure whose segment count fits:
+ * Finds the name structures the typed term can be read in, by its segment
+ * count:
  * - crossing.lot[.cultivar[.group]]
  * - lotNameOverride.cultivar[.group]
  * - cultivarNameOverride.group
+ */
+export function findFittingNameStructures(term: string) {
+  const segmentCount = term.split('.').length;
+  return {
+    crossingLot: segmentCount >= 2 && segmentCount <= 4,
+    lotNameOverride: segmentCount === 2 || segmentCount === 3,
+    cultivarNameOverride: segmentCount === 2,
+  };
+}
+
+/**
+ * Proposes plant groups to create for the typed term. The term is read in
+ * each name structure that fits (see findFittingNameStructures()).
  *
  * The candidates may be a superset of the matching entities.
  */
@@ -150,9 +163,10 @@ export function buildPlantGroupPropositions(
   compare: (a: string, b: string) => number,
 ): PlantGroupProposition[] {
   const segments = term.split('.');
+  const structures = findFittingNameStructures(term);
   const propositions: PlantGroupProposition[] = [];
 
-  if (segments.length >= 2 && segments.length <= 4) {
+  if (structures.crossingLot) {
     const [crossing = '', lotSegment = '', cultivarSegment, group] = segments;
     candidates.lots
       .filter((lot) => {
@@ -170,7 +184,7 @@ export function buildPlantGroupPropositions(
       );
   }
 
-  if (segments.length === 2 || segments.length === 3) {
+  if (structures.lotNameOverride) {
     const [lotName = '', cultivarSegment, group] = segments;
     candidates.lots
       .filter(
@@ -185,7 +199,7 @@ export function buildPlantGroupPropositions(
       );
   }
 
-  if (segments.length === 2) {
+  if (structures.cultivarNameOverride) {
     const [cultivarName = '', group] = segments;
     const groupSegment = toGroupSegment(group);
     candidates.cultivarsWithNameOverride

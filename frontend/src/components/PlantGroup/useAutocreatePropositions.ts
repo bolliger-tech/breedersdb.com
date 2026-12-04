@@ -2,7 +2,10 @@ import { useQuery } from '@urql/vue';
 import { graphql } from 'src/graphql';
 import { watch, ref, type Ref, nextTick, computed } from 'vue';
 import { useLocalizedSort } from 'src/composables/useLocalizedSort';
-import { buildPlantGroupPropositions } from './plantGroupPropositions';
+import {
+  buildPlantGroupPropositions,
+  findFittingNameStructures,
+} from './plantGroupPropositions';
 
 // Pre-filters the candidates server side. buildPlantGroupPropositions() then
 // applies the exact rules, so this query may return more than needed.
@@ -100,14 +103,17 @@ export function useAutocreatePropositions({
   });
 
   const term = computed(() => searchValue.value.trim());
-  const segmentCount = computed(() => term.value.split('.').length);
+  const structures = computed(() => findFittingNameStructures(term.value));
+  const anyStructureFits = computed(() =>
+    Object.values(structures.value).some(Boolean),
+  );
 
   watch(term, () => fetchPropositions(), {
     immediate: true,
   });
 
   async function fetchPropositions() {
-    if (segmentCount.value < 2 || segmentCount.value > 4) return;
+    if (!anyStructureFits.value) return;
 
     const [first = '', second = ''] = term.value.split('.');
 
@@ -116,8 +122,8 @@ export function useAutocreatePropositions({
       lotSegment: containsPattern(second),
       lotNameOverride: containsPattern(first),
       cultivarNameOverride: containsPattern(first),
-      readLotNameOverride: segmentCount.value <= 3,
-      readCultivarNameOverride: segmentCount.value === 2,
+      readLotNameOverride: structures.value.lotNameOverride,
+      readCultivarNameOverride: structures.value.cultivarNameOverride,
     };
 
     await nextTick();
@@ -127,7 +133,7 @@ export function useAutocreatePropositions({
   const { localizedSortPredicate } = useLocalizedSort();
 
   const propositions = computed(() => {
-    if (segmentCount.value < 2 || segmentCount.value > 4) return null;
+    if (!anyStructureFits.value) return null;
     if (fetching.value) return null;
     if (error.value) return null;
     if (!data.value) return null;

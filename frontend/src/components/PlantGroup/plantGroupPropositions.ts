@@ -1,3 +1,4 @@
+import { findNextFreeCultivarNameSegment } from '../Cultivar/nextFreeCultivarNameSegment';
 import { PLANT_GROUP_NAME_SEGMENT_PATTERN } from './plantGroupNameSegment';
 
 export const DEFAULT_GROUP_SEGMENT = 'S';
@@ -58,29 +59,34 @@ function proposeGroup(
 function proposeNextFreeCultivar(
   lot: LotCandidate,
   groupSegment: string,
-): PlantGroupProposition {
-  const highestNumber = Math.max(
-    0,
-    ...lot.cultivars
-      .filter((c) => /^\d+$/.test(c.name_segment))
-      .map((c) => Number(c.name_segment)),
-  );
-  const cultivarSegment = String(highestNumber + 1).padStart(3, '0');
+): PlantGroupProposition[] {
+  if (lot.is_variety) {
+    return [];
+  }
 
-  return {
-    label: {
-      existing: lot.display_name,
-      new: `.${cultivarSegment}.${groupSegment}`,
-    },
-    nextFree: true,
-    entity: {
-      cultivar: {
-        lot_id: lot.id,
-        name_segment: cultivarSegment,
-        group: { name_segment: groupSegment },
+  const cultivarSegment = findNextFreeCultivarNameSegment(
+    lot.cultivars.map((c) => c.name_segment),
+  );
+  if (cultivarSegment === null) {
+    return [];
+  }
+
+  return [
+    {
+      label: {
+        existing: lot.display_name,
+        new: `.${cultivarSegment}.${groupSegment}`,
+      },
+      nextFree: true,
+      entity: {
+        cultivar: {
+          lot_id: lot.id,
+          name_segment: cultivarSegment,
+          group: { name_segment: groupSegment },
+        },
       },
     },
-  };
+  ];
 }
 
 function includesIgnoringCase(haystack: string, needle: string) {
@@ -98,9 +104,7 @@ function proposeInLot(
   cultivarSegment: string | undefined,
   groupSegment: string,
 ) {
-  const nextFree = lot.is_variety
-    ? []
-    : [proposeNextFreeCultivar(lot, groupSegment)];
+  const nextFree = proposeNextFreeCultivar(lot, groupSegment);
 
   if (cultivarSegment === undefined) {
     return nextFree;

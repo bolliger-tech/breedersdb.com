@@ -77,10 +77,10 @@ describe('buildPlantGroupPropositions', () => {
   });
 
   it.each([
-    // case 2: typed cultivar number is ignored for new cultivars
-    ['TopRes.21A.009.NEU', ['+C TopRes.21A.006.NEU', '+C TopResX.21A.002.NEU']],
+    // case 2: typed cultivar number is ignored for new cultivars, the first gap is used
+    ['TopRes.21A.009.NEU', ['+C TopRes.21A.003.NEU', '+C TopResX.21A.002.NEU']],
     // case 3: group defaults to S
-    ['TopRes.21A.003', ['+C TopRes.21A.006.S', '+C TopResX.21A.002.S']],
+    ['TopRes.21A.003', ['+C TopRes.21A.003.S', '+C TopResX.21A.002.S']],
     // case 9: cultivars with a name override count for the next free number
     ['TopRes.22A.001.NEU', ['+C TopRes.22A.002.NEU']],
     // case 10: no cultivar typed, empty lot starts at 001
@@ -102,7 +102,7 @@ describe('buildPlantGroupPropositions', () => {
         '+G TopRes.21A.001.NEU',
         '+G TopRes.21A.002.NEU',
         '+G TopResX.21A.001.NEU',
-        '+C TopRes.21A.006.NEU',
+        '+C TopRes.21A.003.NEU',
         '+C TopResX.21A.002.NEU',
       ],
     ],
@@ -141,7 +141,7 @@ describe('buildPlantGroupPropositions', () => {
         '+G TopRes.21A.002.S',
         '+G TopRes.21A.005.S',
         '+G TopResX.21A.001.S',
-        '+C TopRes.21A.006.S',
+        '+C TopRes.21A.003.S',
         '+C TopResX.21A.002.S',
       ],
     ],

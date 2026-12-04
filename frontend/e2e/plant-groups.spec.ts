@@ -135,8 +135,8 @@ test('the plant group picker reads a typed plant code as a plant', async ({
 });
 
 // The switch next to the label ID field tells whether a short number is a
-// group or a plant label ID. Switching reads the typed number again, and the
-// choice is kept across page loads.
+// group or a plant label ID. Switching keeps the typed number until the user
+// confirms it, and the choice is kept across page loads.
 test('the plant group picker reads a short number as a plant label id on request', async ({
   page,
   seed,
@@ -159,6 +159,11 @@ test('the plant group picker reads a short number as a plant label id on request
   await formField(page, 'Label type')
     .getByRole('button', { name: 'Plant', exact: true })
     .click();
+  const field = formField(page, 'Label ID');
+  await expect(field.locator('input')).toHaveValue(shortLabelId);
+  await expect(field).not.toContainText('not found');
+
+  await field.locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     group.label_id,
   );

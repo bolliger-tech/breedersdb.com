@@ -1,7 +1,7 @@
+import { PLANT_GROUP_NAME_SEGMENT_PATTERN } from './plantGroupNameSegment';
+
 export const DEFAULT_GROUP_SEGMENT = 'S';
 const MAX_PROPOSITIONS = 10;
-// mirrors the check constraint on plant_groups.name_segment
-const VALID_GROUP_SEGMENT = /^[-_\p{L}\p{N}]{1,25}$/u;
 
 export interface CultivarCandidate {
   id: number;
@@ -195,7 +195,7 @@ export function buildPlantGroupPropositions(
   }
 
   const valid = propositions.filter((p) =>
-    VALID_GROUP_SEGMENT.test(
+    PLANT_GROUP_NAME_SEGMENT_PATTERN.test(
       'group' in p.entity
         ? p.entity.group.name_segment
         : p.entity.cultivar.group.name_segment,

@@ -9,7 +9,7 @@
           x: t('entity.commonColumns.nameSegment'),
         }),
       (val: string) =>
-        (val && /^[-_\p{Letter}\d]{1,25}$/u.test(val)) ||
+        (val && PLANT_GROUP_NAME_SEGMENT_PATTERN.test(val)) ||
         t('base.validation.noSpecialCharsMaxLength', { max: 25 }),
       async (val: string) =>
         (await isNameSegmentUnique(val)) ||
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { PLANT_GROUP_NAME_SEGMENT_PATTERN } from './plantGroupNameSegment';
 import EntityNameSegmentInput from 'src/components/Entity/Edit/EntityNameSegmentInput.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQuery } from '@urql/vue';

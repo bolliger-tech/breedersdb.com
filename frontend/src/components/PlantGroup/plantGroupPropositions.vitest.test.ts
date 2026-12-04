@@ -59,8 +59,12 @@ const candidates = {
     .filter((c) => c.name_override !== null),
 };
 
-const compare = (a: string, b: string) =>
-  a.localeCompare(b, 'en', { numeric: true });
+// same options as the app uses (see useAutocreatePropositions())
+const { compare } = new Intl.Collator('en', {
+  numeric: true,
+  sensitivity: 'accent',
+  ignorePunctuation: false,
+});
 
 function propose(term: string, candidatesOverride = candidates) {
   return buildPlantGroupPropositions(term, candidatesOverride, compare).map(

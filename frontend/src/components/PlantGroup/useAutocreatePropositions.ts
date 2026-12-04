@@ -161,7 +161,10 @@ export function useAutocreatePropositions({
     urqlQuery.executeQuery();
   }
 
-  const { localizedSortPredicate } = useLocalizedSort();
+  // the dots separate the name segments, so they must count when sorting
+  const { localizedSortPredicate } = useLocalizedSort({
+    options: { ignorePunctuation: false },
+  });
 
   const propositions = computed(() => {
     if (!anyStructureFits.value) return null;

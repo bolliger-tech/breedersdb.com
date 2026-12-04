@@ -25,6 +25,7 @@
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
+        @highlight="highlightProposition"
       />
     </template>
     <template v-if="autocreate" #after-options>
@@ -36,6 +37,7 @@
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
+        @highlight="highlightProposition"
       />
     </template>
   </EntitySelect>
@@ -128,14 +130,28 @@ const autocreateRef = computed(() =>
 );
 
 // the select highlights its options itself, the propositions below them are
-// highlighted from here. the focus stays in the input.
-const keyboardHighlightedProposition = ref<number | null>(null);
-watch(searchValue, () => (keyboardHighlightedProposition.value = null));
+// highlighted from here. the focus stays in the input. only one of both is
+// ever highlighted.
+const userHighlightedProposition = ref<number | null>(null);
+watch(searchValue, () => (userHighlightedProposition.value = null));
+watch(
+  () => plantGroupRef.value?.getOptionIndex(),
+  (optionIndex) => {
+    if (optionIndex !== undefined && optionIndex !== -1) {
+      userHighlightedProposition.value = null;
+    }
+  },
+);
 
 // without existing options, enter creates the first proposition
 const highlightedProposition = computed(
-  () => keyboardHighlightedProposition.value ?? (hasOptions.value ? null : 0),
+  () => userHighlightedProposition.value ?? (hasOptions.value ? null : 0),
 );
+
+function highlightProposition(index: number) {
+  userHighlightedProposition.value = index;
+  plantGroupRef.value?.setOptionIndex(-1);
+}
 
 // arrow keys cycle through the options, then the propositions
 function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
@@ -148,19 +164,21 @@ function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
   if (proposition !== null) {
     const next = proposition + step;
     if (next >= 0 && next < propositionCount) {
-      keyboardHighlightedProposition.value = next;
+      highlightProposition(next);
+      autocreateRef.value?.scrollIntoView(next);
       event.preventDefault();
       return;
     }
 
     if (optionCount) {
       // the select moves on from no highlighted option to its first or last
-      keyboardHighlightedProposition.value = null;
+      userHighlightedProposition.value = null;
       return;
     }
 
-    keyboardHighlightedProposition.value =
-      (next + propositionCount) % propositionCount;
+    const wrapped = (next + propositionCount) % propositionCount;
+    highlightProposition(wrapped);
+    autocreateRef.value?.scrollIntoView(wrapped);
     event.preventDefault();
     return;
   }
@@ -169,15 +187,15 @@ function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
   if (plantGroupRef.value?.getOptionIndex() !== edgeOption) return;
 
   // the select moves on to no highlighted option and restores the typed term
-  keyboardHighlightedProposition.value = step === 1 ? 0 : propositionCount - 1;
+  const edgeProposition = step === 1 ? 0 : propositionCount - 1;
+  userHighlightedProposition.value = edgeProposition;
+  autocreateRef.value?.scrollIntoView(edgeProposition);
 }
 
 function onKeydownEnter(event: KeyboardEvent) {
   const proposition = highlightedProposition.value;
   const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
   if (proposition === null || proposition >= propositionCount) return;
-  // hovering an option highlights it in the select, without clearing ours
-  if (plantGroupRef.value?.getOptionIndex() !== -1) return;
 
   // the select would close its menu, which unmounts the propositions before
   // the created plant group is selected

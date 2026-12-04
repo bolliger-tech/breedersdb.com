@@ -18,6 +18,7 @@
       :focused="index === highlighted"
       manual-focus
       @click="select(proposition)"
+      @pointermove="onPointermove($event, index)"
     >
       <q-item-section>
         <div class="row align-center">
@@ -91,6 +92,7 @@ const emit = defineEmits<{
   saving: [boolean];
   saveError: [CombinedError | undefined];
   select: [number];
+  highlight: [number];
 }>();
 
 const propositionCount = computed(() =>
@@ -100,22 +102,25 @@ const propositionCount = computed(() =>
 defineExpose({
   propositionCount,
   selectAt,
+  scrollIntoView,
 });
 
 const { t } = useI18n();
 
-watch(
-  () => props.highlighted,
-  async (index) => {
-    const displayName =
-      typeof index === 'number' && propositions.value?.[index]?.display_name;
-    if (!displayName) return;
-    await nextTick();
-    document
-      .getElementById(`plant-group-select-${displayName}`)
-      ?.scrollIntoView({ block: 'nearest' });
-  },
-);
+// like q-select: a tap must not highlight, its pointermove would come first
+function onPointermove(event: PointerEvent, index: number) {
+  if (event.pointerType === 'touch' || index === props.highlighted) return;
+  emit('highlight', index);
+}
+
+async function scrollIntoView(index: number) {
+  const displayName = propositions.value?.[index]?.display_name;
+  if (!displayName) return;
+  await nextTick();
+  document
+    .getElementById(`plant-group-select-${displayName}`)
+    ?.scrollIntoView({ block: 'nearest' });
+}
 
 const insertCultivarMutation = graphql(`
   mutation InsertCultivar(

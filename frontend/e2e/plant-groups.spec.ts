@@ -274,3 +274,28 @@ test('enter selects the highlighted existing group', async ({ page, seed }) => {
 
   await expect(input).toHaveValue(group.display_name);
 });
+
+test('hover highlights options and group proposals alike, one at a time', async ({
+  page,
+  seed,
+}) => {
+  const { term, group } = await seedLotWithGroup(seed);
+  await typeIntoGroupSelect(page, term);
+  await expect(plantGroupProposals(page)).toHaveCount(2);
+  const option = page
+    .locator('.q-menu [role="option"]')
+    .filter({ hasText: group.display_name });
+  const proposal = plantGroupProposals(page).first();
+
+  await option.hover();
+  await expect(highlightedMenuItem(page)).toHaveCount(1);
+  await expect(highlightedMenuItem(page)).toContainText(group.display_name);
+
+  await proposal.hover();
+  await expect(highlightedMenuItem(page)).toHaveCount(1);
+  await expect(proposal).toHaveClass(/q-manual-focusable--focused/);
+
+  await option.hover();
+  await expect(highlightedMenuItem(page)).toHaveCount(1);
+  await expect(highlightedMenuItem(page)).toContainText(group.display_name);
+});

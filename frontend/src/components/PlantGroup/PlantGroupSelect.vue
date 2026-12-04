@@ -176,6 +176,8 @@ function onKeydownEnter(event: KeyboardEvent) {
   const proposition = highlightedProposition.value;
   const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
   if (proposition === null || proposition >= propositionCount) return;
+  // hovering an option highlights it in the select, without clearing ours
+  if (plantGroupRef.value?.getOptionIndex() !== -1) return;
 
   // the select would close its menu, which unmounts the propositions before
   // the created plant group is selected

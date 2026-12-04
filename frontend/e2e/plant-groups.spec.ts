@@ -186,6 +186,31 @@ test('the plant group picker reads a short number as a plant label id on request
   );
 });
 
+// The disabled error comes from the last looked up group, which must not
+// outlive the typed number it was looked up for.
+test('the plant group picker clears the disabled error when switching the label type', async ({
+  page,
+  seed,
+}) => {
+  const group = await seed.plantGroup({ disabled: true });
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    String(group.id),
+  );
+  const field = formField(page, 'Label ID');
+  await expect(field).toContainText("Disabled groups can't be used here");
+
+  await formField(page, 'Label type')
+    .getByRole('button', { name: 'Plant', exact: true })
+    .click();
+  await expect(field.locator('input')).toHaveValue(String(group.id));
+  await expect(field).not.toContainText("Disabled groups can't be used here");
+});
+
 test('the plant group picker rejects a lot label', async ({ page, seed }) => {
   await enterPickerLabelId(
     page,

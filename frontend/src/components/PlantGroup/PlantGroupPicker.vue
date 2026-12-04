@@ -81,7 +81,12 @@ const error = computed<
       ),
     };
 
-  if (data.value?.plant_groups[0]?.disabled && props.rejectDisabled)
+  // without input, data still holds the group of the previous input
+  if (
+    input.value &&
+    data.value?.plant_groups[0]?.disabled &&
+    props.rejectDisabled
+  )
     return {
       type: 'disabledNotAllowed',
       message: t('plantGroups.errors.disabledNotAllowed'),

@@ -81,7 +81,11 @@ const error = computed<
       ),
     };
 
-  if (data.value?.plant_groups[0]?.disabled && props.rejectDisabled)
+  if (
+    input.value &&
+    data.value?.plant_groups[0]?.disabled &&
+    props.rejectDisabled
+  )
     return {
       type: 'disabledNotAllowed',
       message: t('plantGroups.errors.disabledNotAllowed'),

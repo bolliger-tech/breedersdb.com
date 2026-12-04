@@ -195,8 +195,9 @@ const shortLabelIdType = ref<PickerEntityType>(
 );
 watch(shortLabelIdType, (v) => {
   localStorage.set(shortLabelIdTypeStorageKey.value, v);
-  // the typed number now means another label ID
-  onTypedLabelIdInput();
+  wrongLabelError.value = null;
+  acceptedLabelId.value = null;
+  emitSelectedInput();
 });
 
 const inputMethodIsValid = computed(

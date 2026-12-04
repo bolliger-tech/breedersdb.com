@@ -231,7 +231,11 @@ export class Seeder {
   }
 
   async plantGroup(
-    opts: { cultivarId?: number; nameSegment?: string } = {},
+    opts: {
+      cultivarId?: number;
+      nameSegment?: string;
+      disabled?: boolean;
+    } = {},
   ): Promise<
     IdRow & { label_id: string; name_segment: string; display_name: string }
   > {
@@ -243,6 +247,7 @@ export class Seeder {
         name_segment:
           opts.nameSegment ?? `E2E-${String(this.created.length % 1000)}`,
         cultivar_id: cultivarId,
+        disabled: opts.disabled ?? false,
       },
       'id name_segment display_name label_id',
     );

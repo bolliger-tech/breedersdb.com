@@ -17,18 +17,21 @@
     @keydown.up="(event: KeyboardEvent) => onKeydownArrow(event, -1)"
     @keydown.enter="onKeydownEnter"
   >
-    <!-- no-option renders without existing options, after-options below them -->
-    <template
-      v-for="slot in autocreate
-        ? (['no-option', 'after-options'] as const)
-        : []"
-      #[slot]
-      :key="slot"
-    >
+    <template v-if="autocreate" #no-option>
       <PlantGroupSelectAutocreate
-        :ref="(el) => (autocreateRefs[slot] = el as AutocreateInstance | null)"
+        ref="noOptionAutocreateRef"
         :search-value="searchValue"
-        :hide-no-results="slot === 'after-options'"
+        :highlighted="highlightedProposition"
+        @saving="savingAutocreate = $event"
+        @save-error="saveAutocreateError = $event"
+        @select="onAutocreateSelect"
+      />
+    </template>
+    <template v-if="autocreate" #after-options>
+      <PlantGroupSelectAutocreate
+        ref="afterOptionsAutocreateRef"
+        :search-value="searchValue"
+        hide-no-results
         :highlighted="highlightedProposition"
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
@@ -110,17 +113,18 @@ const renderKey = ref(0);
 const savingAutocreate = ref(false);
 const saveAutocreateError = ref<CombinedError | undefined>(undefined);
 type AutocreateInstance = InstanceType<typeof PlantGroupSelectAutocreate>;
-// by slot: only one of them renders at a time
-const autocreateRefs = ref<
-  Partial<Record<'no-option' | 'after-options', AutocreateInstance | null>>
->({});
+// without existing options, the select renders no-option, else after-options
+const noOptionAutocreateRef = ref<AutocreateInstance | null>(null);
+const afterOptionsAutocreateRef = ref<AutocreateInstance | null>(null);
 
 const hasOptions = computed(
   () => !!plantGroupRef.value?.filteredOptions.length,
 );
 
-const autocreateRef = computed(
-  () => autocreateRefs.value[hasOptions.value ? 'after-options' : 'no-option'],
+const autocreateRef = computed(() =>
+  hasOptions.value
+    ? afterOptionsAutocreateRef.value
+    : noOptionAutocreateRef.value,
 );
 
 // the select highlights its options itself, the propositions below them are

@@ -135,8 +135,6 @@ const modelValue = defineModel<T | null | undefined>();
 
 const emit = defineEmits<{
   'input-value': [value: string];
-  // the term the options get filtered by. unlike input-value, it does not
-  // change when q-select fills in the label of the highlighted option
   filter: [value: string];
   keydown: [event: KeyboardEvent];
 }>();

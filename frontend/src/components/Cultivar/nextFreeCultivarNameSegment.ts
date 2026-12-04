@@ -1,4 +1,3 @@
-// The first unused number, so gaps left by deleted cultivars are filled.
 export function findNextFreeCultivarNameSegment(
   takenSegments: string[],
 ): string | null {

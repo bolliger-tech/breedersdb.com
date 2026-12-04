@@ -1,10 +1,16 @@
 import { enterPickerLabelId } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
+import type { Page } from '@playwright/test';
+import type { Seeder } from './support/seed';
 import {
   expectDialogClosed,
   expectRowGone,
   formField,
+  highlightedMenuItem,
+  INPUT_DEBOUNCE_MS,
   listRow,
+  plantGroupProposals,
+  proposedPlantGroupName,
   save,
   selectOption,
 } from './support/locators';
@@ -175,4 +181,96 @@ test('the plant group picker does not look up a rejected label', async ({
     group.label_id,
   );
   expect(emptyLookups).toBe(0);
+});
+
+// The group select of a new plant proposes groups to create below the
+// existing options. The arrow keys move a highlight through both lists while
+// the focus stays in the input.
+async function typeIntoGroupSelect(page: Page, term: string) {
+  await page.goto('/#/plants/new');
+  const input = formField(page, 'Group').locator('input');
+  await input.click();
+  await input.fill(term);
+  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+  return input;
+}
+
+async function pressDownUntilHighlighted(page: Page, text: string) {
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('ArrowDown');
+    if ((await highlightedMenuItem(page).innerText()).includes(text)) return;
+  }
+  throw new Error(`"${text}" was never highlighted`);
+}
+
+async function seedLotWithGroup(seed: Seeder) {
+  const crossing = await seed.crossing();
+  const lot = await seed.lot({ crossingId: crossing.id });
+  const cultivar = await seed.cultivar({ lotId: lot.id });
+  const group = await seed.plantGroup({
+    cultivarId: cultivar.id,
+    nameSegment: 'A',
+  });
+  return { term: `${crossing.name}.${lot.name_segment}.`, group };
+}
+
+test('arrow down cycles through the options and the group proposals', async ({
+  page,
+  seed,
+}) => {
+  const { term } = await seedLotWithGroup(seed);
+  await typeIntoGroupSelect(page, term);
+  // group A as option; group S in the cultivar and in the next free cultivar
+  await expect(plantGroupProposals(page)).toHaveCount(2);
+  await expect(page.locator('.q-menu .q-item')).toHaveCount(3);
+
+  const highlighted: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('ArrowDown');
+    highlighted.push(await highlightedMenuItem(page).innerText());
+  }
+
+  expect(new Set(highlighted.slice(0, 3)).size).toBe(3);
+  expect(highlighted.slice(3)).toEqual(highlighted.slice(0, 3));
+});
+
+test('enter creates the highlighted group proposal and selects it', async ({
+  page,
+  seed,
+}) => {
+  const { term } = await seedLotWithGroup(seed);
+  const input = await typeIntoGroupSelect(page, term);
+  const lastProposal = plantGroupProposals(page).last();
+  const name = await proposedPlantGroupName(lastProposal);
+
+  await pressDownUntilHighlighted(page, await lastProposal.innerText());
+  await page.keyboard.press('Enter');
+
+  // a second create would fail on the unique name and log a console error
+  await expect(input).toHaveValue(name);
+});
+
+test('enter creates the only group proposal without existing options', async ({
+  page,
+  seed,
+}) => {
+  const { term } = await seedLotWithGroup(seed);
+  const input = await typeIntoGroupSelect(page, `${term}999`);
+  await expect(plantGroupProposals(page)).toHaveCount(1);
+  const name = await proposedPlantGroupName(plantGroupProposals(page));
+
+  await page.keyboard.press('Enter');
+
+  await expect(input).toHaveValue(name);
+});
+
+test('enter selects the highlighted existing group', async ({ page, seed }) => {
+  const { term, group } = await seedLotWithGroup(seed);
+  const input = await typeIntoGroupSelect(page, term);
+  await expect(plantGroupProposals(page)).toHaveCount(2);
+
+  await pressDownUntilHighlighted(page, group.display_name);
+  await page.keyboard.press('Enter');
+
+  await expect(input).toHaveValue(group.display_name);
 });

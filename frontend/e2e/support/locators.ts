@@ -159,3 +159,24 @@ export async function expectLabelIdShownSearchableAndPrintable(
     dialog.getByRole('button', { name: 'Print', exact: true }),
   ).toBeVisible();
 }
+
+// The q-select option or plant group proposal highlighted by the arrow keys.
+// The focus stays in the input, so the highlight is a class, not :focus.
+export function highlightedMenuItem(page: Page): Locator {
+  return page.locator('.q-menu .q-manual-focusable--focused');
+}
+
+const PLANT_GROUP_PROPOSAL_ID_PREFIX = 'plant-group-select-';
+
+// The "Create" proposals of the plant group select, below its options.
+export function plantGroupProposals(page: Page): Locator {
+  return page.locator(`.q-menu [id^="${PLANT_GROUP_PROPOSAL_ID_PREFIX}"]`);
+}
+
+// The display name of the plant group a proposal creates.
+export async function proposedPlantGroupName(
+  proposal: Locator,
+): Promise<string> {
+  const id = await proposal.getAttribute('id');
+  return (id ?? '').slice(PLANT_GROUP_PROPOSAL_ID_PREFIX.length);
+}

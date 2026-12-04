@@ -12,17 +12,32 @@
     :required="required"
     :rules="rules"
     filter-with-wildcards-around-dots
-    @input-value="($event) => (searchValue = $event)"
-    @keydown.down="() => autocreateRef?.focusNext()"
-    @keydown.enter="() => autocreateRef?.selectFirst()"
+    @filter="($event) => (searchValue = $event)"
+    @keydown.down="(event: KeyboardEvent) => onKeydownArrow(event, 1)"
+    @keydown.up="(event: KeyboardEvent) => onKeydownArrow(event, -1)"
+    @keydown.enter="onKeydownEnter"
   >
-    <template v-if="autocreate" #[`no-option`]>
+    <template v-if="autocreate" #no-option>
       <PlantGroupSelectAutocreate
-        ref="autocreateRef"
+        ref="noOptionAutocreateRef"
         :search-value="searchValue"
+        :highlighted="highlightedProposition"
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
+        @highlight="highlightProposition"
+      />
+    </template>
+    <template v-if="autocreate" #after-options>
+      <PlantGroupSelectAutocreate
+        ref="afterOptionsAutocreateRef"
+        :search-value="searchValue"
+        hide-no-results
+        :highlighted="highlightedProposition"
+        @saving="savingAutocreate = $event"
+        @save-error="saveAutocreateError = $event"
+        @select="onAutocreateSelect"
+        @highlight="highlightProposition"
       />
     </template>
   </EntitySelect>
@@ -30,7 +45,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { graphql } from 'src/graphql';
 import type { CombinedError } from '@urql/vue';
 import { useQuery } from '@urql/vue';
@@ -99,9 +114,111 @@ const searchValue = ref('');
 const renderKey = ref(0);
 const savingAutocreate = ref(false);
 const saveAutocreateError = ref<CombinedError | undefined>(undefined);
-const autocreateRef = ref<InstanceType<
-  typeof PlantGroupSelectAutocreate
-> | null>(null);
+type AutocreateInstance = InstanceType<typeof PlantGroupSelectAutocreate>;
+// without existing options, the select renders no-option, else after-options
+const noOptionAutocreateRef = ref<AutocreateInstance | null>(null);
+const afterOptionsAutocreateRef = ref<AutocreateInstance | null>(null);
+
+const hasOptions = computed(
+  () => !!plantGroupRef.value?.filteredOptions.length,
+);
+
+const autocreateRef = computed(() =>
+  hasOptions.value
+    ? afterOptionsAutocreateRef.value
+    : noOptionAutocreateRef.value,
+);
+
+// the select highlights its options itself, the propositions below them are
+// highlighted from here. the focus stays in the input. only one of both is
+// ever highlighted.
+const userHighlightedProposition = ref<number | null>(null);
+watch(searchValue, () => (userHighlightedProposition.value = null));
+// the highlight is an index, which would point to another proposition in a
+// changed list
+watch(
+  () => autocreateRef.value?.propositions,
+  () => (userHighlightedProposition.value = null),
+);
+watch(
+  () => plantGroupRef.value?.getOptionIndex(),
+  (optionIndex) => {
+    if (optionIndex !== undefined && optionIndex !== -1) {
+      userHighlightedProposition.value = null;
+    }
+  },
+);
+
+// without existing options, enter creates the first proposition
+const highlightedProposition = computed(
+  () => userHighlightedProposition.value ?? (hasOptions.value ? null : 0),
+);
+
+function highlightProposition(index: number) {
+  userHighlightedProposition.value = index;
+  plantGroupRef.value?.setOptionIndex(-1);
+}
+
+// arrow keys cycle through the options, then the propositions
+function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
+  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
+  if (!propositionCount) return;
+
+  const optionCount = plantGroupRef.value?.filteredOptions.length ?? 0;
+  const proposition = highlightedProposition.value;
+
+  if (proposition !== null) {
+    const next = proposition + step;
+    if (next >= 0 && next < propositionCount) {
+      highlightProposition(next);
+      autocreateRef.value?.scrollIntoView(next);
+      event.preventDefault();
+      return;
+    }
+
+    if (optionCount) {
+      // the select moves on from no highlighted option to its first or last
+      userHighlightedProposition.value = null;
+      return;
+    }
+
+    const wrapped = (next + propositionCount) % propositionCount;
+    highlightProposition(wrapped);
+    autocreateRef.value?.scrollIntoView(wrapped);
+    event.preventDefault();
+    return;
+  }
+
+  const edgeOption = step === 1 ? optionCount - 1 : 0;
+  if (plantGroupRef.value?.getOptionIndex() !== edgeOption) return;
+
+  // the select moves on to no highlighted option and restores the typed term
+  const edgeProposition = step === 1 ? 0 : propositionCount - 1;
+  userHighlightedProposition.value = edgeProposition;
+  autocreateRef.value?.scrollIntoView(edgeProposition);
+}
+
+function onKeydownEnter(event: KeyboardEvent) {
+  const proposition = highlightedProposition.value;
+  if (proposition === null) return;
+
+  // the propositions follow the debounced filter, so they may still belong
+  // to the previously typed term. the select would close its menu, so the
+  // propositions of the typed term would only show after reopening it.
+  const typed = (event.target as HTMLInputElement).value;
+  if (typed !== searchValue.value || autocreateRef.value?.fetching) {
+    event.preventDefault();
+    return;
+  }
+
+  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
+  if (proposition >= propositionCount) return;
+
+  // the select would close its menu, which unmounts the propositions before
+  // the created plant group is selected
+  event.preventDefault();
+  autocreateRef.value?.selectAt(proposition);
+}
 
 async function onAutocreateSelect(plantGroupId: number) {
   modelValue.value = plantGroupId;

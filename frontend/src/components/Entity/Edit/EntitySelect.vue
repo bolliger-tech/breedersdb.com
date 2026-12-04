@@ -32,7 +32,7 @@
       @popup-hide="() => (inlineLabel = undefined)"
       @filter="filterOptions"
       @input-value="($event) => $emit('input-value', $event)"
-      @keydown="$emit('keydown', $event)"
+      @keydown="onKeydown"
     >
       <template #no-option="noOptionProps">
         <slot name="no-option" v-bind="noOptionProps">
@@ -133,10 +133,19 @@ defineSlots<{
 
 const modelValue = defineModel<T | null | undefined>();
 
-defineEmits<{
+const emit = defineEmits<{
   'input-value': [value: string];
+  filter: [value: string];
   keydown: [event: KeyboardEvent];
 }>();
+
+// q-select emits keydown a second time while the event bubbles through its
+// wrapper. forward only the first one, which q-select emits before it handles
+// the key
+function onKeydown(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget) return;
+  emit('keydown', event);
+}
 
 // see below for exposed methods
 
@@ -158,6 +167,7 @@ function filterOptions(
   searchValue: string,
   update: FilterSelectOptionsUpdateFn,
 ) {
+  emit('filter', searchValue);
   if (props.filterFn) {
     props.filterFn(searchValue, update, filteredOptions);
   } else {
@@ -179,6 +189,8 @@ defineExpose({
   validate: () => selectRef.value?.validate(),
   focus: () => selectRef.value && focusInView(selectRef.value),
   filteredOptions,
+  getOptionIndex: () => selectRef.value?.getOptionIndex(),
+  setOptionIndex: (index: number) => selectRef.value?.setOptionIndex(index),
   updateInputValue: (value: string, noFilter?: boolean) =>
     selectRef.value?.updateInputValue(value, noFilter),
   hidePopup: () => selectRef.value?.hidePopup(),

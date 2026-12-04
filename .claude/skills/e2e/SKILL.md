@@ -142,6 +142,9 @@ delivered.
   within one test a prior "save & print" changes the default.
 - **q-select portals**: options render in a body-level `.q-menu`, not inside
   the field (see `selectOption`).
+- **Keyboard navigation**: `locator.press()` refocuses the element, which
+  resets a q-select's highlighted option. Use `page.keyboard.press()` for
+  arrow-key sequences.
 - **Auth specs**: use `test.use({ storageState: { cookies: [], origins: [] } })`
   plus `seed.user()` — signing out with the shared session cookie kills every
   parallel spec. Never touch `tester@breedersdb.com` (no password change, no

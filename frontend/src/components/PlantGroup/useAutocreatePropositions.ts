@@ -1,93 +1,110 @@
 import { useQuery } from '@urql/vue';
 import { graphql } from 'src/graphql';
 import { watch, ref, type Ref, nextTick, computed } from 'vue';
+import { useLocalizedSort } from 'src/composables/useLocalizedSort';
+import {
+  buildPlantGroupPropositions,
+  findFittingNameStructures,
+} from './plantGroupPropositions';
 
-const DEFAULT_GROUP_SEGMENT = 'S';
-
-const query = graphql(`
-  query ExistingCultivarsAndLots(
-    $fullTerm: citext!
-    $prefix1: citext!
-    $prefix2: citext!
-    $nameOverride: citext!
-  ) {
-    cultivars_name_override: cultivars(
-      where: { name_override: { _eq: $nameOverride } }
-    ) {
-      id
-      display_name
-    }
-    cultivars_full_match: cultivars(
-      where: {
-        display_name: { _ilike: $fullTerm }
-        plant_groups_aggregate: { count: { predicate: { _eq: 0 } } }
-      }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-    }
-    cultivars_prefix_match: cultivars(
-      where: { display_name: { _ilike: $prefix1 } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-    }
-    lots_name_override: lots(where: { name_override: { _eq: $nameOverride } }) {
-      id
-      display_name
-    }
-    lots_full_match: lots(
-      where: {
-        display_name: { _ilike: $fullTerm }
-        cultivars_aggregate: { count: { predicate: { _eq: 0 } } }
-      }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-    }
-    lots_prefix1_match: lots(
-      where: { display_name: { _ilike: $prefix1 } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-      cultivars(
-        where: { name_override: { _is_null: true } }
-        order_by: { name_segment: desc }
-        limit: 1
-      ) {
-        id
-        name_segment
-      }
-    }
-    lots_prefix2_match: lots(
-      where: { display_name: { _ilike: $prefix2 } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-      cultivars(
-        where: { name_override: { _is_null: true } }
-        order_by: { name_segment: desc }
-        limit: 1
-      ) {
-        id
-        name_segment
-      }
+const autocreateCultivarFragment = graphql(`
+  fragment autocreateCultivarFragment on cultivars @_unmask {
+    id
+    display_name
+    name_segment
+    name_override
+    plant_groups {
+      name_segment
     }
   }
 `);
 
-function insertPlaceholders(segments: string[]) {
-  return `%${segments.join('%.%')}%`.replaceAll('%%', '%');
+const autocreateLotFragment = graphql(
+  `
+    fragment autocreateLotFragment on lots @_unmask {
+      id
+      display_name
+      name_override
+      is_variety
+      cultivars {
+        ...autocreateCultivarFragment
+      }
+    }
+  `,
+  [autocreateCultivarFragment],
+);
+
+// Pre-filters the candidates server side. buildPlantGroupPropositions() then
+// applies the exact rules, so this query may return more than needed.
+const query = graphql(
+  `
+    query PlantGroupAutocreateCandidates(
+      $crossing: citext!
+      $exactCrossing: citext!
+      $exactNameOverride: citext!
+      $lotSegment: citext!
+      $lotNameOverride: citext!
+      $cultivarNameOverride: citext!
+      $readLotNameOverride: Boolean!
+      $readCultivarNameOverride: Boolean!
+    ) {
+      lots_by_crossing: lots(
+        where: {
+          name_override: { _is_null: true }
+          crossing: { name: { _ilike: $crossing } }
+          name_segment: { _ilike: $lotSegment }
+        }
+        order_by: { display_name: asc }
+        limit: 100
+      ) {
+        ...autocreateLotFragment
+      }
+      # many similar crossings could push the exactly typed one beyond the
+      # limit of lots_by_crossing
+      lots_by_exact_crossing: lots(
+        where: {
+          name_override: { _is_null: true }
+          crossing: { name: { _eq: $exactCrossing } }
+          name_segment: { _ilike: $lotSegment }
+        }
+        order_by: { display_name: asc }
+        limit: 100
+      ) {
+        ...autocreateLotFragment
+      }
+      lots_by_name_override: lots(
+        where: { name_override: { _ilike: $lotNameOverride } }
+        order_by: { display_name: asc }
+        limit: 100
+      ) @include(if: $readLotNameOverride) {
+        ...autocreateLotFragment
+      }
+      # many similar name overrides could push the exactly typed one beyond
+      # the limit of the queries above and below
+      lots_by_exact_name_override: lots(
+        where: { name_override: { _eq: $exactNameOverride } }
+      ) @include(if: $readLotNameOverride) {
+        ...autocreateLotFragment
+      }
+      cultivars_by_name_override: cultivars(
+        where: { name_override: { _ilike: $cultivarNameOverride } }
+        order_by: { display_name: asc }
+        limit: 100
+      ) @include(if: $readCultivarNameOverride) {
+        ...autocreateCultivarFragment
+      }
+      cultivars_by_exact_name_override: cultivars(
+        where: { name_override: { _eq: $exactNameOverride } }
+      ) @include(if: $readCultivarNameOverride) {
+        ...autocreateCultivarFragment
+      }
+    }
+  `,
+  [autocreateLotFragment, autocreateCultivarFragment],
+);
+
+function buildContainsPattern(segment: string) {
+  return `%${segment.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
 export function useAutocreatePropositions({
@@ -96,10 +113,14 @@ export function useAutocreatePropositions({
   searchValue: Ref<string>;
 }) {
   const queryVars = ref({
-    fullTerm: '',
-    prefix1: '',
-    prefix2: '',
-    nameOverride: '',
+    crossing: '',
+    exactCrossing: '',
+    exactNameOverride: '',
+    lotSegment: '',
+    lotNameOverride: '',
+    cultivarNameOverride: '',
+    readLotNameOverride: false,
+    readCultivarNameOverride: false,
   });
 
   const { data, error, fetching, ...urqlQuery } = useQuery({
@@ -107,151 +128,74 @@ export function useAutocreatePropositions({
     variables: queryVars,
     requestPolicy: 'cache-and-network',
     pause: true,
-    context: { additionalTypenames: ['cultivars', 'lots'] },
+    context: { additionalTypenames: ['cultivars', 'lots', 'plant_groups'] },
   });
 
-  watch(searchValue, () => fetchPropositions(), {
+  const term = computed(() => searchValue.value.trim());
+  const structures = computed(() => findFittingNameStructures(term.value));
+  const anyStructureFits = computed(() =>
+    Object.values(structures.value).some(Boolean),
+  );
+
+  watch(term, () => fetchPropositions(), {
     immediate: true,
   });
 
   async function fetchPropositions() {
-    if (!searchValue.value || !searchValue.value.includes('.')) return;
+    if (!anyStructureFits.value) return;
 
-    const segments = searchValue.value.split('.');
+    const [first = '', second = ''] = term.value.split('.');
 
     queryVars.value = {
-      fullTerm: insertPlaceholders(segments),
-      prefix1: insertPlaceholders(segments.slice(0, -1)),
-      prefix2: insertPlaceholders(segments.slice(0, -2)),
-      nameOverride: segments[0] || '',
+      crossing: buildContainsPattern(first),
+      exactCrossing: first,
+      exactNameOverride: first,
+      lotSegment: buildContainsPattern(second),
+      lotNameOverride: buildContainsPattern(first),
+      cultivarNameOverride: buildContainsPattern(first),
+      readLotNameOverride: structures.value.lotNameOverride,
+      readCultivarNameOverride: structures.value.cultivarNameOverride,
     };
 
     await nextTick();
     urqlQuery.executeQuery();
   }
 
+  // the dots separate the name segments, so they must count when sorting
+  const { localizedSortPredicate } = useLocalizedSort({
+    options: { ignorePunctuation: false },
+  });
+
   const propositions = computed(() => {
+    if (!anyStructureFits.value) return null;
     if (fetching.value) return null;
     if (error.value) return null;
     if (!data.value) return null;
 
-    const matchesCultivarNameOverride =
-      !!data.value.cultivars_name_override.length;
-    const matchesLotNameOverride = !!data.value.lots_name_override.length;
-    const matchesCultivarFully = !!data.value.cultivars_full_match.length;
-    const matchesLotFully = !!data.value.lots_full_match.length;
-    const matchesCultivarPrefix = !!data.value.cultivars_prefix_match.length;
-    const matchesLotPrefix1 = !!data.value.lots_prefix1_match.length;
-    const matchesLotPrefix2 = !!data.value.lots_prefix2_match.length;
+    const lotsById = new Map(
+      [
+        ...data.value.lots_by_exact_crossing,
+        ...data.value.lots_by_crossing,
+        ...(data.value.lots_by_name_override ?? []),
+        ...(data.value.lots_by_exact_name_override ?? []),
+      ].map((lot) => [lot.id, lot]),
+    );
 
-    const groupSegment =
-      (matchesCultivarNameOverride
-        ? searchValue.value.split('.')[1] // myCultivar.S
-        : matchesLotNameOverride
-          ? searchValue.value.split('.')[2] // myLot.123.S
-          : searchValue.value.split('.')[3]) || // aabb.24A.123.S
-      DEFAULT_GROUP_SEGMENT;
+    const cultivarsWithNameOverrideById = new Map(
+      [
+        ...(data.value.cultivars_by_name_override ?? []),
+        ...(data.value.cultivars_by_exact_name_override ?? []),
+      ].map((cultivar) => [cultivar.id, cultivar]),
+    );
 
-    if (matchesCultivarNameOverride || matchesCultivarFully) {
-      const cultivars = matchesCultivarNameOverride
-        ? data.value.cultivars_name_override
-        : data.value.cultivars_full_match;
-
-      return cultivars.map((c) => {
-        return {
-          label: {
-            existing: c.display_name,
-            new: `.${groupSegment}`,
-          },
-          nextFree: false,
-          entity: {
-            group: {
-              cultivar_id: c.id,
-              name_segment: groupSegment,
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesLotNameOverride || matchesLotFully) {
-      const lots = matchesLotNameOverride
-        ? data.value.lots_name_override
-        : data.value.lots_full_match;
-
-      return lots.map((l) => {
-        return {
-          label: {
-            existing: l.display_name,
-            new: `.001.${groupSegment}`,
-          },
-          nextFree: true,
-          entity: {
-            cultivar: {
-              lot_id: l.id,
-              name_segment: '001',
-              group: {
-                name_segment: groupSegment,
-              },
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesLotPrefix1 || matchesLotPrefix2) {
-      const lots = matchesLotPrefix1
-        ? data.value.lots_prefix1_match
-        : data.value.lots_prefix2_match;
-
-      return lots.map((l) => {
-        const lastCultivarNameSegment = l.cultivars[0]
-          ? l.cultivars[0].name_segment
-          : '0';
-        const nextFreeCultivarNameSegment = String(
-          Number(lastCultivarNameSegment) + 1,
-        ).padStart(3, '0');
-
-        return {
-          label: {
-            existing: l.display_name,
-            new: `.${nextFreeCultivarNameSegment}.${groupSegment}`,
-          },
-          nextFree: true,
-          entity: {
-            cultivar: {
-              lot_id: l.id,
-              name_segment: nextFreeCultivarNameSegment,
-              group: {
-                name_segment: groupSegment,
-              },
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesCultivarPrefix) {
-      const cultivars = data.value.cultivars_prefix_match;
-
-      return cultivars.map((c) => {
-        return {
-          label: {
-            existing: c.display_name,
-            new: `.${groupSegment}`,
-          },
-          nextFree: false,
-          entity: {
-            group: {
-              cultivar_id: c.id,
-              name_segment: groupSegment,
-            },
-          },
-        };
-      });
-    }
-
-    return null;
+    return buildPlantGroupPropositions(
+      term.value,
+      {
+        lots: [...lotsById.values()],
+        cultivarsWithNameOverride: [...cultivarsWithNameOverrideById.values()],
+      },
+      localizedSortPredicate,
+    );
   });
 
   return { propositions, fetchError: error, fetching };

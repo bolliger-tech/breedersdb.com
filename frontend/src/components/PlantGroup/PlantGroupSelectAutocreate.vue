@@ -9,15 +9,16 @@
       {{ t('plantGroups.autocreate.fetchFailed') }}
     </q-item-section>
   </q-item>
-  <template v-else-if="searchValue.includes('.') && propositions">
+  <template v-else-if="searchValue.includes('.') && propositions?.length">
     <q-item
-      v-for="proposition in propositions"
-      :id="`plant-group-select-${proposition.label.existing}${proposition.label.new}`"
-      :key="`${proposition.label.existing}${proposition.label.new}`"
+      v-for="(proposition, index) in propositions"
+      :id="`plant-group-select-${proposition.display_name}`"
+      :key="proposition.display_name"
       clickable
-      @keydown.down="focusNext"
+      :focused="index === highlighted"
+      manual-focus
       @click="select(proposition)"
-      @keydown.enter="select(proposition)"
+      @pointermove="onPointermove($event, index)"
     >
       <q-item-section>
         <div class="row align-center">
@@ -52,7 +53,7 @@
       </q-item-section>
     </q-item>
   </template>
-  <q-item v-else>
+  <q-item v-else-if="!hideNoResults">
     <q-item-section class="text-grey">
       {{
         searchValue.includes('.')
@@ -66,7 +67,7 @@
 <script setup lang="ts">
 import { QItem } from 'quasar';
 import { useI18n } from 'src/composables/useI18n';
-import { ref, watch, onBeforeUnmount, toRefs } from 'vue';
+import { computed, watch, onBeforeUnmount, toRefs, nextTick } from 'vue';
 import { graphql } from 'src/graphql';
 import type { CombinedError } from '@urql/vue';
 import { useMutation } from '@urql/vue';
@@ -74,6 +75,10 @@ import { useAutocreatePropositions } from './useAutocreatePropositions';
 
 export interface PlantGroupSelectAutocreateProps {
   searchValue: string;
+  // when shown below existing options, the empty state would be misleading
+  hideNoResults?: boolean;
+  // index of the proposition highlighted by keyboard navigation
+  highlighted?: number | null;
 }
 
 const props = defineProps<PlantGroupSelectAutocreateProps>();
@@ -87,39 +92,36 @@ const emit = defineEmits<{
   saving: [boolean];
   saveError: [CombinedError | undefined];
   select: [number];
+  highlight: [number];
 }>();
 
+const propositionCount = computed(() =>
+  searchValue.value.includes('.') ? (propositions.value?.length ?? 0) : 0,
+);
+
 defineExpose({
-  focusNext,
-  selectFirst,
+  propositions,
+  propositionCount,
+  fetching,
+  selectAt,
+  scrollIntoView,
 });
 
 const { t } = useI18n();
 
-const selectedItem = ref<number | null>(null);
+// like q-select: a tap must not highlight, its pointermove would come first
+function onPointermove(event: PointerEvent, index: number) {
+  if (event.pointerType === 'touch' || index === props.highlighted) return;
+  emit('highlight', index);
+}
 
-function focusNext() {
-  if (!propositions.value) {
-    selectedItem.value = null;
-    return;
-  }
-
-  if (selectedItem.value === null) {
-    selectedItem.value = 0;
-  } else {
-    selectedItem.value = (selectedItem.value + 1) % propositions.value.length;
-  }
-
-  const label = propositions.value[selectedItem.value]?.label;
-
-  if (!label) {
-    return;
-  }
-
-  const item = document.getElementById(
-    `plant-group-select-${label.existing}${label.new}`,
-  );
-  item?.focus();
+async function scrollIntoView(index: number) {
+  const displayName = propositions.value?.[index]?.display_name;
+  if (!displayName) return;
+  await nextTick();
+  document
+    .getElementById(`plant-group-select-${displayName}`)
+    ?.scrollIntoView({ block: 'nearest' });
 }
 
 const insertCultivarMutation = graphql(`
@@ -174,6 +176,9 @@ watch([savingCultivar, savingPlantGropup], () => {
 });
 
 async function select(proposition: NonNullable<typeof propositions.value>[0]) {
+  // the menu stays open while saving, so enter or a click may come again
+  if (savingCultivar.value || savingPlantGropup.value) return;
+
   const resp =
     'cultivar' in proposition.entity
       ? await urqlCultivarMutation.executeMutation({
@@ -211,16 +216,8 @@ async function select(proposition: NonNullable<typeof propositions.value>[0]) {
   emit('select', groupId);
 }
 
-async function selectFirst() {
-  if (!propositions.value) {
-    return;
-  }
-
-  const proposition =
-    selectedItem.value !== null && propositions.value[selectedItem.value]
-      ? propositions.value[selectedItem.value]
-      : propositions.value[0];
-
+async function selectAt(index: number) {
+  const proposition = propositions.value?.[index];
   if (!proposition) {
     return;
   }

@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { findNextFreeCultivarNameSegment } from './nextFreeCultivarNameSegment';
 import EntityNameSegmentInput from 'src/components/Entity/Edit/EntityNameSegmentInput.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQuery } from '@urql/vue';
@@ -143,13 +144,7 @@ const nextFreeNameSegment = computed(() => {
   const takenSegments = cultivarsData.value.cultivars
     .filter((c) => c.id !== props.cultivarId) // Exclude current cultivar
     .map((c) => c.name_segment);
-  for (let i = 1; i < 1000; i++) {
-    const segment = i.toString().padStart(3, '0');
-    if (!takenSegments.includes(segment)) {
-      return segment;
-    }
-  }
-  return null;
+  return findNextFreeCultivarNameSegment(takenSegments);
 });
 
 const additionalWhere = computed(() => {

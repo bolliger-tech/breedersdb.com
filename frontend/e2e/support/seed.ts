@@ -545,6 +545,14 @@ export class Seeder {
       if (table === 'attribution_values' && ids('attributes').length) {
         clauses.push({ attribute_id: { _in: ids('attributes') } });
       }
+      // the plant group select creates cultivars and plant groups in seeded
+      // lots on its own
+      if (table === 'plant_groups' && ids('lots').length) {
+        clauses.push({ cultivar: { lot_id: { _in: ids('lots') } } });
+      }
+      if (table === 'cultivars' && ids('lots').length) {
+        clauses.push({ lot_id: { _in: ids('lots') } });
+      }
       if (table === 'attributions' && attributionsOnSeededEntities.length) {
         clauses.push(...attributionsOnSeededEntities);
       }

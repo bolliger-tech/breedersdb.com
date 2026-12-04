@@ -63,8 +63,8 @@ test('cultivars can be created, viewed, edited and deleted', async ({
   );
 });
 
-// The server computes the next free segment of the lot. Editing a cultivar
-// must not count its own segment as taken.
+// Editing a cultivar must not count its own segment as taken, or it could not
+// keep it.
 test('the breeding name auto-fills the next free segment of the lot', async ({
   page,
   seed,

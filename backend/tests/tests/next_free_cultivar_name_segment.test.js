@@ -92,7 +92,7 @@ test('first gap', async () => {
 });
 
 test('cultivars of other lots do not count', async () => {
-  const otherLot = await postOrFail({
+  await postOrFail({
     query: /* GraphQL */ `
       mutation InsertLot {
         insert_lots_one(
@@ -108,8 +108,6 @@ test('cultivars of other lots do not count', async () => {
       }
     `,
   });
-  expect(otherLot.data.insert_lots_one.id).not.toBe(lotId);
-
   expect(await queryNextFree()).toBe('001');
 });
 

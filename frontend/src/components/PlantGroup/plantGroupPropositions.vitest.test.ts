@@ -174,19 +174,17 @@ describe('buildPlantGroupPropositions', () => {
 
   it('takes the next free cultivar from the lot, not from its cultivars', () => {
     // the query returns only the cultivars matching the typed segment
-    const partial = lot('Part.25A', '004', [['002']]);
-    const result = propose('Part.25A.002.NEU', {
-      lots: [partial],
+    const candidates = {
+      lots: [lot('Part.25A', '004', [['002']])],
       cultivarsWithNameOverride: [],
-    });
+    };
 
-    expect(result).toEqual(['+G Part.25A.002.NEU']);
-    expect(
-      propose('Part.25A.009.NEU', {
-        lots: [partial],
-        cultivarsWithNameOverride: [],
-      }),
-    ).toEqual(['+C Part.25A.004.NEU']);
+    expect(propose('Part.25A.002.NEU', candidates)).toEqual([
+      '+G Part.25A.002.NEU',
+    ]);
+    expect(propose('Part.25A.009.NEU', candidates)).toEqual([
+      '+C Part.25A.004.NEU',
+    ]);
   });
 
   it('proposes no new cultivar if the lot is full', () => {

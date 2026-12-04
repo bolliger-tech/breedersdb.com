@@ -174,7 +174,8 @@ function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
 
 function onKeydownEnter(event: KeyboardEvent) {
   const proposition = highlightedProposition.value;
-  if (proposition === null) return;
+  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
+  if (proposition === null || proposition >= propositionCount) return;
 
   // the select would close its menu, which unmounts the propositions before
   // the created plant group is selected

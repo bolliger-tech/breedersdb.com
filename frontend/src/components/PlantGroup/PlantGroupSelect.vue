@@ -197,6 +197,11 @@ function onKeydownEnter(event: KeyboardEvent) {
   const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
   if (proposition === null || proposition >= propositionCount) return;
 
+  // the propositions follow the debounced filter, so they may still belong
+  // to the previously typed term
+  const typed = (event.target as HTMLInputElement).value;
+  if (typed !== searchValue.value) return;
+
   // the select would close its menu, which unmounts the propositions before
   // the created plant group is selected
   event.preventDefault();

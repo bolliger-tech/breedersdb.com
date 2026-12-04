@@ -264,6 +264,26 @@ test('enter creates the only group proposal without existing options', async ({
   await expect(input).toHaveValue(name);
 });
 
+test('enter right after typing waits for the proposals of the typed term', async ({
+  page,
+  seed,
+}) => {
+  const { term } = await seedLotWithGroup(seed);
+  const input = await typeIntoGroupSelect(page, `${term}999.NE`);
+  await expect(plantGroupProposals(page)).toHaveCount(1);
+
+  // within the debounce, the proposal still belongs to the group NE
+  await page.keyboard.type('U');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+  await expect(input).toHaveValue(`${term}999.NEU`);
+
+  const name = await proposedPlantGroupName(plantGroupProposals(page));
+  expect(name).toMatch(/\.NEU$/);
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue(name);
+});
+
 test('enter selects the highlighted existing group', async ({ page, seed }) => {
   const { term, group } = await seedLotWithGroup(seed);
   const input = await typeIntoGroupSelect(page, term);

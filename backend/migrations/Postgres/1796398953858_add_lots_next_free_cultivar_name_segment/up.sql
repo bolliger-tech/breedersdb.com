@@ -9,7 +9,7 @@ from generate_series(1, 999) as n
 where not exists (select 1
                   from cultivars
                   where cultivars.lot_id = lots_row.id
-                    and cultivars.name_segment = segment
+                    and cultivars.name_segment = segment::citext
                     and cultivars.id is distinct from lots_next_free_cultivar_name_segment.exclude_cultivar_id)
 order by n
 limit 1;

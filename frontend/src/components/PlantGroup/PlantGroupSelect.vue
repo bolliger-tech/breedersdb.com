@@ -13,13 +13,22 @@
     :rules="rules"
     filter-with-wildcards-around-dots
     @input-value="($event) => (searchValue = $event)"
-    @keydown.down="() => autocreateRef?.focusNext()"
-    @keydown.enter="() => autocreateRef?.selectFirst()"
+    @keydown.down="() => !hasOptions && autocreateRef?.focusNext()"
+    @keydown.enter="() => !hasOptions && autocreateRef?.selectFirst()"
   >
     <template v-if="autocreate" #[`no-option`]>
       <PlantGroupSelectAutocreate
         ref="autocreateRef"
         :search-value="searchValue"
+        @saving="savingAutocreate = $event"
+        @save-error="saveAutocreateError = $event"
+        @select="onAutocreateSelect"
+      />
+    </template>
+    <template v-if="autocreate" #[`after-options`]>
+      <PlantGroupSelectAutocreate
+        :search-value="searchValue"
+        hide-no-results
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
@@ -102,6 +111,12 @@ const saveAutocreateError = ref<CombinedError | undefined>(undefined);
 const autocreateRef = ref<InstanceType<
   typeof PlantGroupSelectAutocreate
 > | null>(null);
+
+// with existing options listed, the keyboard belongs to them: enter picks
+// the first existing option instead of creating a plant group
+const hasOptions = computed(
+  () => !!plantGroupRef.value?.filteredOptions.length,
+);
 
 async function onAutocreateSelect(plantGroupId: number) {
   modelValue.value = plantGroupId;

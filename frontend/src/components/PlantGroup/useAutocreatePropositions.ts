@@ -1,93 +1,80 @@
 import { useQuery } from '@urql/vue';
 import { graphql } from 'src/graphql';
 import { watch, ref, type Ref, nextTick, computed } from 'vue';
+import { useLocalizedSort } from 'src/composables/useLocalizedSort';
+import { buildPlantGroupPropositions } from './plantGroupPropositions';
 
-const DEFAULT_GROUP_SEGMENT = 'S';
-
+// Pre-filters the candidates server side. buildPlantGroupPropositions() then
+// applies the exact rules, so this query may return more than needed.
 const query = graphql(`
-  query ExistingCultivarsAndLots(
-    $fullTerm: citext!
-    $prefix1: citext!
-    $prefix2: citext!
-    $nameOverride: citext!
+  query PlantGroupAutocreateCandidates(
+    $crossing: citext!
+    $lotSegment: citext!
+    $lotNameOverride: citext!
+    $cultivarNameOverride: citext!
+    $readLotNameOverride: Boolean!
+    $readCultivarNameOverride: Boolean!
   ) {
-    cultivars_name_override: cultivars(
-      where: { name_override: { _eq: $nameOverride } }
-    ) {
-      id
-      display_name
-    }
-    cultivars_full_match: cultivars(
+    lots_by_crossing: lots(
       where: {
-        display_name: { _ilike: $fullTerm }
-        plant_groups_aggregate: { count: { predicate: { _eq: 0 } } }
+        name_override: { _is_null: true }
+        crossing: { name: { _ilike: $crossing } }
+        name_segment: { _ilike: $lotSegment }
       }
       order_by: { display_name: asc }
       limit: 100
     ) {
       id
       display_name
-    }
-    cultivars_prefix_match: cultivars(
-      where: { display_name: { _ilike: $prefix1 } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-    }
-    lots_name_override: lots(where: { name_override: { _eq: $nameOverride } }) {
-      id
-      display_name
-    }
-    lots_full_match: lots(
-      where: {
-        display_name: { _ilike: $fullTerm }
-        cultivars_aggregate: { count: { predicate: { _eq: 0 } } }
-      }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-    }
-    lots_prefix1_match: lots(
-      where: { display_name: { _ilike: $prefix1 } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-      cultivars(
-        where: { name_override: { _is_null: true } }
-        order_by: { name_segment: desc }
-        limit: 1
-      ) {
+      name_override
+      is_variety
+      cultivars {
         id
+        display_name
         name_segment
+        name_override
+        plant_groups {
+          name_segment
+        }
       }
     }
-    lots_prefix2_match: lots(
-      where: { display_name: { _ilike: $prefix2 } }
+    lots_by_name_override: lots(
+      where: { name_override: { _ilike: $lotNameOverride } }
       order_by: { display_name: asc }
       limit: 100
-    ) {
+    ) @include(if: $readLotNameOverride) {
       id
       display_name
-      cultivars(
-        where: { name_override: { _is_null: true } }
-        order_by: { name_segment: desc }
-        limit: 1
-      ) {
+      name_override
+      is_variety
+      cultivars {
         id
+        display_name
+        name_segment
+        name_override
+        plant_groups {
+          name_segment
+        }
+      }
+    }
+    cultivars_by_name_override: cultivars(
+      where: { name_override: { _ilike: $cultivarNameOverride } }
+      order_by: { display_name: asc }
+      limit: 100
+    ) @include(if: $readCultivarNameOverride) {
+      id
+      display_name
+      name_segment
+      name_override
+      plant_groups {
         name_segment
       }
     }
   }
 `);
 
-function insertPlaceholders(segments: string[]) {
-  return `%${segments.join('%.%')}%`.replaceAll('%%', '%');
+function containsPattern(segment: string) {
+  return `%${segment.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
 export function useAutocreatePropositions({
@@ -96,10 +83,12 @@ export function useAutocreatePropositions({
   searchValue: Ref<string>;
 }) {
   const queryVars = ref({
-    fullTerm: '',
-    prefix1: '',
-    prefix2: '',
-    nameOverride: '',
+    crossing: '',
+    lotSegment: '',
+    lotNameOverride: '',
+    cultivarNameOverride: '',
+    readLotNameOverride: false,
+    readCultivarNameOverride: false,
   });
 
   const { data, error, fetching, ...urqlQuery } = useQuery({
@@ -107,151 +96,53 @@ export function useAutocreatePropositions({
     variables: queryVars,
     requestPolicy: 'cache-and-network',
     pause: true,
-    context: { additionalTypenames: ['cultivars', 'lots'] },
+    context: { additionalTypenames: ['cultivars', 'lots', 'plant_groups'] },
   });
 
-  watch(searchValue, () => fetchPropositions(), {
+  const term = computed(() => searchValue.value.trim());
+  const segmentCount = computed(() => term.value.split('.').length);
+
+  watch(term, () => fetchPropositions(), {
     immediate: true,
   });
 
   async function fetchPropositions() {
-    if (!searchValue.value || !searchValue.value.includes('.')) return;
+    if (segmentCount.value < 2 || segmentCount.value > 4) return;
 
-    const segments = searchValue.value.split('.');
+    const [first = '', second = ''] = term.value.split('.');
 
     queryVars.value = {
-      fullTerm: insertPlaceholders(segments),
-      prefix1: insertPlaceholders(segments.slice(0, -1)),
-      prefix2: insertPlaceholders(segments.slice(0, -2)),
-      nameOverride: segments[0] || '',
+      crossing: containsPattern(first),
+      lotSegment: containsPattern(second),
+      lotNameOverride: containsPattern(first),
+      cultivarNameOverride: containsPattern(first),
+      readLotNameOverride: segmentCount.value <= 3,
+      readCultivarNameOverride: segmentCount.value === 2,
     };
 
     await nextTick();
     urqlQuery.executeQuery();
   }
 
+  const { localizedSortPredicate } = useLocalizedSort();
+
   const propositions = computed(() => {
+    if (segmentCount.value < 2 || segmentCount.value > 4) return null;
     if (fetching.value) return null;
     if (error.value) return null;
     if (!data.value) return null;
 
-    const matchesCultivarNameOverride =
-      !!data.value.cultivars_name_override.length;
-    const matchesLotNameOverride = !!data.value.lots_name_override.length;
-    const matchesCultivarFully = !!data.value.cultivars_full_match.length;
-    const matchesLotFully = !!data.value.lots_full_match.length;
-    const matchesCultivarPrefix = !!data.value.cultivars_prefix_match.length;
-    const matchesLotPrefix1 = !!data.value.lots_prefix1_match.length;
-    const matchesLotPrefix2 = !!data.value.lots_prefix2_match.length;
-
-    const groupSegment =
-      (matchesCultivarNameOverride
-        ? searchValue.value.split('.')[1] // myCultivar.S
-        : matchesLotNameOverride
-          ? searchValue.value.split('.')[2] // myLot.123.S
-          : searchValue.value.split('.')[3]) || // aabb.24A.123.S
-      DEFAULT_GROUP_SEGMENT;
-
-    if (matchesCultivarNameOverride || matchesCultivarFully) {
-      const cultivars = matchesCultivarNameOverride
-        ? data.value.cultivars_name_override
-        : data.value.cultivars_full_match;
-
-      return cultivars.map((c) => {
-        return {
-          label: {
-            existing: c.display_name,
-            new: `.${groupSegment}`,
-          },
-          nextFree: false,
-          entity: {
-            group: {
-              cultivar_id: c.id,
-              name_segment: groupSegment,
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesLotNameOverride || matchesLotFully) {
-      const lots = matchesLotNameOverride
-        ? data.value.lots_name_override
-        : data.value.lots_full_match;
-
-      return lots.map((l) => {
-        return {
-          label: {
-            existing: l.display_name,
-            new: `.001.${groupSegment}`,
-          },
-          nextFree: true,
-          entity: {
-            cultivar: {
-              lot_id: l.id,
-              name_segment: '001',
-              group: {
-                name_segment: groupSegment,
-              },
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesLotPrefix1 || matchesLotPrefix2) {
-      const lots = matchesLotPrefix1
-        ? data.value.lots_prefix1_match
-        : data.value.lots_prefix2_match;
-
-      return lots.map((l) => {
-        const lastCultivarNameSegment = l.cultivars[0]
-          ? l.cultivars[0].name_segment
-          : '0';
-        const nextFreeCultivarNameSegment = String(
-          Number(lastCultivarNameSegment) + 1,
-        ).padStart(3, '0');
-
-        return {
-          label: {
-            existing: l.display_name,
-            new: `.${nextFreeCultivarNameSegment}.${groupSegment}`,
-          },
-          nextFree: true,
-          entity: {
-            cultivar: {
-              lot_id: l.id,
-              name_segment: nextFreeCultivarNameSegment,
-              group: {
-                name_segment: groupSegment,
-              },
-            },
-          },
-        };
-      });
-    }
-
-    if (matchesCultivarPrefix) {
-      const cultivars = data.value.cultivars_prefix_match;
-
-      return cultivars.map((c) => {
-        return {
-          label: {
-            existing: c.display_name,
-            new: `.${groupSegment}`,
-          },
-          nextFree: false,
-          entity: {
-            group: {
-              cultivar_id: c.id,
-              name_segment: groupSegment,
-            },
-          },
-        };
-      });
-    }
-
-    return null;
+    return buildPlantGroupPropositions(
+      term.value,
+      {
+        lots: [
+          ...data.value.lots_by_crossing,
+          ...(data.value.lots_by_name_override ?? []),
+        ],
+        cultivarsWithNameOverride: data.value.cultivars_by_name_override ?? [],
+      },
+      localizedSortPredicate,
+    );
   });
 
   return { propositions, fetchError: error, fetching };

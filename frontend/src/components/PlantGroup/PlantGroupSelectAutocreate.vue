@@ -9,7 +9,7 @@
       {{ t('plantGroups.autocreate.fetchFailed') }}
     </q-item-section>
   </q-item>
-  <template v-else-if="searchValue.includes('.') && propositions">
+  <template v-else-if="searchValue.includes('.') && propositions?.length">
     <q-item
       v-for="proposition in propositions"
       :id="`plant-group-select-${proposition.label.existing}${proposition.label.new}`"
@@ -52,7 +52,7 @@
       </q-item-section>
     </q-item>
   </template>
-  <q-item v-else>
+  <q-item v-else-if="!hideNoResults">
     <q-item-section class="text-grey">
       {{
         searchValue.includes('.')
@@ -74,6 +74,8 @@ import { useAutocreatePropositions } from './useAutocreatePropositions';
 
 export interface PlantGroupSelectAutocreateProps {
   searchValue: string;
+  // when shown below existing options, the empty state would be misleading
+  hideNoResults?: boolean;
 }
 
 const props = defineProps<PlantGroupSelectAutocreateProps>();

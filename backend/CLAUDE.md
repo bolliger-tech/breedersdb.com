@@ -22,7 +22,7 @@ hasura migrate apply
 hasura metadata apply        # applied twice on purpose — ordering deps
 ```
 
-Console: http://localhost/api/hasura/console (admin secret in `.env`). Auth-dependent operations also require the cloud-function running; pure admin-secret queries do not.
+Console: http://localhost/api/hasura/console (admin secret in `.env`). To query or change data from the shell, use `scripts/admin-gql.sh '<query>' ['<variables json>']`. Auth-dependent operations also require the cloud-function running; pure admin-secret queries do not.
 
 If the cloud-function is started **after** the backend, re-run `docker compose up -d` in `backend/` so Nginx picks up the now-reachable auth webhook.
 

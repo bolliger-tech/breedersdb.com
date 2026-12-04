@@ -32,7 +32,7 @@
       @popup-hide="() => (inlineLabel = undefined)"
       @filter="filterOptions"
       @input-value="($event) => $emit('input-value', $event)"
-      @keydown="$emit('keydown', $event)"
+      @keydown="onKeydown"
     >
       <template #no-option="noOptionProps">
         <slot name="no-option" v-bind="noOptionProps">
@@ -133,10 +133,18 @@ defineSlots<{
 
 const modelValue = defineModel<T | null | undefined>();
 
-defineEmits<{
+const emit = defineEmits<{
   'input-value': [value: string];
   keydown: [event: KeyboardEvent];
 }>();
+
+// q-select emits keydown a second time while the event bubbles through its
+// wrapper. forward only the first one, which q-select emits before it handles
+// the key
+function onKeydown(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget) return;
+  emit('keydown', event);
+}
 
 // see below for exposed methods
 

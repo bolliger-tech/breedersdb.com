@@ -1,7 +1,7 @@
 import { findNextFreeCultivarNameSegment } from '../Cultivar/nextFreeCultivarNameSegment';
 import { PLANT_GROUP_NAME_SEGMENT_PATTERN } from './plantGroupNameSegment';
 
-export const DEFAULT_GROUP_SEGMENT = 'S';
+const DEFAULT_GROUP_SEGMENT = 'S';
 const MAX_PROPOSITIONS = 10;
 
 export interface CultivarCandidate {
@@ -26,6 +26,7 @@ export interface PlantGroupCandidates {
 }
 
 export interface PlantGroupProposition {
+  display_name: string;
   label: { existing: string; new: string };
   nextFree: boolean;
   entity:
@@ -48,6 +49,7 @@ function proposeGroup(
   groupSegment: string,
 ): PlantGroupProposition {
   return {
+    display_name: `${cultivar.display_name}.${groupSegment}`,
     label: { existing: cultivar.display_name, new: `.${groupSegment}` },
     nextFree: false,
     entity: {
@@ -73,6 +75,7 @@ function proposeNextFreeCultivar(
 
   return [
     {
+      display_name: `${lot.display_name}.${cultivarSegment}.${groupSegment}`,
       label: {
         existing: lot.display_name,
         new: `.${cultivarSegment}.${groupSegment}`,
@@ -104,10 +107,10 @@ function proposeInLot(
   cultivarSegment: string | undefined,
   groupSegment: string,
 ) {
-  const nextFree = proposeNextFreeCultivar(lot, groupSegment);
+  const nextFreeCultivar = proposeNextFreeCultivar(lot, groupSegment);
 
   if (cultivarSegment === undefined) {
-    return nextFree;
+    return nextFreeCultivar;
   }
 
   // cultivars with a name override are only matched by their name override
@@ -128,7 +131,7 @@ function proposeInLot(
     return proposeGroups(exactMatches);
   }
 
-  return [...proposeGroups(matches), ...nextFree];
+  return [...proposeGroups(matches), ...nextFreeCultivar];
 }
 
 function toGroupSegment(typed: string | undefined) {
@@ -167,13 +170,14 @@ export function buildPlantGroupPropositions(
   const propositions: PlantGroupProposition[] = [];
 
   if (structures.crossingLot) {
-    const [crossing = '', lotSegment = '', cultivarSegment, group] = segments;
+    const [crossingSegment = '', lotSegment = '', cultivarSegment, group] =
+      segments;
     candidates.lots
       .filter((lot) => {
         const [lotCrossing = '', lotName = ''] = lot.display_name.split('.');
         return (
           lot.name_override === null &&
-          includesIgnoringCase(lotCrossing, crossing) &&
+          includesIgnoringCase(lotCrossing, crossingSegment) &&
           includesIgnoringCase(lotName, lotSegment)
         );
       })
@@ -185,12 +189,12 @@ export function buildPlantGroupPropositions(
   }
 
   if (structures.lotNameOverride) {
-    const [lotName = '', cultivarSegment, group] = segments;
+    const [lotNameOverride = '', cultivarSegment, group] = segments;
     candidates.lots
       .filter(
         (lot) =>
           lot.name_override !== null &&
-          includesIgnoringCase(lot.name_override, lotName),
+          includesIgnoringCase(lot.name_override, lotNameOverride),
       )
       .forEach((lot) =>
         propositions.push(
@@ -200,13 +204,13 @@ export function buildPlantGroupPropositions(
   }
 
   if (structures.cultivarNameOverride) {
-    const [cultivarName = '', group] = segments;
+    const [cultivarNameOverride = '', group] = segments;
     const groupSegment = toGroupSegment(group);
     candidates.cultivarsWithNameOverride
       .filter(
         (c) =>
-          c.name_override !== null &&
-          includesIgnoringCase(c.name_override, cultivarName) &&
+          // the display name of these cultivars is their name override
+          includesIgnoringCase(c.display_name, cultivarNameOverride) &&
           !hasGroup(c, groupSegment),
       )
       .forEach((c) => propositions.push(proposeGroup(c, groupSegment)));
@@ -220,13 +224,11 @@ export function buildPlantGroupPropositions(
     ),
   );
 
-  const label = (p: PlantGroupProposition) =>
-    `${p.label.existing}${p.label.new}`;
-  const sortByLabel = (list: PlantGroupProposition[]) =>
-    list.sort((a, b) => compare(label(a), label(b)));
+  const sortByDisplayName = (list: PlantGroupProposition[]) =>
+    list.sort((a, b) => compare(a.display_name, b.display_name));
 
   return [
-    ...sortByLabel(valid.filter((p) => !p.nextFree)),
-    ...sortByLabel(valid.filter((p) => p.nextFree)),
+    ...sortByDisplayName(valid.filter((p) => !p.nextFree)),
+    ...sortByDisplayName(valid.filter((p) => p.nextFree)),
   ].slice(0, MAX_PROPOSITIONS);
 }

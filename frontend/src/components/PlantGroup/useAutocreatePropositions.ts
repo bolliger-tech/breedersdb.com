@@ -7,76 +7,76 @@ import {
   findFittingNameStructures,
 } from './plantGroupPropositions';
 
-// Pre-filters the candidates server side. buildPlantGroupPropositions() then
-// applies the exact rules, so this query may return more than needed.
-const query = graphql(`
-  query PlantGroupAutocreateCandidates(
-    $crossing: citext!
-    $lotSegment: citext!
-    $lotNameOverride: citext!
-    $cultivarNameOverride: citext!
-    $readLotNameOverride: Boolean!
-    $readCultivarNameOverride: Boolean!
-  ) {
-    lots_by_crossing: lots(
-      where: {
-        name_override: { _is_null: true }
-        crossing: { name: { _ilike: $crossing } }
-        name_segment: { _ilike: $lotSegment }
-      }
-      order_by: { display_name: asc }
-      limit: 100
-    ) {
-      id
-      display_name
-      name_override
-      is_variety
-      cultivars {
-        id
-        display_name
-        name_segment
-        name_override
-        plant_groups {
-          name_segment
-        }
-      }
-    }
-    lots_by_name_override: lots(
-      where: { name_override: { _ilike: $lotNameOverride } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) @include(if: $readLotNameOverride) {
-      id
-      display_name
-      name_override
-      is_variety
-      cultivars {
-        id
-        display_name
-        name_segment
-        name_override
-        plant_groups {
-          name_segment
-        }
-      }
-    }
-    cultivars_by_name_override: cultivars(
-      where: { name_override: { _ilike: $cultivarNameOverride } }
-      order_by: { display_name: asc }
-      limit: 100
-    ) @include(if: $readCultivarNameOverride) {
-      id
-      display_name
+const autocreateCultivarFragment = graphql(`
+  fragment autocreateCultivarFragment on cultivars @_unmask {
+    id
+    display_name
+    name_segment
+    name_override
+    plant_groups {
       name_segment
-      name_override
-      plant_groups {
-        name_segment
-      }
     }
   }
 `);
 
-function containsPattern(segment: string) {
+const autocreateLotFragment = graphql(
+  `
+    fragment autocreateLotFragment on lots @_unmask {
+      id
+      display_name
+      name_override
+      is_variety
+      cultivars {
+        ...autocreateCultivarFragment
+      }
+    }
+  `,
+  [autocreateCultivarFragment],
+);
+
+// Pre-filters the candidates server side. buildPlantGroupPropositions() then
+// applies the exact rules, so this query may return more than needed.
+const query = graphql(
+  `
+    query PlantGroupAutocreateCandidates(
+      $crossing: citext!
+      $lotSegment: citext!
+      $lotNameOverride: citext!
+      $cultivarNameOverride: citext!
+      $readLotNameOverride: Boolean!
+      $readCultivarNameOverride: Boolean!
+    ) {
+      lots_by_crossing: lots(
+        where: {
+          name_override: { _is_null: true }
+          crossing: { name: { _ilike: $crossing } }
+          name_segment: { _ilike: $lotSegment }
+        }
+        order_by: { display_name: asc }
+        limit: 100
+      ) {
+        ...autocreateLotFragment
+      }
+      lots_by_name_override: lots(
+        where: { name_override: { _ilike: $lotNameOverride } }
+        order_by: { display_name: asc }
+        limit: 100
+      ) @include(if: $readLotNameOverride) {
+        ...autocreateLotFragment
+      }
+      cultivars_by_name_override: cultivars(
+        where: { name_override: { _ilike: $cultivarNameOverride } }
+        order_by: { display_name: asc }
+        limit: 100
+      ) @include(if: $readCultivarNameOverride) {
+        ...autocreateCultivarFragment
+      }
+    }
+  `,
+  [autocreateLotFragment, autocreateCultivarFragment],
+);
+
+function buildContainsPattern(segment: string) {
   return `%${segment.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
@@ -118,10 +118,10 @@ export function useAutocreatePropositions({
     const [first = '', second = ''] = term.value.split('.');
 
     queryVars.value = {
-      crossing: containsPattern(first),
-      lotSegment: containsPattern(second),
-      lotNameOverride: containsPattern(first),
-      cultivarNameOverride: containsPattern(first),
+      crossing: buildContainsPattern(first),
+      lotSegment: buildContainsPattern(second),
+      lotNameOverride: buildContainsPattern(first),
+      cultivarNameOverride: buildContainsPattern(first),
       readLotNameOverride: structures.value.lotNameOverride,
       readCultivarNameOverride: structures.value.cultivarNameOverride,
     };

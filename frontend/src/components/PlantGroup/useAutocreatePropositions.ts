@@ -40,6 +40,7 @@ const query = graphql(
   `
     query PlantGroupAutocreateCandidates(
       $crossing: citext!
+      $exactCrossing: citext!
       $lotSegment: citext!
       $lotNameOverride: citext!
       $cultivarNameOverride: citext!
@@ -50,6 +51,19 @@ const query = graphql(
         where: {
           name_override: { _is_null: true }
           crossing: { name: { _ilike: $crossing } }
+          name_segment: { _ilike: $lotSegment }
+        }
+        order_by: { display_name: asc }
+        limit: 100
+      ) {
+        ...autocreateLotFragment
+      }
+      # many similar crossings could push the exactly typed one beyond the
+      # limit of lots_by_crossing
+      lots_by_exact_crossing: lots(
+        where: {
+          name_override: { _is_null: true }
+          crossing: { name: { _eq: $exactCrossing } }
           name_segment: { _ilike: $lotSegment }
         }
         order_by: { display_name: asc }
@@ -87,6 +101,7 @@ export function useAutocreatePropositions({
 }) {
   const queryVars = ref({
     crossing: '',
+    exactCrossing: '',
     lotSegment: '',
     lotNameOverride: '',
     cultivarNameOverride: '',
@@ -119,6 +134,7 @@ export function useAutocreatePropositions({
 
     queryVars.value = {
       crossing: buildContainsPattern(first),
+      exactCrossing: first,
       lotSegment: buildContainsPattern(second),
       lotNameOverride: buildContainsPattern(first),
       cultivarNameOverride: buildContainsPattern(first),
@@ -138,13 +154,18 @@ export function useAutocreatePropositions({
     if (error.value) return null;
     if (!data.value) return null;
 
+    const lotsById = new Map(
+      [
+        ...data.value.lots_by_exact_crossing,
+        ...data.value.lots_by_crossing,
+        ...(data.value.lots_by_name_override ?? []),
+      ].map((lot) => [lot.id, lot]),
+    );
+
     return buildPlantGroupPropositions(
       term.value,
       {
-        lots: [
-          ...data.value.lots_by_crossing,
-          ...(data.value.lots_by_name_override ?? []),
-        ],
+        lots: [...lotsById.values()],
         cultivarsWithNameOverride: data.value.cultivars_by_name_override ?? [],
       },
       localizedSortPredicate,

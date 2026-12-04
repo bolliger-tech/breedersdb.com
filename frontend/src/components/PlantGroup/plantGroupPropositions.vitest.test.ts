@@ -101,8 +101,8 @@ describe('buildPlantGroupPropositions', () => {
       [
         '+G TopRes.21A.001.NEU',
         '+G TopRes.21A.002.NEU',
-        '+G TopResX.21A.001.NEU',
         '+C TopRes.21A.003.NEU',
+        '+G TopResX.21A.001.NEU',
         '+C TopResX.21A.002.NEU',
       ],
     ],
@@ -140,8 +140,8 @@ describe('buildPlantGroupPropositions', () => {
         '+G TopRes.21A.001.S',
         '+G TopRes.21A.002.S',
         '+G TopRes.21A.005.S',
-        '+G TopResX.21A.001.S',
         '+C TopRes.21A.003.S',
+        '+G TopResX.21A.001.S',
         '+C TopResX.21A.002.S',
       ],
     ],
@@ -188,6 +188,27 @@ describe('buildPlantGroupPropositions', () => {
     expect(result[0]).toBe('+G Big.25A.001.S');
     expect(result[9]).toBe('+G Big.25A.010.S');
   });
+
+  it.each([
+    ['AB.21A.001.NEU', '+G AB.21A.001.NEU'],
+    ['AB.21A.009.NEU', '+C AB.21A.003.NEU'],
+  ])(
+    'ranks exactly typed segments first, even beyond the limit: %s',
+    (term, expectedFirst) => {
+      // all sort before AB.21A and fill the limit
+      const similarLots = ['AAB', 'AABB', 'AABX'].flatMap((crossing) =>
+        ['121A', '21A', '21AA', '21AB'].map((lotName) =>
+          lot(`${crossing}.${lotName}`, [['001'], ['009']]),
+        ),
+      );
+      const result = propose(term, {
+        lots: [...similarLots, lot('AB.21A', [['001'], ['002']])],
+        cultivarsWithNameOverride: [],
+      });
+
+      expect(result[0]).toBe(expectedFirst);
+    },
+  );
 
   it('proposes nothing if no lot matches (case 11)', () => {
     expect(propose('TopRes.24A')).toEqual([]);

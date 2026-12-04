@@ -224,11 +224,24 @@ export function buildPlantGroupPropositions(
     ),
   );
 
-  const sortByDisplayName = (list: PlantGroupProposition[]) =>
-    list.sort((a, b) => compare(a.display_name, b.display_name));
+  // segments are matched as substrings, so without this, many similar names
+  // could push the exactly typed one beyond the limit
+  const countExactLeadingSegments = (p: PlantGroupProposition) => {
+    const nameSegments = p.display_name.split('.');
+    const count = segments.findIndex(
+      (s, i) => !equalsIgnoringCase(s, nameSegments[i] ?? ''),
+    );
+    return count === -1 ? segments.length : count;
+  };
 
-  return [
-    ...sortByDisplayName(valid.filter((p) => !p.nextFree)),
-    ...sortByDisplayName(valid.filter((p) => p.nextFree)),
-  ].slice(0, MAX_PROPOSITIONS);
+  return valid
+    .map((p) => ({ p, exactSegments: countExactLeadingSegments(p) }))
+    .sort(
+      (a, b) =>
+        b.exactSegments - a.exactSegments ||
+        Number(a.p.nextFree) - Number(b.p.nextFree) ||
+        compare(a.p.display_name, b.p.display_name),
+    )
+    .map(({ p }) => p)
+    .slice(0, MAX_PROPOSITIONS);
 }

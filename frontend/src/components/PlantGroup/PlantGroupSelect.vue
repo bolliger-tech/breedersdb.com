@@ -134,6 +134,12 @@ const autocreateRef = computed(() =>
 // ever highlighted.
 const userHighlightedProposition = ref<number | null>(null);
 watch(searchValue, () => (userHighlightedProposition.value = null));
+// the highlight is an index, which would point to another proposition in a
+// changed list
+watch(
+  () => autocreateRef.value?.propositions,
+  () => (userHighlightedProposition.value = null),
+);
 watch(
   () => plantGroupRef.value?.getOptionIndex(),
   (optionIndex) => {

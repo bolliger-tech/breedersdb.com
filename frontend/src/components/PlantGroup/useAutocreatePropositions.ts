@@ -41,6 +41,7 @@ const query = graphql(
     query PlantGroupAutocreateCandidates(
       $crossing: citext!
       $exactCrossing: citext!
+      $exactNameOverride: citext!
       $lotSegment: citext!
       $lotNameOverride: citext!
       $cultivarNameOverride: citext!
@@ -78,10 +79,22 @@ const query = graphql(
       ) @include(if: $readLotNameOverride) {
         ...autocreateLotFragment
       }
+      # many similar name overrides could push the exactly typed one beyond
+      # the limit of the queries above and below
+      lots_by_exact_name_override: lots(
+        where: { name_override: { _eq: $exactNameOverride } }
+      ) @include(if: $readLotNameOverride) {
+        ...autocreateLotFragment
+      }
       cultivars_by_name_override: cultivars(
         where: { name_override: { _ilike: $cultivarNameOverride } }
         order_by: { display_name: asc }
         limit: 100
+      ) @include(if: $readCultivarNameOverride) {
+        ...autocreateCultivarFragment
+      }
+      cultivars_by_exact_name_override: cultivars(
+        where: { name_override: { _eq: $exactNameOverride } }
       ) @include(if: $readCultivarNameOverride) {
         ...autocreateCultivarFragment
       }
@@ -102,6 +115,7 @@ export function useAutocreatePropositions({
   const queryVars = ref({
     crossing: '',
     exactCrossing: '',
+    exactNameOverride: '',
     lotSegment: '',
     lotNameOverride: '',
     cultivarNameOverride: '',
@@ -135,6 +149,7 @@ export function useAutocreatePropositions({
     queryVars.value = {
       crossing: buildContainsPattern(first),
       exactCrossing: first,
+      exactNameOverride: first,
       lotSegment: buildContainsPattern(second),
       lotNameOverride: buildContainsPattern(first),
       cultivarNameOverride: buildContainsPattern(first),
@@ -159,14 +174,22 @@ export function useAutocreatePropositions({
         ...data.value.lots_by_exact_crossing,
         ...data.value.lots_by_crossing,
         ...(data.value.lots_by_name_override ?? []),
+        ...(data.value.lots_by_exact_name_override ?? []),
       ].map((lot) => [lot.id, lot]),
+    );
+
+    const cultivarsWithNameOverrideById = new Map(
+      [
+        ...(data.value.cultivars_by_name_override ?? []),
+        ...(data.value.cultivars_by_exact_name_override ?? []),
+      ].map((cultivar) => [cultivar.id, cultivar]),
     );
 
     return buildPlantGroupPropositions(
       term.value,
       {
         lots: [...lotsById.values()],
-        cultivarsWithNameOverride: data.value.cultivars_by_name_override ?? [],
+        cultivarsWithNameOverride: [...cultivarsWithNameOverrideById.values()],
       },
       localizedSortPredicate,
     );

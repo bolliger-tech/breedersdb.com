@@ -81,7 +81,6 @@ const error = computed<
       ),
     };
 
-  // without input, data still holds the group of the previous input
   if (
     input.value &&
     data.value?.plant_groups[0]?.disabled &&

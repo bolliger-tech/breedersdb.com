@@ -58,8 +58,7 @@ export const entity = {
     inputMethod: '{entity} auswählen mit',
     scanQrCode: 'QR-code',
     labelId: 'Etiketten-ID',
-    labelIdHint:
-      'Beliebige Etiketten-ID. Eine Zahl ohne führende Nullen gilt als Etikett vom Typ «{entity}».',
+    labelIdHint: 'Führende Nullen können weggelassen werden.',
     labelIdInvalid: 'Ungültige Etiketten-ID',
     name: 'Name',
     plantGroupSelect: 'Gruppen-Name',

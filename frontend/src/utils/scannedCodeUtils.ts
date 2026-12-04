@@ -12,9 +12,6 @@ const entityTypeByPrefix = Object.fromEntries(
     .map(([entityType, utils]) => [utils.prefix, entityType]),
 ) as Record<string, LabelledEntityType>;
 
-// The relation from an entity to the one below it in the breeding hierarchy
-// (plant → plant group → cultivar → lot → crossing). Mother plants accept
-// plant codes to search for them.
 const childByEntityType: Partial<
   Record<
     LabelledEntityType,
@@ -112,10 +109,6 @@ export function isPickerLabelId(text: string) {
   return pickerLabelIdPattern.test(text);
 }
 
-// Resolves a label ID typed into a picker, or null if it isn't one. A
-// keyboard scanner types the full code, so only a short number is taken as a
-// label ID of shortLabelIdType: the picker entity's own type by default, or
-// plant if the user switched to plant label IDs.
 export function parseTypedLabelId(
   text: string,
   picker: PickerEntityType,

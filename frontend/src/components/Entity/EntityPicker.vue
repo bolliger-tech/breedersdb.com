@@ -111,8 +111,6 @@ export interface EntityPickerProps {
   entityType: PickerEntityType;
   error?: string | undefined;
   fetchError?: CombinedError | undefined;
-  // offers to read a short number as a plant label ID instead of one of the
-  // picker entity
   allowPlantLabelId?: boolean;
 }
 

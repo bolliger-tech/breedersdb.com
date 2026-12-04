@@ -65,8 +65,7 @@ export const entity = {
     inputMethod: 'Select {entity} by',
     scanQrCode: 'QR code',
     labelId: 'Label ID',
-    labelIdHint:
-      'Any label ID. A number without leading zeros counts as a {entity} label.',
+    labelIdHint: 'Leading zeros are optional.',
     labelIdInvalid: 'Invalid label ID',
     name: 'Name',
     plantGroupSelect: 'Group name',

@@ -22,19 +22,30 @@
       />
     </div>
 
-    <BaseInputLabel
-      v-else-if="inputMethod === 'label-id'"
-      :label="t('entity.picker.labelId')"
-    >
-      <EntityLabelIdInput
-        ref="inputRef"
-        v-model="typedLabelId"
-        :error-message="codeError"
-        :hint="t('entity.picker.labelIdHint', { entity: entityName })"
-        :prefix="labelIdPrefix"
-        @keyup.enter="onTypedLabelIdInput"
-      />
-    </BaseInputLabel>
+    <template v-else-if="inputMethod === 'label-id'">
+      <BaseInputLabel
+        v-if="allowPlantLabelId"
+        :label="t('entity.picker.labelType')"
+      >
+        <q-btn-toggle
+          v-model="shortLabelIdType"
+          :options="shortLabelIdTypeOptions"
+          size="sm"
+          toggle-color="primary"
+        />
+      </BaseInputLabel>
+
+      <BaseInputLabel :label="t('entity.picker.labelId')">
+        <EntityLabelIdInput
+          ref="inputRef"
+          v-model="typedLabelId"
+          :error-message="codeError"
+          :hint="t('entity.picker.labelIdHint')"
+          :prefix="labelIdPrefix"
+          @keyup.enter="onTypedLabelIdInput"
+        />
+      </BaseInputLabel>
+    </template>
 
     <PlantGroupSelect
       v-else-if="inputMethod === 'name' && entityType === 'plantGroup'"
@@ -74,7 +85,7 @@ import type { CombinedError } from '@urql/core';
 import type { QBtnToggleProps } from 'quasar';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
-import { toKebabCase } from 'src/utils/stringUtils';
+import { toKebabCase, uppercaseFirstLetter } from 'src/utils/stringUtils';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import BaseQrScanner from 'src/components/Base/BaseQrScanner/BaseQrScanner.vue';
 import EntityLabelIdInput from 'src/components/Entity/EntityLabelIdInput.vue';
@@ -103,6 +114,7 @@ export interface EntityPickerProps {
   entityType: PickerEntityType;
   error?: string | undefined;
   fetchError?: CombinedError | undefined;
+  allowPlantLabelId?: boolean;
 }
 
 const props = defineProps<EntityPickerProps>();
@@ -171,6 +183,22 @@ watch(inputMethod, (v) => {
   emitSelectedInput();
 });
 
+const shortLabelIdTypeStorageKey = computed(
+  () => `breedersdb-${toKebabCase(props.entityType)}-selector-short-label-id`,
+);
+// a short number is either the picker entity's own label ID or a plant's
+const shortLabelIdType = ref<PickerEntityType>(
+  props.allowPlantLabelId &&
+    localStorage.getItem(shortLabelIdTypeStorageKey.value) === 'plant'
+    ? 'plant'
+    : props.entityType,
+);
+watch(shortLabelIdType, (v) => {
+  localStorage.set(shortLabelIdTypeStorageKey.value, v);
+  // the typed number now means another label ID
+  onTypedLabelIdInput();
+});
+
 const inputMethodIsValid = computed(
   () =>
     inputMethod.value === 'qr-code' ||
@@ -220,14 +248,21 @@ const options = computed(() => {
   return options;
 });
 
+const shortLabelIdTypeOptions = computed(() =>
+  [props.entityType, 'plant' as const].map((type) => ({
+    value: type,
+    label: uppercaseFirstLetter(t(`base.entityName.${type}`, 1)),
+  })),
+);
+
 // plant label IDs have no letter prefix ('#' marks eliminated plants). Other
-// text, e.g. 8 digits of a plant label, isn't the picker entity's label ID,
-// so the prefix must not suggest it is.
+// text, e.g. 8 digits of a plant label, isn't a short label ID, so the prefix
+// must not suggest it is.
 const labelIdPrefix = computed(() =>
-  props.entityType === 'plant' ||
+  shortLabelIdType.value === 'plant' ||
   (typedLabelId.value && !isPickerLabelId(typedLabelId.value))
     ? undefined
-    : labelIdUtilsByEntityType[props.entityType].prefix,
+    : labelIdUtilsByEntityType[shortLabelIdType.value].prefix,
 );
 
 const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
@@ -278,7 +313,11 @@ function selectTypedLabelId() {
     return;
   }
 
-  const typed = parseTypedLabelId(typedLabelId.value, props.entityType);
+  const typed = parseTypedLabelId(
+    typedLabelId.value,
+    props.entityType,
+    shortLabelIdType.value,
+  );
   if (!typed) {
     wrongLabelError.value = t('entity.picker.labelIdInvalid');
     acceptedLabelId.value = null;

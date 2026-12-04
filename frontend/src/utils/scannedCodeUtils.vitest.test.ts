@@ -134,8 +134,21 @@ describe('parseTypedLabelId', () => {
       ['42', 'lot', 'L00000042'],
       ['1234567', 'lot', 'L01234567'],
     ] as const)('%s in the %s picker is %s', (text, picker, labelId) => {
-      expect(parseTypedLabelId(text, picker)).toEqual({
+      expect(parseTypedLabelId(text, picker, picker)).toEqual({
         entityType: picker,
+        accepted: true,
+        labelId,
+      });
+    });
+  });
+
+  describe('digits only, fewer than 8, short label IDs read as plant', () => {
+    it.each([
+      ['42', 'plantGroup', '00000042'],
+      ['1234567', 'cultivar', '01234567'],
+    ] as const)('%s in the %s picker is %s', (text, picker, labelId) => {
+      expect(parseTypedLabelId(text, picker, 'plant')).toEqual({
+        entityType: 'plant',
         accepted: true,
         labelId,
       });
@@ -146,7 +159,7 @@ describe('parseTypedLabelId', () => {
     it.each(['plant', 'plantGroup', 'cultivar', 'lot'] as const)(
       'in the %s picker',
       (picker) => {
-        expect(parseTypedLabelId('00012345', picker)).toEqual({
+        expect(parseTypedLabelId('00012345', picker, picker)).toEqual({
           entityType: 'plant',
           accepted: true,
           labelId: '00012345',
@@ -159,12 +172,12 @@ describe('parseTypedLabelId', () => {
     it.each(['plant', 'plantGroup', 'cultivar', 'lot'] as const)(
       'in the %s picker',
       (picker) => {
-        expect(parseTypedLabelId('#123', picker)).toEqual({
+        expect(parseTypedLabelId('#123', picker, picker)).toEqual({
           entityType: 'plant',
           accepted: true,
           labelId: '#00000123',
         });
-        expect(parseTypedLabelId('#00012345', picker)).toEqual({
+        expect(parseTypedLabelId('#00012345', picker, picker)).toEqual({
           entityType: 'plant',
           accepted: true,
           labelId: '#00012345',
@@ -207,7 +220,7 @@ describe('parseTypedLabelId', () => {
     it.each(cells)(
       '%s picker, %s is a %s code %s, accepted=%s',
       (picker, text, entityType, labelId, isAccepted) => {
-        expect(parseTypedLabelId(text, picker)).toEqual({
+        expect(parseTypedLabelId(text, picker, picker)).toEqual({
           entityType,
           accepted: isAccepted,
           labelId,
@@ -232,7 +245,7 @@ describe('parseTypedLabelId', () => {
       'G 7',
       ' 7',
     ])('%j', (text) => {
-      expect(parseTypedLabelId(text, 'lot')).toBeNull();
+      expect(parseTypedLabelId(text, 'lot', 'lot')).toBeNull();
     });
   });
 
@@ -244,7 +257,7 @@ describe('parseTypedLabelId', () => {
       ['G7', 'plantGroup', 'G00000007'],
       ['g12345678', 'plantGroup', 'G12345678'],
     ] as const)('%s is a %s code %s', (text, entityType, labelId) => {
-      expect(parseTypedLabelId(text, 'lot')).toEqual({
+      expect(parseTypedLabelId(text, 'lot', 'lot')).toEqual({
         entityType,
         accepted: true,
         labelId,

@@ -1,4 +1,3 @@
-import { findNextFreeCultivarNameSegment } from '../Cultivar/nextFreeCultivarNameSegment';
 import { PLANT_GROUP_NAME_SEGMENT_PATTERN } from './plantGroupNameSegment';
 
 const DEFAULT_GROUP_SEGMENT = 'S';
@@ -17,6 +16,8 @@ export interface LotCandidate {
   display_name: string;
   name_override: string | null;
   is_variety: boolean;
+  next_free_cultivar_name_segment: string | null;
+  // may hold only the cultivars matching the typed cultivar segment
   cultivars: CultivarCandidate[];
 }
 
@@ -66,9 +67,7 @@ function proposeNextFreeCultivar(
     return [];
   }
 
-  const cultivarSegment = findNextFreeCultivarNameSegment(
-    lot.cultivars.map((c) => c.name_segment),
-  );
+  const cultivarSegment = lot.next_free_cultivar_name_segment;
   if (cultivarSegment === null) {
     return [];
   }
@@ -134,7 +133,7 @@ function proposeInLot(
   return [...proposeGroups(matches), ...nextFreeCultivar];
 }
 
-function toGroupSegment(typed: string | undefined) {
+export function toGroupSegment(typed: string | undefined) {
   return typed || DEFAULT_GROUP_SEGMENT;
 }
 

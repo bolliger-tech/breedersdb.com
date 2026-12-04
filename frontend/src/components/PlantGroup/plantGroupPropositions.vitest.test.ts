@@ -22,8 +22,11 @@ function cultivar(
   };
 }
 
+// nextFreeCultivarNameSegment is computed by the server from all cultivars
+// of the lot, cultivars holds only the ones the query returned
 function lot(
   fullName: string,
+  nextFreeCultivarNameSegment: string | null,
   cultivars: [string, string[]?, string?][],
   {
     nameOverride = null,
@@ -36,6 +39,7 @@ function lot(
     display_name: displayName,
     name_override: nameOverride,
     is_variety: isVariety,
+    next_free_cultivar_name_segment: nextFreeCultivarNameSegment,
     cultivars: cultivars.map(([segment, groups, override]) =>
       cultivar(displayName, segment, groups, override ?? null),
     ),
@@ -44,13 +48,13 @@ function lot(
 
 // fixture from issue #350
 const lots = [
-  lot('TopRes.21A', [['001', ['A', 'OLD']], ['002'], ['005', ['NEU']]]),
-  lot('TopRes.22A', [['001', [], 'Rubinola']]),
-  lot('TopRes.23A', [['001', ['A']], ['002']]),
-  lot('TopResX.21A', [['001', ['A']]]),
-  lot('TopResX.23A', []),
-  lot('Other.20A', [['001'], ['002']], { nameOverride: 'MyLot' }),
-  lot('VARIETY.000', [['gala', ['A'], 'Gala']], { isVariety: true }),
+  lot('TopRes.21A', '003', [['001', ['A', 'OLD']], ['002'], ['005', ['NEU']]]),
+  lot('TopRes.22A', '002', [['001', [], 'Rubinola']]),
+  lot('TopRes.23A', '003', [['001', ['A']], ['002']]),
+  lot('TopResX.21A', '002', [['001', ['A']]]),
+  lot('TopResX.23A', '001', []),
+  lot('Other.20A', '003', [['001'], ['002']], { nameOverride: 'MyLot' }),
+  lot('VARIETY.000', '001', [['gala', ['A'], 'Gala']], { isVariety: true }),
 ];
 const candidates = {
   lots,
@@ -168,6 +172,32 @@ describe('buildPlantGroupPropositions', () => {
     expect(propose(term)).toEqual(expected);
   });
 
+  it('takes the next free cultivar from the lot, not from its cultivars', () => {
+    // the query returns only the cultivars matching the typed segment
+    const partial = lot('Part.25A', '004', [['002']]);
+    const result = propose('Part.25A.002.NEU', {
+      lots: [partial],
+      cultivarsWithNameOverride: [],
+    });
+
+    expect(result).toEqual(['+G Part.25A.002.NEU']);
+    expect(
+      propose('Part.25A.009.NEU', {
+        lots: [partial],
+        cultivarsWithNameOverride: [],
+      }),
+    ).toEqual(['+C Part.25A.004.NEU']);
+  });
+
+  it('proposes no new cultivar if the lot is full', () => {
+    expect(
+      propose('Full.25A.009.NEU', {
+        lots: [lot('Full.25A', null, [])],
+        cultivarsWithNameOverride: [],
+      }),
+    ).toEqual([]);
+  });
+
   it('proposes nothing if the group segment is invalid (case 19)', () => {
     expect(propose('TopRes.21A.001.NEU X')).toEqual([]);
   });
@@ -179,6 +209,7 @@ describe('buildPlantGroupPropositions', () => {
   it('proposes at most 10, groups in existing cultivars first', () => {
     const big = lot(
       'Big.25A',
+      '013',
       Array.from({ length: 12 }, (_, i): [string] => [
         String(i + 1).padStart(3, '0'),
       ]),
@@ -202,11 +233,11 @@ describe('buildPlantGroupPropositions', () => {
       // all sort before AB.21A and fill the limit
       const similarLots = ['AAB', 'AABB', 'AABX'].flatMap((crossing) =>
         ['121A', '21A', '21AA', '21AB'].map((lotName) =>
-          lot(`${crossing}.${lotName}`, [['001'], ['009']]),
+          lot(`${crossing}.${lotName}`, '002', [['001'], ['009']]),
         ),
       );
       const result = propose(term, {
-        lots: [...similarLots, lot('AB.21A', [['001'], ['002']])],
+        lots: [...similarLots, lot('AB.21A', '003', [['001'], ['002']])],
         cultivarsWithNameOverride: [],
       });
 

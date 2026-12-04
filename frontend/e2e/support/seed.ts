@@ -215,12 +215,13 @@ export class Seeder {
   }
 
   async cultivar(
-    opts: { lotId?: number } = {},
+    opts: { lotId?: number; nameSegment?: string } = {},
   ): Promise<
     IdRow & { label_id: string; name_segment: string; display_name: string }
   > {
     const lotId = opts.lotId ?? (await this.lot()).id;
-    const segment = String(this.created.length % 1000).padStart(3, '0');
+    const segment =
+      opts.nameSegment ?? String(this.created.length % 1000).padStart(3, '0');
     return this.insertOne(
       'cultivars',
       'cultivars_insert_input',

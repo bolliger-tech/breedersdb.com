@@ -106,24 +106,31 @@ const typedLabelIdPattern = new RegExp(
 );
 const pickerLabelIdPattern = new RegExp(`^\\d{1,${LABEL_ID_DIGITS - 1}}$`);
 
-// Tells if typed text is read as the picker entity's own label ID.
+// Tells if typed text is a short label ID: a number without prefix and
+// leading zeros.
 export function isPickerLabelId(text: string) {
   return pickerLabelIdPattern.test(text);
 }
 
 // Resolves a label ID typed into a picker, or null if it isn't one. A
-// keyboard scanner types the full code, so only a short number is taken as
-// the picker entity's own label ID, typed without prefix and leading zeros.
-export function parseTypedLabelId(text: string, picker: PickerEntityType) {
+// keyboard scanner types the full code, so only a short number is taken as a
+// label ID of shortLabelIdType: the picker entity's own type by default, or
+// plant if the user switched to plant label IDs.
+export function parseTypedLabelId(
+  text: string,
+  picker: PickerEntityType,
+  shortLabelIdType: PickerEntityType = picker,
+) {
   if (!typedLabelIdPattern.test(text)) return null;
 
   if (isPickerLabelId(text)) {
-    const utils = labelIdUtilsByEntityType[picker];
+    const utils = labelIdUtilsByEntityType[shortLabelIdType];
     const zeroFilled = utils.zeroFill(text);
     return {
-      entityType: picker,
+      entityType: shortLabelIdType,
       accepted: true,
-      labelId: picker === 'plant' ? zeroFilled : utils.addPrefix(zeroFilled),
+      labelId:
+        shortLabelIdType === 'plant' ? zeroFilled : utils.addPrefix(zeroFilled),
     };
   }
 

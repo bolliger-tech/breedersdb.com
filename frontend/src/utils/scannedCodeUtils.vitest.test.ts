@@ -142,6 +142,19 @@ describe('parseTypedLabelId', () => {
     });
   });
 
+  describe('digits only, fewer than 8, short label IDs read as plant', () => {
+    it.each([
+      ['42', 'plantGroup', '00000042'],
+      ['1234567', 'cultivar', '01234567'],
+    ] as const)('%s in the %s picker is %s', (text, picker, labelId) => {
+      expect(parseTypedLabelId(text, picker, 'plant')).toEqual({
+        entityType: 'plant',
+        accepted: true,
+        labelId,
+      });
+    });
+  });
+
   describe('digits only, exactly 8: plant label ID', () => {
     it.each(['plant', 'plantGroup', 'cultivar', 'lot'] as const)(
       'in the %s picker',

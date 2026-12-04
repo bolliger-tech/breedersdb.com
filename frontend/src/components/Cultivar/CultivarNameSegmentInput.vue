@@ -20,8 +20,8 @@
     unmasked-value
     :prefix="lot?.display_name || null"
     :next-free-name-segment="nextFreeNameSegment"
-    :loading="loading || fetchingCultivars || fetchingNameSegmentUnique"
-    :fetch-error="lotError || !!cultivarsError"
+    :loading="loading || fetchingNextFree || fetchingNameSegmentUnique"
+    :fetch-error="lotError || !!nextFreeError"
   >
     <template #explainerFullNameListItems>
       <i18n-t tag="li" keypath="cultivars.explainer.1.base" scope="global">
@@ -70,7 +70,6 @@
 </template>
 
 <script setup lang="ts">
-import { findNextFreeCultivarNameSegment } from './nextFreeCultivarNameSegment';
 import EntityNameSegmentInput from 'src/components/Entity/Edit/EntityNameSegmentInput.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQuery } from '@urql/vue';
@@ -102,25 +101,29 @@ const { t } = useI18n();
 
 const currentYear = parseInt(new Date().getFullYear().toString().slice(-2));
 
-const cultivarsQuery = graphql(`
-  query Cultivars($lotId: Int!) {
-    cultivars(where: { lot_id: { _eq: $lotId } }) {
+const nextFreeQuery = graphql(`
+  query CultivarNextFreeNameSegment($lotId: Int!, $excludeCultivarId: Int) {
+    lots_by_pk(id: $lotId) {
       id
-      name_segment
+      next_free_cultivar_name_segment(
+        args: { exclude_cultivar_id: $excludeCultivarId }
+      )
     }
   }
 `);
-const cultivarsQueryVariables = computed(() => ({
+const nextFreeQueryVariables = computed(() => ({
   lotId: props.lot?.id as number, // paused without a lot
+  // the edited cultivar may keep its own segment
+  excludeCultivarId: props.cultivarId ?? null,
 }));
 const {
-  data: cultivarsData,
-  error: cultivarsError,
-  fetching: fetchingCultivars,
+  data: nextFreeData,
+  error: nextFreeError,
+  fetching: fetchingNextFree,
   ...urql
 } = useQuery({
-  query: cultivarsQuery,
-  variables: cultivarsQueryVariables,
+  query: nextFreeQuery,
+  variables: nextFreeQueryVariables,
   pause: !props.lot,
   context: { additionalTypenames: ['cultivars'] },
   requestPolicy: 'cache-and-network',
@@ -132,20 +135,14 @@ watch(
       urql.resume();
     } else {
       urql.pause();
-      cultivarsData.value = undefined;
+      nextFreeData.value = undefined;
     }
   },
 );
 
-const nextFreeNameSegment = computed(() => {
-  if (!cultivarsData.value) {
-    return null;
-  }
-  const takenSegments = cultivarsData.value.cultivars
-    .filter((c) => c.id !== props.cultivarId) // Exclude current cultivar
-    .map((c) => c.name_segment);
-  return findNextFreeCultivarNameSegment(takenSegments);
-});
+const nextFreeNameSegment = computed(
+  () => nextFreeData.value?.lots_by_pk?.next_free_cultivar_name_segment ?? null,
+);
 
 const additionalWhere = computed(() => {
   if (!props.lot?.id) {

@@ -63,6 +63,30 @@ test('cultivars can be created, viewed, edited and deleted', async ({
   );
 });
 
+// Editing a cultivar must not count its own segment as taken, or it could not
+// keep it.
+test('the breeding name auto-fills the next free segment of the lot', async ({
+  page,
+  seed,
+}) => {
+  const lot = await seed.lot();
+  const first = await seed.cultivar({ lotId: lot.id, nameSegment: '001' });
+  await seed.cultivar({ lotId: lot.id, nameSegment: '003' });
+  const autoFill = page.getByRole('button', { name: 'Auto-fill' });
+  const segmentInput = formField(page, 'Breeding name').locator('input');
+
+  await page.goto('/#/cultivars/new');
+  await selectOption(page, formField(page, 'Lot'), lot.full_name);
+  await autoFill.click();
+  await expect(segmentInput).toHaveValue('002');
+
+  await page.goto(`/#/cultivars/${first.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await segmentInput.fill('');
+  await autoFill.click();
+  await expect(segmentInput).toHaveValue('001');
+});
+
 // Moving a cultivar to a lot that descends from it would close an ancestry
 // cycle: the field rejects it before saving.
 test('a cultivar cannot move to a lot that descends from it', async ({

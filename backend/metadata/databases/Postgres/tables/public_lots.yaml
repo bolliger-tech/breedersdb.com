@@ -38,6 +38,13 @@ computed_fields:
         schema: public
       table_argument: lots_row
     comment: Whether the given crossing descends from this lot. If so, the lot can't be moved to this crossing (ancestry cycle).
+  - name: next_free_cultivar_name_segment
+    definition:
+      function:
+        name: lots_next_free_cultivar_name_segment
+        schema: public
+      table_argument: lots_row
+    comment: The first of 001…999 that no cultivar of this lot uses as name segment, null if all are taken. The cultivar exclude_cultivar_id does not count as taken.
 insert_permissions:
   - role: user
     permission:
@@ -81,6 +88,7 @@ select_permissions:
         - seed_tray
       computed_fields:
         - has_descendant_crossing
+        - next_free_cultivar_name_segment
       filter: {}
       allow_aggregations: true
     comment: ""

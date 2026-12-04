@@ -5,6 +5,7 @@ import { useLocalizedSort } from 'src/composables/useLocalizedSort';
 import {
   buildPlantGroupPropositions,
   findFittingNameStructures,
+  toGroupSegment,
 } from './plantGroupPropositions';
 
 const autocreateCultivarFragment = graphql(`
@@ -13,21 +14,75 @@ const autocreateCultivarFragment = graphql(`
     display_name
     name_segment
     name_override
-    plant_groups {
-      name_segment
-    }
   }
 `);
 
-const autocreateLotFragment = graphql(
+const autocreateLotFragment = graphql(`
+  fragment autocreateLotFragment on lots @_unmask {
+    id
+    display_name
+    name_override
+    is_variety
+    next_free_cultivar_name_segment
+  }
+`);
+
+// The typed segments sit at different positions per name structure, hence one
+// fragment with its own variables per structure. Only the cultivars matching
+// the typed cultivar segment and only the typed plant group are loaded: lots
+// can hold hundreds of cultivars.
+const autocreateCrossingLotFragment = graphql(
   `
-    fragment autocreateLotFragment on lots @_unmask {
-      id
-      display_name
-      name_override
-      is_variety
-      cultivars {
+    fragment autocreateCrossingLotFragment on lots @_unmask {
+      ...autocreateLotFragment
+      cultivars(
+        where: {
+          name_override: { _is_null: true }
+          name_segment: { _ilike: $crossingLotCultivarSegment }
+        }
+      ) @include(if: $readCrossingLotCultivars) {
         ...autocreateCultivarFragment
+        plant_groups(
+          where: { name_segment: { _eq: $crossingLotGroupSegment } }
+        ) {
+          name_segment
+        }
+      }
+    }
+  `,
+  [autocreateLotFragment, autocreateCultivarFragment],
+);
+
+const autocreateLotWithNameOverrideFragment = graphql(
+  `
+    fragment autocreateLotWithNameOverrideFragment on lots @_unmask {
+      ...autocreateLotFragment
+      cultivars(
+        where: {
+          name_override: { _is_null: true }
+          name_segment: { _ilike: $lotNameOverrideCultivarSegment }
+        }
+      ) {
+        ...autocreateCultivarFragment
+        plant_groups(
+          where: { name_segment: { _eq: $lotNameOverrideGroupSegment } }
+        ) {
+          name_segment
+        }
+      }
+    }
+  `,
+  [autocreateLotFragment, autocreateCultivarFragment],
+);
+
+const autocreateCultivarWithNameOverrideFragment = graphql(
+  `
+    fragment autocreateCultivarWithNameOverrideFragment on cultivars @_unmask {
+      ...autocreateCultivarFragment
+      plant_groups(
+        where: { name_segment: { _eq: $cultivarNameOverrideGroupSegment } }
+      ) {
+        name_segment
       }
     }
   `,
@@ -47,6 +102,12 @@ const query = graphql(
       $cultivarNameOverride: citext!
       $readLotNameOverride: Boolean!
       $readCultivarNameOverride: Boolean!
+      $crossingLotCultivarSegment: citext!
+      $crossingLotGroupSegment: citext!
+      $readCrossingLotCultivars: Boolean!
+      $lotNameOverrideCultivarSegment: citext!
+      $lotNameOverrideGroupSegment: citext!
+      $cultivarNameOverrideGroupSegment: citext!
     ) {
       lots_by_crossing: lots(
         where: {
@@ -57,7 +118,7 @@ const query = graphql(
         order_by: { display_name: asc }
         limit: 100
       ) {
-        ...autocreateLotFragment
+        ...autocreateCrossingLotFragment
       }
       # many similar crossings could push the exactly typed one beyond the
       # limit of lots_by_crossing
@@ -70,37 +131,41 @@ const query = graphql(
         order_by: { display_name: asc }
         limit: 100
       ) {
-        ...autocreateLotFragment
+        ...autocreateCrossingLotFragment
       }
       lots_by_name_override: lots(
         where: { name_override: { _ilike: $lotNameOverride } }
         order_by: { display_name: asc }
         limit: 100
       ) @include(if: $readLotNameOverride) {
-        ...autocreateLotFragment
+        ...autocreateLotWithNameOverrideFragment
       }
       # many similar name overrides could push the exactly typed one beyond
       # the limit of the queries above and below
       lots_by_exact_name_override: lots(
         where: { name_override: { _eq: $exactNameOverride } }
       ) @include(if: $readLotNameOverride) {
-        ...autocreateLotFragment
+        ...autocreateLotWithNameOverrideFragment
       }
       cultivars_by_name_override: cultivars(
         where: { name_override: { _ilike: $cultivarNameOverride } }
         order_by: { display_name: asc }
         limit: 100
       ) @include(if: $readCultivarNameOverride) {
-        ...autocreateCultivarFragment
+        ...autocreateCultivarWithNameOverrideFragment
       }
       cultivars_by_exact_name_override: cultivars(
         where: { name_override: { _eq: $exactNameOverride } }
       ) @include(if: $readCultivarNameOverride) {
-        ...autocreateCultivarFragment
+        ...autocreateCultivarWithNameOverrideFragment
       }
     }
   `,
-  [autocreateLotFragment, autocreateCultivarFragment],
+  [
+    autocreateCrossingLotFragment,
+    autocreateLotWithNameOverrideFragment,
+    autocreateCultivarWithNameOverrideFragment,
+  ],
 );
 
 function buildContainsPattern(segment: string) {
@@ -121,6 +186,12 @@ export function useAutocreatePropositions({
     cultivarNameOverride: '',
     readLotNameOverride: false,
     readCultivarNameOverride: false,
+    crossingLotCultivarSegment: '',
+    crossingLotGroupSegment: '',
+    readCrossingLotCultivars: false,
+    lotNameOverrideCultivarSegment: '',
+    lotNameOverrideGroupSegment: '',
+    cultivarNameOverrideGroupSegment: '',
   });
 
   const { data, error, fetching, ...urqlQuery } = useQuery({
@@ -144,7 +215,7 @@ export function useAutocreatePropositions({
   async function fetchPropositions() {
     if (!anyStructureFits.value) return;
 
-    const [first = '', second = ''] = term.value.split('.');
+    const [first = '', second = '', third, fourth] = term.value.split('.');
 
     queryVars.value = {
       crossing: buildContainsPattern(first),
@@ -155,6 +226,16 @@ export function useAutocreatePropositions({
       cultivarNameOverride: buildContainsPattern(first),
       readLotNameOverride: structures.value.lotNameOverride,
       readCultivarNameOverride: structures.value.cultivarNameOverride,
+      // crossing.lot.cultivar.group
+      crossingLotCultivarSegment: buildContainsPattern(third ?? ''),
+      crossingLotGroupSegment: toGroupSegment(fourth),
+      // without a typed cultivar, only the next free cultivar is proposed
+      readCrossingLotCultivars: third !== undefined,
+      // lotNameOverride.cultivar.group
+      lotNameOverrideCultivarSegment: buildContainsPattern(second),
+      lotNameOverrideGroupSegment: toGroupSegment(third),
+      // cultivarNameOverride.group
+      cultivarNameOverrideGroupSegment: toGroupSegment(second),
     };
 
     await nextTick();
@@ -178,7 +259,7 @@ export function useAutocreatePropositions({
         ...data.value.lots_by_crossing,
         ...(data.value.lots_by_name_override ?? []),
         ...(data.value.lots_by_exact_name_override ?? []),
-      ].map((lot) => [lot.id, lot]),
+      ].map((lot) => [lot.id, { ...lot, cultivars: lot.cultivars ?? [] }]),
     );
 
     const cultivarsWithNameOverrideById = new Map(

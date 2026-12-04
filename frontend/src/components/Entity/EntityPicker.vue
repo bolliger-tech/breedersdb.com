@@ -23,16 +23,17 @@
     </div>
 
     <template v-else-if="inputMethod === 'label-id'">
-      <template v-if="allowPlantLabelId">
-        <BaseInputLabel :label="t('entity.picker.labelType')">
-          <q-btn-toggle
-            v-model="shortLabelIdType"
-            :options="shortLabelIdTypeOptions"
-            size="sm"
-            toggle-color="primary"
-          />
-        </BaseInputLabel>
-      </template>
+      <BaseInputLabel
+        v-if="allowPlantLabelId"
+        :label="t('entity.picker.labelType')"
+      >
+        <q-btn-toggle
+          v-model="shortLabelIdType"
+          :options="shortLabelIdTypeOptions"
+          size="sm"
+          toggle-color="primary"
+        />
+      </BaseInputLabel>
 
       <BaseInputLabel :label="t('entity.picker.labelId')">
         <EntityLabelIdInput

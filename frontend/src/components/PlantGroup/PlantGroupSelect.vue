@@ -14,7 +14,7 @@
     filter-with-wildcards-around-dots
     @input-value="($event) => (searchValue = $event)"
     @keydown.down="onKeydownDown"
-    @keydown.enter="() => !hasOptions && autocreateRef?.selectFirst()"
+    @keydown.enter="onKeydownEnter"
   >
     <!-- no-option renders without existing options, after-options below them -->
     <template
@@ -135,6 +135,15 @@ function onKeydownDown(event: KeyboardEvent) {
     // keep the select from wrapping around to its first option
     event.preventDefault();
   }
+}
+
+function onKeydownEnter(event: KeyboardEvent) {
+  if (hasOptions.value) return;
+
+  // the select would close its menu, which unmounts the proposals before the
+  // created plant group is selected
+  event.preventDefault();
+  autocreateRef.value?.selectFirst();
 }
 
 async function onAutocreateSelect(plantGroupId: number) {

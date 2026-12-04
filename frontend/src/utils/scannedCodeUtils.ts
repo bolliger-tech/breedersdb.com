@@ -112,7 +112,7 @@ export function isPickerLabelId(text: string) {
 export function parseTypedLabelId(
   text: string,
   picker: PickerEntityType,
-  shortLabelIdType: PickerEntityType = picker,
+  shortLabelIdType: PickerEntityType,
 ) {
   if (!typedLabelIdPattern.test(text)) return null;
 

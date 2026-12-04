@@ -257,11 +257,11 @@ export class Seeder {
   ): Promise<IdRow & { label_id: string }> {
     const plantGroupId = opts.plantGroupId ?? (await this.plantGroup()).id;
     const seeded = this.labelId();
-    const unprefixed = opts.leadingZero
+    const digits = opts.leadingZero
       ? '0' + seeded.slice(0, 2) + seeded.slice(3)
       : seeded;
     // the DB's #-prefix trigger runs on update only, so prefix on insert here
-    const labelId = (opts.dateEliminated ? '#' : '') + unprefixed;
+    const labelId = (opts.dateEliminated ? '#' : '') + digits;
     return this.insertOne(
       'plants',
       'plants_insert_input',

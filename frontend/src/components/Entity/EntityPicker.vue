@@ -39,9 +39,7 @@
           ref="inputRef"
           v-model="typedLabelId"
           :error-message="codeError"
-          :hint="
-            t('entity.picker.labelIdHint', { entity: shortLabelIdTypeName })
-          "
+          :hint="t('entity.picker.labelIdHint')"
           :prefix="labelIdPrefix"
           @keyup.enter="onTypedLabelIdInput"
         />
@@ -187,11 +185,11 @@ watch(inputMethod, (v) => {
 const shortLabelIdTypeStorageKey = computed(
   () => `breedersdb-${toKebabCase(props.entityType)}-selector-short-label-id`,
 );
+// a short number is either the picker entity's own label ID or a plant's
 const shortLabelIdType = ref<PickerEntityType>(
-  props.allowPlantLabelId
-    ? (localStorage.getItem<PickerEntityType>(
-        shortLabelIdTypeStorageKey.value,
-      ) ?? props.entityType)
+  props.allowPlantLabelId &&
+    localStorage.getItem(shortLabelIdTypeStorageKey.value) === 'plant'
+    ? 'plant'
     : props.entityType,
 );
 watch(shortLabelIdType, (v) => {
@@ -267,9 +265,6 @@ const labelIdPrefix = computed(() =>
 );
 
 const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
-const shortLabelIdTypeName = computed(() =>
-  t(`base.entityName.${shortLabelIdType.value}`, 1),
-);
 
 // The scanner reports a code on every frame while it is in view. Failed
 // lookups aren't cached, so offline every frame would send a request. Look a

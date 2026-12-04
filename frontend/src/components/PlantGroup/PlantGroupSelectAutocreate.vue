@@ -169,6 +169,9 @@ watch([savingCultivar, savingPlantGropup], () => {
 });
 
 async function select(proposition: NonNullable<typeof propositions.value>[0]) {
+  // the menu stays open while saving, so enter or a click may come again
+  if (savingCultivar.value || savingPlantGropup.value) return;
+
   const resp =
     'cultivar' in proposition.entity
       ? await urqlCultivarMutation.executeMutation({

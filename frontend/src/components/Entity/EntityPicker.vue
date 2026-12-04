@@ -22,27 +22,31 @@
       />
     </div>
 
-    <BaseInputLabel
-      v-else-if="inputMethod === 'label-id'"
-      :label="t('entity.picker.labelId')"
-    >
-      <template v-if="allowPlantLabelId" #label-action>
-        <q-btn-toggle
-          v-model="shortLabelIdType"
-          :options="shortLabelIdTypeOptions"
-          size="sm"
-          toggle-color="primary"
-        />
+    <template v-else-if="inputMethod === 'label-id'">
+      <template v-if="allowPlantLabelId">
+        <BaseInputLabel :label="t('entity.picker.labelType')">
+          <q-btn-toggle
+            v-model="shortLabelIdType"
+            :options="shortLabelIdTypeOptions"
+            size="sm"
+            toggle-color="primary"
+          />
+        </BaseInputLabel>
       </template>
-      <EntityLabelIdInput
-        ref="inputRef"
-        v-model="typedLabelId"
-        :error-message="codeError"
-        :hint="t('entity.picker.labelIdHint', { entity: shortLabelIdTypeName })"
-        :prefix="labelIdPrefix"
-        @keyup.enter="onTypedLabelIdInput"
-      />
-    </BaseInputLabel>
+
+      <BaseInputLabel :label="t('entity.picker.labelId')">
+        <EntityLabelIdInput
+          ref="inputRef"
+          v-model="typedLabelId"
+          :error-message="codeError"
+          :hint="
+            t('entity.picker.labelIdHint', { entity: shortLabelIdTypeName })
+          "
+          :prefix="labelIdPrefix"
+          @keyup.enter="onTypedLabelIdInput"
+        />
+      </BaseInputLabel>
+    </template>
 
     <PlantGroupSelect
       v-else-if="inputMethod === 'name' && entityType === 'plantGroup'"

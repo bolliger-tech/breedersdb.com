@@ -156,7 +156,7 @@ test('the plant group picker reads a short number as a plant label id on request
     `Group G${plant.label_id} not found`,
   );
 
-  await formField(page, 'Label ID')
+  await formField(page, 'Label type')
     .getByRole('button', { name: 'Plant', exact: true })
     .click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
@@ -171,7 +171,7 @@ test('the plant group picker reads a short number as a plant label id on request
     shortLabelId,
   );
   await expect(
-    formField(page, 'Label ID').getByRole('button', {
+    formField(page, 'Label type').getByRole('button', {
       name: 'Plant',
       exact: true,
     }),

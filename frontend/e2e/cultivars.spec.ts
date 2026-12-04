@@ -162,8 +162,10 @@ test('the cultivar picker selects the cultivar of a short plant label id on requ
     'label-id',
     form.name,
   );
+  await formField(page, 'Label type')
+    .getByRole('button', { name: 'Plant', exact: true })
+    .click();
   const field = formField(page, 'Label ID');
-  await field.getByRole('button', { name: 'Plant', exact: true }).click();
   await field.locator('input').fill(plant.label_id.replace(/^0+/, ''));
   await field.locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toContainText(

@@ -67,6 +67,7 @@ export const entity = {
     labelId: 'Label ID',
     labelIdHint: 'Leading zeros are optional.',
     labelIdInvalid: 'Invalid label ID',
+    labelType: 'Label type',
     name: 'Name',
     plantGroupSelect: 'Group name',
     cultivarName: 'Cultivar name',

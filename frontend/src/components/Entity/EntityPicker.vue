@@ -26,11 +26,19 @@
       v-else-if="inputMethod === 'label-id'"
       :label="t('entity.picker.labelId')"
     >
+      <template v-if="allowPlantLabelId" #label-action>
+        <q-btn-toggle
+          v-model="shortLabelIdType"
+          :options="shortLabelIdTypeOptions"
+          size="sm"
+          toggle-color="primary"
+        />
+      </template>
       <EntityLabelIdInput
         ref="inputRef"
         v-model="typedLabelId"
         :error-message="codeError"
-        :hint="t('entity.picker.labelIdHint', { entity: entityName })"
+        :hint="t('entity.picker.labelIdHint', { entity: shortLabelIdTypeName })"
         :prefix="labelIdPrefix"
         @keyup.enter="onTypedLabelIdInput"
       />
@@ -74,7 +82,7 @@ import type { CombinedError } from '@urql/core';
 import type { QBtnToggleProps } from 'quasar';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
-import { toKebabCase } from 'src/utils/stringUtils';
+import { toKebabCase, uppercaseFirstLetter } from 'src/utils/stringUtils';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import BaseQrScanner from 'src/components/Base/BaseQrScanner/BaseQrScanner.vue';
 import EntityLabelIdInput from 'src/components/Entity/EntityLabelIdInput.vue';
@@ -103,6 +111,9 @@ export interface EntityPickerProps {
   entityType: PickerEntityType;
   error?: string | undefined;
   fetchError?: CombinedError | undefined;
+  // offers to read a short number as a plant label ID instead of one of the
+  // picker entity
+  allowPlantLabelId?: boolean;
 }
 
 const props = defineProps<EntityPickerProps>();
@@ -171,6 +182,22 @@ watch(inputMethod, (v) => {
   emitSelectedInput();
 });
 
+const shortLabelIdTypeStorageKey = computed(
+  () => `breedersdb-${toKebabCase(props.entityType)}-selector-short-label-id`,
+);
+const shortLabelIdType = ref<PickerEntityType>(
+  props.allowPlantLabelId
+    ? (localStorage.getItem<PickerEntityType>(
+        shortLabelIdTypeStorageKey.value,
+      ) ?? props.entityType)
+    : props.entityType,
+);
+watch(shortLabelIdType, (v) => {
+  localStorage.set(shortLabelIdTypeStorageKey.value, v);
+  // the typed number now means another label ID
+  onTypedLabelIdInput();
+});
+
 const inputMethodIsValid = computed(
   () =>
     inputMethod.value === 'qr-code' ||
@@ -220,17 +247,27 @@ const options = computed(() => {
   return options;
 });
 
+const shortLabelIdTypeOptions = computed(() =>
+  [props.entityType, 'plant' as const].map((type) => ({
+    value: type,
+    label: uppercaseFirstLetter(t(`base.entityName.${type}`, 1)),
+  })),
+);
+
 // plant label IDs have no letter prefix ('#' marks eliminated plants). Other
-// text, e.g. 8 digits of a plant label, isn't the picker entity's label ID,
-// so the prefix must not suggest it is.
+// text, e.g. 8 digits of a plant label, isn't a short label ID, so the prefix
+// must not suggest it is.
 const labelIdPrefix = computed(() =>
-  props.entityType === 'plant' ||
+  shortLabelIdType.value === 'plant' ||
   (typedLabelId.value && !isPickerLabelId(typedLabelId.value))
     ? undefined
-    : labelIdUtilsByEntityType[props.entityType].prefix,
+    : labelIdUtilsByEntityType[shortLabelIdType.value].prefix,
 );
 
 const entityName = computed(() => t(`base.entityName.${props.entityType}`, 1));
+const shortLabelIdTypeName = computed(() =>
+  t(`base.entityName.${shortLabelIdType.value}`, 1),
+);
 
 // The scanner reports a code on every frame while it is in view. Failed
 // lookups aren't cached, so offline every frame would send a request. Look a
@@ -278,7 +315,11 @@ function selectTypedLabelId() {
     return;
   }
 
-  const typed = parseTypedLabelId(typedLabelId.value, props.entityType);
+  const typed = parseTypedLabelId(
+    typedLabelId.value,
+    props.entityType,
+    shortLabelIdType.value,
+  );
   if (!typed) {
     wrongLabelError.value = t('entity.picker.labelIdInvalid');
     acceptedLabelId.value = null;

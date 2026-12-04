@@ -1,4 +1,4 @@
-import { enterPickerLabelId } from './support/attribute-flow';
+import { enterPickerLabelId, walkToEntityStep } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
@@ -140,6 +140,32 @@ test('the cultivar picker selects the cultivar of a plant group label id', async
     'cultivar',
     group.label_id,
   );
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(
+    cultivar.display_name,
+  );
+});
+
+test('the cultivar picker selects the cultivar of a short plant label id on request', async ({
+  page,
+  seed,
+}) => {
+  const cultivar = await seed.cultivar();
+  const group = await seed.plantGroup({ cultivarId: cultivar.id });
+  const plant = await seed.plant({ plantGroupId: group.id, leadingZero: true });
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+
+  await walkToEntityStep(
+    page,
+    '/#/cultivars/attribute',
+    'cultivar',
+    'label-id',
+    form.name,
+  );
+  const field = formField(page, 'Label ID');
+  await field.getByRole('button', { name: 'Plant', exact: true }).click();
+  await field.locator('input').fill(plant.label_id.replace(/^0+/, ''));
+  await field.locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     cultivar.display_name,
   );

@@ -4,6 +4,7 @@
     entity-type="plantGroup"
     :error="error?.message"
     :fetch-error="fetchError"
+    allow-plant-label-id
     @input="
       {
         input = $event;

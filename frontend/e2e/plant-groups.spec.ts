@@ -134,6 +134,53 @@ test('the plant group picker reads a typed plant code as a plant', async ({
   );
 });
 
+// The switch next to the label ID field tells whether a short number is a
+// group or a plant label ID. Switching reads the typed number again, and the
+// choice is kept across page loads.
+test('the plant group picker reads a short number as a plant label id on request', async ({
+  page,
+  seed,
+}) => {
+  const group = await seed.plantGroup();
+  const plant = await seed.plant({ plantGroupId: group.id, leadingZero: true });
+  const shortLabelId = plant.label_id.replace(/^0+/, '');
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    shortLabelId,
+  );
+  await expect(formField(page, 'Label ID')).toContainText(
+    `Group G${plant.label_id} not found`,
+  );
+
+  await formField(page, 'Label ID')
+    .getByRole('button', { name: 'Plant', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    group.label_id,
+  );
+
+  await enterPickerLabelId(
+    page,
+    seed,
+    '/#/groups/attribute',
+    'plant-group',
+    shortLabelId,
+  );
+  await expect(
+    formField(page, 'Label ID').getByRole('button', {
+      name: 'Plant',
+      exact: true,
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    group.label_id,
+  );
+});
+
 test('the plant group picker rejects a lot label', async ({ page, seed }) => {
   await enterPickerLabelId(
     page,

@@ -11,11 +11,12 @@
   </q-item>
   <template v-else-if="searchValue.includes('.') && propositions?.length">
     <q-item
-      v-for="proposition in propositions"
+      v-for="(proposition, index) in propositions"
       :id="`plant-group-select-${proposition.display_name}`"
       :key="proposition.display_name"
       clickable
-      @keydown.down="focusNext"
+      :focused="index === highlighted"
+      manual-focus
       @click="select(proposition)"
     >
       <q-item-section>
@@ -65,7 +66,7 @@
 <script setup lang="ts">
 import { QItem } from 'quasar';
 import { useI18n } from 'src/composables/useI18n';
-import { ref, watch, onBeforeUnmount, toRefs } from 'vue';
+import { computed, watch, onBeforeUnmount, toRefs, nextTick } from 'vue';
 import { graphql } from 'src/graphql';
 import type { CombinedError } from '@urql/vue';
 import { useMutation } from '@urql/vue';
@@ -75,6 +76,8 @@ export interface PlantGroupSelectAutocreateProps {
   searchValue: string;
   // when shown below existing options, the empty state would be misleading
   hideNoResults?: boolean;
+  // index of the proposition highlighted by keyboard navigation
+  highlighted?: number | null;
 }
 
 const props = defineProps<PlantGroupSelectAutocreateProps>();
@@ -90,46 +93,29 @@ const emit = defineEmits<{
   select: [number];
 }>();
 
+const propositionCount = computed(() =>
+  searchValue.value.includes('.') ? (propositions.value?.length ?? 0) : 0,
+);
+
 defineExpose({
-  focusFirst,
-  selectFirst,
+  propositionCount,
+  selectAt,
 });
 
 const { t } = useI18n();
 
-const selectedItem = ref<number | null>(null);
-
-function focusFirst() {
-  selectedItem.value = null;
-  return focusNext();
-}
-
-// returns whether a proposition got the focus
-function focusNext() {
-  if (!propositions.value) {
-    selectedItem.value = null;
-    return false;
-  }
-
-  if (selectedItem.value === null) {
-    selectedItem.value = 0;
-  } else {
-    selectedItem.value = (selectedItem.value + 1) % propositions.value.length;
-  }
-
-  const displayName = propositions.value[selectedItem.value]?.display_name;
-
-  if (!displayName) {
-    return false;
-  }
-
-  const item = document.getElementById(`plant-group-select-${displayName}`);
-  if (!item) {
-    return false;
-  }
-  item.focus();
-  return true;
-}
+watch(
+  () => props.highlighted,
+  async (index) => {
+    const displayName =
+      typeof index === 'number' && propositions.value?.[index]?.display_name;
+    if (!displayName) return;
+    await nextTick();
+    document
+      .getElementById(`plant-group-select-${displayName}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  },
+);
 
 const insertCultivarMutation = graphql(`
   mutation InsertCultivar(
@@ -220,16 +206,8 @@ async function select(proposition: NonNullable<typeof propositions.value>[0]) {
   emit('select', groupId);
 }
 
-async function selectFirst() {
-  if (!propositions.value) {
-    return;
-  }
-
-  const proposition =
-    selectedItem.value !== null && propositions.value[selectedItem.value]
-      ? propositions.value[selectedItem.value]
-      : propositions.value[0];
-
+async function selectAt(index: number) {
+  const proposition = propositions.value?.[index];
   if (!proposition) {
     return;
   }

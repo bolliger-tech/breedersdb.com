@@ -12,8 +12,9 @@
     :required="required"
     :rules="rules"
     filter-with-wildcards-around-dots
-    @input-value="($event) => (searchValue = $event)"
-    @keydown.down="onKeydownDown"
+    @filter="($event) => (searchValue = $event)"
+    @keydown.down="(event: KeyboardEvent) => onKeydownArrow(event, 1)"
+    @keydown.up="(event: KeyboardEvent) => onKeydownArrow(event, -1)"
     @keydown.enter="onKeydownEnter"
   >
     <!-- no-option renders without existing options, after-options below them -->
@@ -28,6 +29,7 @@
         :ref="(el) => (autocreateRefs[slot] = el as AutocreateInstance | null)"
         :search-value="searchValue"
         :hide-no-results="slot === 'after-options'"
+        :highlighted="highlightedProposition"
         @saving="savingAutocreate = $event"
         @save-error="saveAutocreateError = $event"
         @select="onAutocreateSelect"
@@ -38,7 +40,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { graphql } from 'src/graphql';
 import type { CombinedError } from '@urql/vue';
 import { useQuery } from '@urql/vue';
@@ -113,8 +115,6 @@ const autocreateRefs = ref<
   Partial<Record<'no-option' | 'after-options', AutocreateInstance | null>>
 >({});
 
-// with existing options listed, enter picks the first existing option
-// instead of creating a plant group
 const hasOptions = computed(
   () => !!plantGroupRef.value?.filteredOptions.length,
 );
@@ -123,27 +123,59 @@ const autocreateRef = computed(
   () => autocreateRefs.value[hasOptions.value ? 'after-options' : 'no-option'],
 );
 
-// arrow down moves through the existing options first, then into the
-// proposals below them
-function onKeydownDown(event: KeyboardEvent) {
-  const optionCount = plantGroupRef.value?.filteredOptions.length ?? 0;
-  const isLastOptionHighlighted =
-    plantGroupRef.value?.getOptionIndex() === optionCount - 1;
-  if (optionCount && !isLastOptionHighlighted) return;
+// the select highlights its options itself, the propositions below them are
+// highlighted from here. the focus stays in the input.
+const keyboardHighlightedProposition = ref<number | null>(null);
+watch(searchValue, () => (keyboardHighlightedProposition.value = null));
 
-  if (autocreateRef.value?.focusFirst()) {
-    // keep the select from wrapping around to its first option
+// without existing options, enter creates the first proposition
+const highlightedProposition = computed(
+  () => keyboardHighlightedProposition.value ?? (hasOptions.value ? null : 0),
+);
+
+// arrow keys cycle through the options, then the propositions
+function onKeydownArrow(event: KeyboardEvent, step: 1 | -1) {
+  const propositionCount: number = autocreateRef.value?.propositionCount ?? 0;
+  if (!propositionCount) return;
+
+  const optionCount = plantGroupRef.value?.filteredOptions.length ?? 0;
+  const proposition = highlightedProposition.value;
+
+  if (proposition !== null) {
+    const next = proposition + step;
+    if (next >= 0 && next < propositionCount) {
+      keyboardHighlightedProposition.value = next;
+      event.preventDefault();
+      return;
+    }
+
+    if (optionCount) {
+      // the select moves on from no highlighted option to its first or last
+      keyboardHighlightedProposition.value = null;
+      return;
+    }
+
+    keyboardHighlightedProposition.value =
+      (next + propositionCount) % propositionCount;
     event.preventDefault();
+    return;
   }
+
+  const edgeOption = step === 1 ? optionCount - 1 : 0;
+  if (plantGroupRef.value?.getOptionIndex() !== edgeOption) return;
+
+  // the select moves on to no highlighted option and restores the typed term
+  keyboardHighlightedProposition.value = step === 1 ? 0 : propositionCount - 1;
 }
 
 function onKeydownEnter(event: KeyboardEvent) {
-  if (hasOptions.value) return;
+  const proposition = highlightedProposition.value;
+  if (proposition === null) return;
 
-  // the select would close its menu, which unmounts the proposals before the
-  // created plant group is selected
+  // the select would close its menu, which unmounts the propositions before
+  // the created plant group is selected
   event.preventDefault();
-  autocreateRef.value?.selectFirst();
+  autocreateRef.value?.selectAt(proposition);
 }
 
 async function onAutocreateSelect(plantGroupId: number) {

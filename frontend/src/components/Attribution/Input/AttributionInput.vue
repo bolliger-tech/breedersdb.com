@@ -353,6 +353,13 @@ function updateModelValue({
     photo_note: null,
   };
 
+  // the notes are kept as the reason for not attributable
+  if (not_attributable === true) {
+    Object.assign(model, emptyValueColumns, { not_attributable: true });
+    modelValue.value = model;
+    return;
+  }
+
   if (
     (integer_value === null ||
       float_value === null ||
@@ -362,8 +369,6 @@ function updateModelValue({
       file_value === null ||
       attribute_enum_option_id === null ||
       not_attributable === false) &&
-    // the notes are kept as the reason for not attributable
-    not_attributable !== true &&
     (model.text_note || model.photo_note)
   ) {
     confirm.value = true;
@@ -403,7 +408,7 @@ function toggleNotAttributable() {
     return;
   }
 
-  updateModelValue({ ...emptyValueColumns, not_attributable: true });
+  updateModelValue({ not_attributable: true });
   noteInputRef.value?.openTextNote();
 }
 
@@ -462,9 +467,17 @@ async function validate() {
   // longer match a validation rule changed since
   if (props.disable) return true;
 
+  let noteIsValid: Promise<boolean> = Promise.resolve(true);
+  if (modelValue.value?.text_note) {
+    noteIsValid = Promise.resolve(noteInputRef.value?.validate() ?? false);
+  }
+
+  // an NA value has no value to validate, only its note
+  if (notAttributable.value) return noteIsValid;
+
   let valueIsValid: Promise<boolean> = Promise.resolve(true);
 
-  switch (notAttributable.value ? undefined : props.attribute.data_type) {
+  switch (props.attribute.data_type) {
     case 'INTEGER':
       valueIsValid = Promise.resolve(
         integerInputRef.value?.validate() ?? false,
@@ -479,11 +492,6 @@ async function validate() {
     case 'ENUM':
       valueIsValid = Promise.resolve(enumInputRef.value?.validate() ?? false);
       break;
-  }
-
-  let noteIsValid: Promise<boolean> = Promise.resolve(true);
-  if (modelValue.value?.text_note) {
-    noteIsValid = Promise.resolve(noteInputRef.value?.validate() ?? false);
   }
 
   return (await Promise.all([valueIsValid, noteIsValid])).every(Boolean);

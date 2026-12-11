@@ -10,6 +10,7 @@ const field = (
 
 const filled = { integer_value: 1 };
 const empty = { integer_value: null };
+const notAttributable = { integer_value: null, not_attributable: true };
 
 describe('findRepeatedUniqueValues', () => {
   it('ignores repeatable attributes', () => {
@@ -43,6 +44,14 @@ describe('findRepeatedUniqueValues', () => {
       expect([...priorities]).toEqual([0, 3]);
     },
   );
+
+  it('treats a not attributable value as filled', () => {
+    const priorities = findRepeatedUniqueValues({
+      fields: [field(0, 1, 'UNIQUE_BLOCK'), field(1, 1, 'UNIQUE_BLOCK')],
+      values: { 0: filled, 1: notAttributable },
+    });
+    expect([...priorities]).toEqual([0, 1]);
+  });
 
   it('treats missing values as empty', () => {
     const priorities = findRepeatedUniqueValues({

@@ -72,7 +72,7 @@ test('NA can be recorded for every data type and is shown as NA', async ({
   await expect(observations).toContainText('NA');
 });
 
-test('NA clears and disables the input, toggling off gives an empty input', async ({
+test('NA clears the input, toggling off gives an empty input', async ({
   page,
   seed,
 }) => {
@@ -87,7 +87,7 @@ test('NA clears and disables the input, toggling off gives an empty input', asyn
 
   await naToggle(page, attribute.name).click();
   await expect(input).toHaveValue('');
-  await expect(input).not.toBeEditable();
+  await expect(input).toBeEditable();
 
   await naToggle(page, attribute.name).click();
   await expect(naToggle(page, attribute.name)).toHaveAttribute(
@@ -95,7 +95,34 @@ test('NA clears and disables the input, toggling off gives an empty input', asyn
     'false',
   );
   await expect(input).toHaveValue('');
-  await expect(input).toBeEditable();
+});
+
+test('entering a value turns NA off', async ({ page, seed }) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await naToggle(page, attribute.name).click();
+  await reasonInput(page, attribute.name).fill('hail damage');
+  await formField(page, attribute.name).locator('input').first().fill('42');
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(reasonInput(page, attribute.name)).toHaveValue('hail damage');
+
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+  await page.goto(`/#/cultivars/${cultivar.id}`);
+  const row = page
+    .locator('.q-dialog .entity-related-table tbody tr')
+    .filter({ hasText: attribute.name });
+  await expect(row).toContainText('42');
+  await expect(row).not.toContainText('NA');
 });
 
 test('a required field set to NA saves without the empty warning', async ({
@@ -515,7 +542,6 @@ test('edit: a value can be changed to NA', async ({ page, seed }) => {
   await expect(input).toHaveValue('5');
   await dialog.getByRole('button', { name: 'Not assessable' }).click();
   await expect(input).toHaveValue('');
-  await expect(input).not.toBeEditable();
   await saveModal(page);
   await expectDialogClosed(page);
 

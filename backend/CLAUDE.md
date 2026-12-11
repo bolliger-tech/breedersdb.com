@@ -24,7 +24,7 @@ hasura metadata apply        # applied twice on purpose — ordering deps
 
 Console: http://localhost/api/hasura/console (admin secret in `.env`). To query or change data from the shell, use `scripts/admin-gql.sh '<query>' ['<variables json>']`. Auth-dependent operations also require the cloud-function running; pure admin-secret queries do not.
 
-If the cloud-function is started **after** the backend, re-run `docker compose up -d` in `backend/` so Nginx picks up the now-reachable auth webhook. After a restart of the cloud-function container, Nginx returns 502 on `/api/internal/*` (it keeps the old container IP): run `docker exec nginx nginx -s reload`.
+If the cloud-function is started **after** the backend, re-run `docker compose up -d` in `backend/` so Nginx picks up the now-reachable auth webhook. After a restart of the cloud-function container run `docker exec nginx nginx -s reload`.
 
 ## Changing the schema
 

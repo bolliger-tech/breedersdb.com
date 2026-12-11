@@ -139,6 +139,11 @@ _Avoid_: User, creator, rater
 The single datum recorded for one attribute within an attribution.
 _Avoid_: Measurement, entry
 
+**Not attributable**:
+An attribution value that records that the attribute could not be recorded for the attributed entity, for example because the plant had no fruit. It holds no value of the attribute's data type, counts as a recorded value, and its reason, if given, is its text note.
+_UI_: NA, Not assessable
+_Avoid_: Missing, empty, N/A, null, not applicable
+
 **Exceptional attribution**:
 An attribution value for an attribute that is not part of the attribution form, added during that one attribution.
 _Avoid_: Extra field, ad-hoc attribute

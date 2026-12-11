@@ -18,6 +18,8 @@ $$
 declare
     _data_type       text;
     _validation_rule jsonb;
+    _value_count     int;
+    _value_columns   constant text := 'integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id';
 begin
     -- sanitize text values
     if new.text_value is not null then
@@ -27,11 +29,15 @@ begin
         new.text_value := null;
     end if;
 
+    -- ENUM values reference an attribute_enum_option instead of a typed value column (the composite FK guarantees the
+    -- option belongs to this attribute), so it counts as one of the mutually exclusive value columns here.
+    _value_count := num_nonnulls(new.integer_value, new.float_value, new.text_value, new.boolean_value, new.date_value,
+                                 new.attribute_enum_option_id);
+
     -- a not attributable value has no data, so there is no value to check against the attribute
     if new.not_attributable then
-        if num_nonnulls(new.integer_value, new.float_value, new.text_value, new.boolean_value, new.date_value,
-                        new.attribute_enum_option_id) <> 0 then
-            raise exception 'A not attributable value must not populate any of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.';
+        if _value_count <> 0 then
+            raise exception 'A not attributable value must not populate any of: %.', _value_columns;
         end if;
         return new;
     end if;
@@ -41,12 +47,9 @@ begin
     from attributes
     where id = new.attribute_id;
 
-    -- check that exactly one value is set. ENUM values reference an attribute_enum_option
-    -- instead of a typed value column (the composite FK guarantees the option belongs to this
-    -- attribute), so it counts as one of the mutually exclusive value columns here.
-    if num_nonnulls(new.integer_value, new.float_value, new.text_value, new.boolean_value, new.date_value,
-                    new.attribute_enum_option_id) <> 1 then
-        raise exception 'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.';
+    -- check that exactly one value is set
+    if _value_count <> 1 then
+        raise exception 'An attribution value must populate exactly one column of: %.', _value_columns;
     end if;
 
     -- check that the value type matches the attribute type

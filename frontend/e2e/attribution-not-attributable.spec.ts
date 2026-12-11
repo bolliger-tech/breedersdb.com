@@ -225,6 +225,31 @@ test('toggling NA off keeps the note without asking', async ({
   await expect(row).toContainText('hail damage');
 });
 
+test('a note left without a value after NA is off blocks the save', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await naToggle(page, attribute.name).click();
+  await reasonInput(page, attribute.name).fill('hail damage');
+  await naToggle(page, attribute.name).click();
+  await save(page);
+
+  const error = formField(page, attribute.name).getByRole('alert');
+  await expect(error).toHaveText(
+    'Add a value or remove the note / photo for this attribute.',
+  );
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+
+  await formField(page, attribute.name).locator('input').first().fill('42');
+  await expect(error).toHaveCount(0);
+});
+
 test('NA is saved without a note when the reason prompt is left empty', async ({
   page,
   seed,

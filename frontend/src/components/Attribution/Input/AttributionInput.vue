@@ -81,13 +81,6 @@
           ref="textInputRef"
           :model-value="shownValue?.text_value ?? null"
           :validation="{ maxLen: 2047, pattern: null }"
-          :additional-rules="[
-            (value: string | null) =>
-              (!textNote && !photoNote) ||
-              notAttributable ||
-              (value !== '' && value !== null) ||
-              t('attributions.add.notesMustHaveValue'),
-          ]"
           @update:model-value="
             (val: string | null) => updateModelValue({ text_value: val })
           "
@@ -142,6 +135,13 @@
             <slot name="hint"></slot>
           </template>
         </AttributionInputEnum>
+      </div>
+      <div
+        v-if="showNotesWithoutValueError"
+        role="alert"
+        class="attribution-input__error"
+      >
+        {{ t('attributions.add.notesMustHaveValue') }}
       </div>
       <div v-if="$slots.hint && !hasFieldHint" class="attribution-input__hint">
         <slot name="hint"></slot>
@@ -411,6 +411,14 @@ const hasNoValue = computed(() => {
   return !modelValue.value || !attributionValueHasValue(modelValue.value);
 });
 
+const notesWithoutValue = computed(
+  () => hasNoValue.value && !!(textNote.value || photoNote.value),
+);
+const showNotesWithoutValueError = ref(false);
+watch(notesWithoutValue, (isMissing) => {
+  if (!isMissing) showNotesWithoutValueError.value = false;
+});
+
 function setDefaultValue() {
   const { data_type, default_value } = props.attribute;
   const enumDefaultId =
@@ -461,6 +469,10 @@ async function validate() {
   // a disabled input shows an existing value that isn't saved, and may no
   // longer match a validation rule changed since
   if (props.disable) return true;
+
+  // a value without data isn't saved, so its notes would be lost
+  showNotesWithoutValueError.value = notesWithoutValue.value;
+  if (notesWithoutValue.value) return false;
 
   let noteIsValid: Promise<boolean> = Promise.resolve(true);
   if (modelValue.value?.text_note) {
@@ -534,6 +546,13 @@ function focusInvalid() {
 }
 
 // mimics the bottom row of a dense Quasar field
+.attribution-input__error {
+  font-size: 11px;
+  line-height: 1;
+  padding-top: 8px;
+  color: var(--q-negative);
+}
+
 .attribution-input__hint {
   font-size: 11px;
   line-height: 1;

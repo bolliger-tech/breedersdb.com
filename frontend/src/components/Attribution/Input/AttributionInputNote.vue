@@ -18,7 +18,9 @@
       @update:model-value="updateTextNote"
       @clear="showTextInput = false"
       @blur="showTextInput = !!textNote"
-    />
+    >
+      <template v-if="textNoteHint" #hint>{{ textNoteHint }}</template>
+    </AttributionInputText>
 
     <AttributionInputPhoto
       v-if="showPhotoInput"
@@ -64,6 +66,7 @@ export interface AttributionInputNoteProps {
   allowTextNote: boolean;
   allowPhotoNote: boolean;
   disabled?: boolean;
+  textNoteHint?: string | undefined;
 }
 
 defineProps<AttributionInputNoteProps>();
@@ -78,6 +81,7 @@ const textInputRef = ref<InstanceType<typeof AttributionInputText> | null>(
 
 defineExpose({
   clear,
+  openTextNote,
   validate: () => textInputRef.value?.validate(),
   focus: () => textInputRef.value && focusInView(textInputRef.value),
 });
@@ -93,6 +97,12 @@ const { t } = useI18n();
 
 function updateTextNote(val: string | null) {
   textNote.value = val || null;
+}
+
+async function openTextNote() {
+  showTextInput.value = true;
+  await nextTick();
+  textInputRef.value?.focus();
 }
 
 async function addPhotoNote() {

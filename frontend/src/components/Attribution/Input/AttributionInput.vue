@@ -159,6 +159,11 @@
           :allow-text-note="true"
           :allow-photo-note="attribute.data_type !== 'PHOTO'"
           :disabled="hasNoValue"
+          :text-note-hint="
+            notAttributable
+              ? t('attributions.notAttributable.reasonHint')
+              : undefined
+          "
         />
 
         <q-dialog v-model="confirm">
@@ -403,6 +408,7 @@ function toggleNotAttributable() {
     attribute_enum_option_id: null,
     not_attributable: true,
   });
+  noteInputRef.value?.openTextNote();
 }
 
 const hasNoValue = computed(() => {

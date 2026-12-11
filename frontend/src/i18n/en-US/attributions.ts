@@ -42,6 +42,7 @@ export const attributions = {
   notAttributable: {
     short: 'NA',
     long: 'Not assessable',
+    reasonHint: 'Why is it not assessable? (optional)',
   },
 
   add: {

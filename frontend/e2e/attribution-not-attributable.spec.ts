@@ -119,3 +119,74 @@ test('a required field set to NA saves without the empty warning', async ({
     listRow(page, cultivar.display_name).locator('.props-value-chip'),
   ).toHaveText('NA');
 });
+
+const reasonInput = (page: Page, attributeName: string): Locator =>
+  formField(page, attributeName).getByRole('textbox', { name: 'Note' });
+
+// the note cell of the attribute's row in the cultivar's observations table
+async function cultivarObservationNote(
+  page: Page,
+  attributeName: string,
+): Promise<Locator> {
+  const table = page.locator('.q-dialog .entity-related-table').first();
+  const row = table.locator('tbody tr').filter({ hasText: attributeName });
+  await expect(row).toContainText('NA');
+  // sortable headers also hold the sort icon's ligature
+  const headers = await table.locator('thead th').allInnerTexts();
+  const noteIndex = headers.findIndex((h) => /\bNote\b/.test(h));
+  expect(noteIndex).toBeGreaterThanOrEqual(0);
+  return row.locator('td').nth(noteIndex);
+}
+
+test('selecting NA asks for a reason, which is saved as the text note', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await naToggle(page, attribute.name).click();
+  const reason = reasonInput(page, attribute.name);
+  await expect(reason).toBeFocused();
+  await expect(formField(page, attribute.name)).toContainText(
+    'Why is it not assessable? (optional)',
+  );
+  await reason.fill('hail damage');
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await page.goto(`/#/cultivars/${cultivar.id}`);
+  const note = await cultivarObservationNote(page, attribute.name);
+  await expect(note).toHaveText('hail damage');
+});
+
+test('NA is saved without a note when the reason prompt is left empty', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await naToggle(page, attribute.name).click();
+  const reason = reasonInput(page, attribute.name);
+  await expect(reason).toBeFocused();
+  // leaving the empty prompt closes it
+  await reason.blur();
+  await expect(reason).toHaveCount(0);
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await page.goto(`/#/cultivars/${cultivar.id}`);
+  const note = await cultivarObservationNote(page, attribute.name);
+  await expect(note).toHaveText('');
+});

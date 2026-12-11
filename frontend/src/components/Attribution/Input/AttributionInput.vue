@@ -6,7 +6,23 @@
         }}<span v-if="required" style="color: var(--q-primary)">&nbsp;*</span>
       </span>
     </template>
-    <template v-if="$slots['label-action']" #label-action>
+    <template #label-action>
+      <q-btn
+        :label="t('attributions.notAttributable.short')"
+        :aria-label="t('attributions.notAttributable.long')"
+        :title="t('attributions.notAttributable.long')"
+        :aria-pressed="notAttributable"
+        :outline="!notAttributable"
+        :unelevated="notAttributable"
+        :disable="disable"
+        color="primary"
+        dense
+        no-caps
+        size="sm"
+        class="q-px-sm"
+        :class="{ 'q-mr-xs': $slots['label-action'] }"
+        @click="toggleNotAttributable"
+      />
       <slot name="label-action"></slot>
     </template>
     <slot name="before"></slot>
@@ -16,106 +32,117 @@
       :aria-disabled="!!disable"
       :class="{ 'attribution-input--disabled-controls': disable }"
     >
-      <AttributionInputRating
-        v-if="attribute.data_type === 'RATING'"
-        :model-value="shownValue?.integer_value ?? null"
-        :validation="attribute.validation_rule"
-        :legend="attribute.legend"
-        @update:model-value="
-          (val: number | null) => updateModelValue({ integer_value: val })
-        "
-      />
-      <AttributionInputNumber
-        v-else-if="attribute.data_type === 'INTEGER'"
-        ref="integerInputRef"
-        :model-value="shownValue?.integer_value ?? null"
-        :validation="attribute.validation_rule"
-        @update:model-value="
-          (val: number | null) => updateModelValue({ integer_value: val })
-        "
+      <!-- the notes stay enabled: they hold the reason for not attributable.
+      aria-disabled="false" would override the one of a disabled input above -->
+      <div
+        :inert="notAttributable"
+        :aria-disabled="notAttributable || undefined"
+        :class="{
+          'attribution-input--disabled-controls': notAttributable && !disable,
+        }"
       >
-        <template v-if="$slots.hint" #hint>
-          <slot name="hint"></slot>
-        </template>
-      </AttributionInputNumber>
-      <AttributionInputNumber
-        v-else-if="attribute.data_type === 'FLOAT'"
-        ref="floatInputRef"
-        :model-value="shownValue?.float_value ?? null"
-        :validation="attribute.validation_rule"
-        @update:model-value="
-          (val: number | null) => updateModelValue({ float_value: val })
-        "
-      >
-        <template v-if="$slots.hint" #hint>
-          <slot name="hint"></slot>
-        </template>
-      </AttributionInputNumber>
-      <AttributionInputText
-        v-else-if="attribute.data_type === 'TEXT'"
-        ref="textInputRef"
-        :model-value="shownValue?.text_value ?? null"
-        :validation="{ maxLen: 2047, pattern: null }"
-        :additional-rules="[
-          (value: string | null) =>
-            (!textNote && !photoNote) ||
-            (value !== '' && value !== null) ||
-            t('attributions.add.notesMustHaveValue'),
-        ]"
-        @update:model-value="
-          (val: string | null) => updateModelValue({ text_value: val })
-        "
-      >
-        <template v-if="$slots.hint" #hint>
-          <slot name="hint"></slot>
-        </template>
-      </AttributionInputText>
-      <AttributionInputDate
-        v-else-if="attribute.data_type === 'DATE'"
-        :model-value="shownValue?.date_value ?? null"
-        @update:model-value="
-          (val: string | null) => updateModelValue({ date_value: val })
-        "
-      />
-      <AttributionInputBoolean
-        v-else-if="attribute.data_type === 'BOOLEAN'"
-        :model-value="shownValue?.boolean_value ?? null"
-        @update:model-value="
-          (val: boolean | null) => updateModelValue({ boolean_value: val })
-        "
-      />
-      <AttributionInputPhoto
-        v-else-if="attribute.data_type === 'PHOTO'"
-        :model-value="shownValue?.file_value ?? null"
-        @update:model-value="
-          (val: File | string | null) => updateModelValue({ file_value: val })
-        "
-      />
-      <AttributionInputAttachment
-        v-else-if="attribute.data_type === 'ATTACHMENT'"
-        :model-value="shownValue?.file_value ?? null"
-        :attribute-name="attribute.name"
-        :entity-name="entityName"
-        :date-attributed="dateAttributed"
-        :attribution-id="attributionId"
-        @update:model-value="
-          (val: File | string | null) => updateModelValue({ file_value: val })
-        "
-      />
-      <AttributionInputEnum
-        v-else-if="attribute.data_type === 'ENUM'"
-        ref="enumInputRef"
-        :options="attribute.enum_options"
-        :model-value="shownValue?.attribute_enum_option_id ?? null"
-        @update:model-value="
-          (val: number | null) =>
-            updateModelValue({ attribute_enum_option_id: val })
-        "
-      >
-        <template v-if="$slots.hint" #hint>
-          <slot name="hint"></slot>
-        </template>
-      </AttributionInputEnum>
+        <AttributionInputRating
+          v-if="attribute.data_type === 'RATING'"
+          :model-value="shownValue?.integer_value ?? null"
+          :validation="attribute.validation_rule"
+          :legend="attribute.legend"
+          @update:model-value="
+            (val: number | null) => updateModelValue({ integer_value: val })
+          "
+        />
+        <AttributionInputNumber
+          v-else-if="attribute.data_type === 'INTEGER'"
+          ref="integerInputRef"
+          :model-value="shownValue?.integer_value ?? null"
+          :validation="attribute.validation_rule"
+          @update:model-value="
+            (val: number | null) => updateModelValue({ integer_value: val })
+          "
+        >
+          <template v-if="$slots.hint" #hint>
+            <slot name="hint"></slot>
+          </template>
+        </AttributionInputNumber>
+        <AttributionInputNumber
+          v-else-if="attribute.data_type === 'FLOAT'"
+          ref="floatInputRef"
+          :model-value="shownValue?.float_value ?? null"
+          :validation="attribute.validation_rule"
+          @update:model-value="
+            (val: number | null) => updateModelValue({ float_value: val })
+          "
+        >
+          <template v-if="$slots.hint" #hint>
+            <slot name="hint"></slot>
+          </template>
+        </AttributionInputNumber>
+        <AttributionInputText
+          v-else-if="attribute.data_type === 'TEXT'"
+          ref="textInputRef"
+          :model-value="shownValue?.text_value ?? null"
+          :validation="{ maxLen: 2047, pattern: null }"
+          :additional-rules="[
+            (value: string | null) =>
+              (!textNote && !photoNote) ||
+              notAttributable ||
+              (value !== '' && value !== null) ||
+              t('attributions.add.notesMustHaveValue'),
+          ]"
+          @update:model-value="
+            (val: string | null) => updateModelValue({ text_value: val })
+          "
+        >
+          <template v-if="$slots.hint" #hint>
+            <slot name="hint"></slot>
+          </template>
+        </AttributionInputText>
+        <AttributionInputDate
+          v-else-if="attribute.data_type === 'DATE'"
+          :model-value="shownValue?.date_value ?? null"
+          @update:model-value="
+            (val: string | null) => updateModelValue({ date_value: val })
+          "
+        />
+        <AttributionInputBoolean
+          v-else-if="attribute.data_type === 'BOOLEAN'"
+          :model-value="shownValue?.boolean_value ?? null"
+          @update:model-value="
+            (val: boolean | null) => updateModelValue({ boolean_value: val })
+          "
+        />
+        <AttributionInputPhoto
+          v-else-if="attribute.data_type === 'PHOTO'"
+          :model-value="shownValue?.file_value ?? null"
+          @update:model-value="
+            (val: File | string | null) => updateModelValue({ file_value: val })
+          "
+        />
+        <AttributionInputAttachment
+          v-else-if="attribute.data_type === 'ATTACHMENT'"
+          :model-value="shownValue?.file_value ?? null"
+          :attribute-name="attribute.name"
+          :entity-name="entityName"
+          :date-attributed="dateAttributed"
+          :attribution-id="attributionId"
+          @update:model-value="
+            (val: File | string | null) => updateModelValue({ file_value: val })
+          "
+        />
+        <AttributionInputEnum
+          v-else-if="attribute.data_type === 'ENUM'"
+          ref="enumInputRef"
+          :options="attribute.enum_options"
+          :model-value="shownValue?.attribute_enum_option_id ?? null"
+          @update:model-value="
+            (val: number | null) =>
+              updateModelValue({ attribute_enum_option_id: val })
+          "
+        >
+          <template v-if="$slots.hint" #hint>
+            <slot name="hint"></slot>
+          </template>
+        </AttributionInputEnum>
+      </div>
       <div v-if="$slots.hint && !hasFieldHint" class="attribution-input__hint">
         <slot name="hint"></slot>
       </div>
@@ -214,6 +241,7 @@ export type AttributionInputValue =
       file_value?: File | string | null | undefined;
       photo_note?: File | string | null | undefined;
       attribute_enum_option_id?: number | null | undefined;
+      not_attributable?: boolean | null | undefined;
     }
   | undefined;
 
@@ -237,6 +265,8 @@ const hasFieldHint = computed(() =>
 );
 
 const shownValue = computed(() => props.displayValue ?? modelValue.value);
+
+const notAttributable = computed(() => !!shownValue.value?.not_attributable);
 
 const photoNote = computed({
   get: () => modelValue.value?.photo_note ?? null,
@@ -267,6 +297,7 @@ async function clearModelValue() {
   modelValue.value.date_value = null;
   modelValue.value.file_value = null;
   modelValue.value.attribute_enum_option_id = null;
+  modelValue.value.not_attributable = false;
   modelValue.value.text_note = null;
   modelValue.value.photo_note = null;
   noteInputRef.value?.clear();
@@ -286,6 +317,7 @@ function updateModelValue({
   date_value,
   file_value,
   attribute_enum_option_id,
+  not_attributable,
   text_note,
   photo_note,
 }: {
@@ -296,6 +328,7 @@ function updateModelValue({
   date_value?: string | null;
   file_value?: File | string | null;
   attribute_enum_option_id?: number | null;
+  not_attributable?: boolean;
   text_note?: string | null;
   photo_note?: File | string | null;
 }) {
@@ -308,6 +341,7 @@ function updateModelValue({
     date_value: null,
     file_value: null,
     attribute_enum_option_id: null,
+    not_attributable: false,
     exceptional_attribution: props.exceptional,
     text_note: null,
     photo_note: null,
@@ -320,7 +354,10 @@ function updateModelValue({
       boolean_value === null ||
       date_value === null ||
       file_value === null ||
-      attribute_enum_option_id === null) &&
+      attribute_enum_option_id === null ||
+      not_attributable === false) &&
+    // the notes are kept as the reason for not attributable
+    not_attributable !== true &&
     (model.text_note || model.photo_note)
   ) {
     confirm.value = true;
@@ -340,10 +377,32 @@ function updateModelValue({
     attribute_enum_option_id === undefined
       ? model.attribute_enum_option_id
       : attribute_enum_option_id;
+  // values created outside this input lack the flag, and saving turns a
+  // missing flag into null, which the database rejects
+  model.not_attributable = not_attributable ?? model.not_attributable ?? false;
   model.text_note = text_note === undefined ? model.text_note : text_note;
   model.photo_note = photo_note === undefined ? model.photo_note : photo_note;
 
   modelValue.value = model;
+}
+
+function toggleNotAttributable() {
+  if (notAttributable.value) {
+    // the default value is not restored, so the input is empty
+    updateModelValue({ not_attributable: false });
+    return;
+  }
+
+  updateModelValue({
+    integer_value: null,
+    float_value: null,
+    text_value: null,
+    boolean_value: null,
+    date_value: null,
+    file_value: null,
+    attribute_enum_option_id: null,
+    not_attributable: true,
+  });
 }
 
 const hasNoValue = computed(() => {
@@ -403,7 +462,7 @@ async function validate() {
 
   let valueIsValid: Promise<boolean> = Promise.resolve(true);
 
-  switch (props.attribute.data_type) {
+  switch (notAttributable.value ? undefined : props.attribute.data_type) {
     case 'INTEGER':
       valueIsValid = Promise.resolve(
         integerInputRef.value?.validate() ?? false,

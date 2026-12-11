@@ -438,9 +438,10 @@ for (const { cardinality, hintText } of [
           field(name).getByRole('button', { name: 'Replace value' }),
         ).toBeVisible();
       }
-      await expect(field(name).locator('[aria-disabled="true"]')).toHaveCount(
-        1,
-      );
+      // div: the disabled NA button is aria-disabled as well
+      await expect(
+        field(name).locator('div[aria-disabled="true"]'),
+      ).toHaveCount(1);
       const controlBox = (await field(name)
         .locator(controlSelector)
         .first()

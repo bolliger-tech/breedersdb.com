@@ -11,6 +11,7 @@ const attribution: AnalyzeCachedAttributionsFields = {
   text_value: fileName,
   boolean_value: null,
   date_value: null,
+  not_attributable: false,
   plant_id: 2,
   plant_group_id: null,
   cultivar_id: null,

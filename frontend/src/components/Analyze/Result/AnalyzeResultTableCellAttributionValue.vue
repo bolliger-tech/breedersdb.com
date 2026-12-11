@@ -55,6 +55,9 @@ const props = defineProps<AnalyzeResultTableCellAttributionValueProps>();
 const { t, d, n } = useI18n();
 
 const label = computed(() => {
+  if (props.attribution.not_attributable)
+    return t('attributions.notAttributable.short');
+
   const type = dataTypeToColumnTypes(props.attribution.data_type);
 
   if (type === ColumnTypes.Photo) return t('analyze.result.photo');

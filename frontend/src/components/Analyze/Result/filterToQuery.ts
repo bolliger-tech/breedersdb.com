@@ -694,6 +694,7 @@ fragment AttributionFragment on cached_attributions {
   text_value
   boolean_value
   date_value
+  not_attributable
   plant_id
   plant_group_id
   cultivar_id
@@ -735,6 +736,7 @@ export type AnalyzeCachedAttributionsFields = {
   text_value: string | null;
   boolean_value: boolean | null;
   date_value: string | null;
+  not_attributable: boolean;
   plant_id: number | null;
   plant_group_id: number | null;
   cultivar_id: number | null;

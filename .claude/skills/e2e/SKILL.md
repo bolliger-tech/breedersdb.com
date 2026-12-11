@@ -155,4 +155,8 @@ delivered.
 - **localStorage prefills**: attribution stepper (form/author/repeat) and
   "new analysis" filters seed themselves from localStorage. Fresh contexts
   start clean; within a test, earlier steps can prefill later ones.
+- **Required fields**: `formField()` does not match the label of a required
+  field (the label text is `"name *"`).
+- **Screenshots**: to look at a result, take a screenshot of the element
+  (`locator.screenshot()`), not of the full page.
 - **Backend schema changes are out of scope** — report them instead.

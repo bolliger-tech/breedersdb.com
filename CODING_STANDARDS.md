@@ -9,3 +9,7 @@ Extract the third copy of the same logic into one shared unit used by every copy
 ## Comments say why
 
 A comment explains a reason the code cannot show: a constraint, a gotcha, a choice against the obvious alternative. Flag comments that restate the name, signature or code they sit on.
+
+## One migration per feature
+
+A feature branch adds at most one migration per database. When a later commit on the branch changes the schema again, change that migration instead of adding a new one.

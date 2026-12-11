@@ -164,6 +164,7 @@ async function saveEdit() {
     date_value,
     text_note,
     attribute_enum_option_id,
+    not_attributable,
   } = editedData.value;
   const isEnum = props.attribution.data_type === 'ENUM';
 
@@ -181,6 +182,7 @@ async function saveEdit() {
             boolean_value: boolean_value ?? null,
             date_value: date_value ?? null,
             attribute_enum_option_id: attribute_enum_option_id ?? null,
+            not_attributable: not_attributable ?? false,
             text_note: text_note ?? null,
           },
           dataType: props.attribution.data_type,

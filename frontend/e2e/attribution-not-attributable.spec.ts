@@ -1,6 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { formField, listRow } from './support/locators';
+import {
+  expectDialogClosed,
+  formField,
+  listRow,
+  save as saveModal,
+} from './support/locators';
 import { walkToForm } from './support/attribute-flow';
 
 // Not attributable ("NA") values: the NA toggle on every attribute input of
@@ -381,4 +386,67 @@ test('a unique attribute filled with a value and NA in one form blocks the save'
     page.locator('.entity-modal-content__error-tooltip'),
   ).toContainText('This attribute may only be filled once.');
   await expect(page.locator('.q-notification')).toHaveCount(0);
+});
+
+// The edit dialog of a single attribution value: the note stays as it is.
+
+async function openEditDialog(
+  page: Page,
+  attributeName: string,
+  cultivarName: string,
+) {
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attributeName)}`);
+  await listRow(page, cultivarName).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+}
+
+async function expectSavedValue(
+  page: Page,
+  attributeName: string,
+  cultivarName: string,
+  value: string,
+  note: string,
+) {
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attributeName)}`);
+  const row = listRow(page, cultivarName);
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.props-value-chip')).toHaveText(value);
+  await row.click();
+  await expect(page.locator('.q-dialog')).toContainText(note);
+}
+
+test('edit: a value can be changed to NA', async ({ page, seed }) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [
+      {
+        attributeId: attribute.id,
+        dataType: 'INTEGER',
+        value: 5,
+        textNote: 'first note',
+      },
+    ],
+  });
+
+  await openEditDialog(page, attribute.name, cultivar.display_name);
+  const dialog = page.locator('.q-dialog');
+  const input = dialog.locator('input[type="number"]');
+  await expect(input).toHaveValue('5');
+  await dialog.getByRole('button', { name: 'Not assessable' }).click();
+  await expect(input).toHaveValue('');
+  await expect(input).not.toBeEditable();
+  await saveModal(page);
+  await expectDialogClosed(page);
+
+  await expectSavedValue(
+    page,
+    attribute.name,
+    cultivar.display_name,
+    'NA',
+    'first note',
+  );
 });

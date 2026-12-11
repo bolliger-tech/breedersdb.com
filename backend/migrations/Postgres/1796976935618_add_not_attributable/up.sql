@@ -112,8 +112,9 @@ alter table cached_attributions
 create index on cached_attributions (not_attributable);
 
 
--- Redefined to select not_attributable (last, matching the column order); otherwise unchanged from
--- 1779484170685_add_enum_attribute_type.
+-- Redefined to select not_attributable (last, matching the column order) and to keep lot attributions
+-- (left join on get_combined_ids, as in 1763908483541_fix_cached_attributions_missing_lots; #400);
+-- otherwise unchanged from 1779484170685_add_enum_attribute_type.
 create or replace function refresh_cached_attributions() returns setof cached_attributions as
 $$
 begin
@@ -152,7 +153,7 @@ begin
         inner join attributes on attribution_values.attribute_id = attributes.id
         left join attribute_enum_options enum_option
             on enum_option.id = attribution_values.attribute_enum_option_id
-        inner join lateral get_combined_ids(
+        left join lateral get_combined_ids(
             attributions.plant_id,
             attributions.plant_group_id,
             attributions.cultivar_id
@@ -313,3 +314,7 @@ begin
     return new;
 end;
 $$ language plpgsql;
+
+
+-- Puts back the lot attributions that the full refresh in 1779484170685_add_enum_attribute_type dropped (#400).
+select refresh_cached_attributions();

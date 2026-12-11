@@ -678,6 +678,30 @@ describe('correctness', () => {
       expect(data.cached_attributions[0].plant).toBeNull();
     });
 
+    test('attribution: lot after a full refresh', async () => {
+      const { lot_id, value_id } = await insertAttributeValueWithAssociatedData(
+        {
+          is_lot: true,
+        },
+      );
+
+      await postOrFail({
+        query: /* GraphQL */ `
+          mutation Refresh {
+            refresh_cached_attributions {
+              id
+            }
+          }
+        `,
+      });
+
+      const { data } = await postOrFail({ query: queryAll });
+
+      expect(data.cached_attributions).toHaveLength(1);
+      expect(data.cached_attributions[0].id).toBe(value_id);
+      expect(data.cached_attributions[0].lot.id).toBe(lot_id);
+    });
+
     test('attribution: cultivar', async () => {
       const { cultivar_id, value_id } =
         await insertAttributeValueWithAssociatedData({
@@ -1300,7 +1324,6 @@ describe('not attributable', () => {
   });
 
   test('contains the flag after a full refresh', async () => {
-    // not a lot: a full refresh drops lot attributions (inner join on get_combined_ids)
     const { value_id } = await insertAttributeValueWithAssociatedData({
       is_plant: true,
       not_attributable: true,

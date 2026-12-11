@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -1788,4 +1788,225 @@ test('insert RATING wrong column', async () => {
   expect(resp.errors[0].extensions.internal.error.message).toBe(
     'The value type does not match the attribute type.',
   );
+});
+
+const attributeValidationRules = {
+  RATING: { min: 0, max: 9, step: 1 },
+  INTEGER: { min: 0, max: 100, step: 1 },
+  FLOAT: { min: 0, max: 100, step: 0.1 },
+};
+
+const allDataTypes = [
+  'RATING',
+  'INTEGER',
+  'FLOAT',
+  'BOOLEAN',
+  'DATE',
+  'TEXT',
+  'ENUM',
+  'PHOTO',
+  'ATTACHMENT',
+];
+
+const valueFields = /* GraphQL */ `
+  fragment valueFields on attribution_values {
+    id
+    not_attributable
+    integer_value
+    float_value
+    text_value
+    boolean_value
+    date_value
+    attribute_enum_option_id
+    text_note
+    photo_note
+  }
+`;
+
+async function insertValueOfDataType(data_type, value) {
+  const attribution = await postOrFail({
+    query: insertAttributionMutation,
+    variables: {
+      author: 'Attribution Author',
+      date_attributed: '2021-01-01',
+      attribution_form_name: 'Attribution Form 1',
+      lot_name_segment: '24A',
+      crossing_name: 'Cross1',
+    },
+  });
+
+  return post({
+    query: /* GraphQL */ `
+      ${valueFields}
+      mutation InsertValue($value: attribution_values_insert_input!) {
+        insert_attribution_values_one(object: $value) {
+          ...valueFields
+        }
+      }
+    `,
+    variables: {
+      value: {
+        attribute: {
+          data: {
+            name: 'Attribution Attribute 1',
+            data_type,
+            attribute_type: 'OBSERVATION',
+            validation_rule: attributeValidationRules[data_type],
+          },
+        },
+        attribution_id: attribution.data.insert_attributions_one.id,
+        ...value,
+      },
+    },
+  });
+}
+
+async function updateValue(id, set) {
+  return post({
+    query: /* GraphQL */ `
+      ${valueFields}
+      mutation UpdateValue($id: Int!, $set: attribution_values_set_input!) {
+        update_attribution_values_by_pk(pk_columns: { id: $id }, _set: $set) {
+          ...valueFields
+        }
+      }
+    `,
+    variables: { id, set },
+  });
+}
+
+describe('not attributable', () => {
+  test('a value is not not attributable by default', async () => {
+    const resp = await insertValueOfDataType('INTEGER', { integer_value: 1 });
+
+    expect(resp.errors).toBeUndefined();
+    expect(resp.data.insert_attribution_values_one.not_attributable).toBe(
+      false,
+    );
+  });
+
+  test.each(allDataTypes)('insert %s without notes', async (data_type) => {
+    const resp = await insertValueOfDataType(data_type, {
+      not_attributable: true,
+    });
+
+    expect(resp.errors).toBeUndefined();
+    expect(resp.data.insert_attribution_values_one).toMatchObject({
+      not_attributable: true,
+      integer_value: null,
+      float_value: null,
+      text_value: null,
+      boolean_value: null,
+      date_value: null,
+      attribute_enum_option_id: null,
+      text_note: null,
+      photo_note: null,
+    });
+  });
+
+  test.each(allDataTypes)('insert %s with notes', async (data_type) => {
+    const resp = await insertValueOfDataType(data_type, {
+      not_attributable: true,
+      text_note: 'No fruit',
+      photo_note: `${attachmentHash}.jpg`,
+    });
+
+    expect(resp.errors).toBeUndefined();
+    expect(resp.data.insert_attribution_values_one).toMatchObject({
+      not_attributable: true,
+      text_note: 'No fruit',
+      photo_note: `${attachmentHash}.jpg`,
+    });
+  });
+
+  test.each([
+    ['RATING', { integer_value: 1 }],
+    ['FLOAT', { float_value: 1 }],
+    ['BOOLEAN', { boolean_value: false }],
+    ['DATE', { date_value: '2021-01-01' }],
+    ['TEXT', { text_value: 'Text Value 1' }],
+  ])('reject %s with a value', async (data_type, value) => {
+    const resp = await insertValueOfDataType(data_type, {
+      not_attributable: true,
+      ...value,
+    });
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'A not attributable value must not populate any of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+    );
+  });
+
+  test('reject a value that is not not attributable and has no value', async () => {
+    const resp = await insertValueOfDataType('INTEGER', {
+      not_attributable: false,
+    });
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+    );
+  });
+
+  test('update a value to not attributable', async () => {
+    const inserted = await insertValueOfDataType('RATING', {
+      integer_value: 1,
+    });
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { not_attributable: true, integer_value: null },
+    );
+
+    expect(resp.errors).toBeUndefined();
+    expect(resp.data.update_attribution_values_by_pk).toMatchObject({
+      not_attributable: true,
+      integer_value: null,
+    });
+  });
+
+  test('update a not attributable value to a value', async () => {
+    const inserted = await insertValueOfDataType('RATING', {
+      not_attributable: true,
+    });
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { not_attributable: false, integer_value: 1 },
+    );
+
+    expect(resp.errors).toBeUndefined();
+    expect(resp.data.update_attribution_values_by_pk).toMatchObject({
+      not_attributable: false,
+      integer_value: 1,
+    });
+  });
+
+  test('reject an update to not attributable that keeps the value', async () => {
+    const inserted = await insertValueOfDataType('RATING', {
+      integer_value: 1,
+    });
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { not_attributable: true },
+    );
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'A not attributable value must not populate any of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+    );
+  });
+
+  test('reject an update to not not attributable without a value', async () => {
+    const inserted = await insertValueOfDataType('RATING', {
+      not_attributable: true,
+    });
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { not_attributable: false },
+    );
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+    );
+  });
 });

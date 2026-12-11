@@ -40,6 +40,7 @@ insert_permissions:
         - photo_note
         - offline_id
         - text_value
+        - not_attributable
     comment: ""
 select_permissions:
   - role: user
@@ -60,6 +61,7 @@ select_permissions:
         - created
         - modified
         - offline_id
+        - not_attributable
       filter: {}
       allow_aggregations: true
     comment: ""
@@ -78,6 +80,7 @@ update_permissions:
         - text_note
         - photo_note
         - text_value
+        - not_attributable
       filter: {}
       check: {}
     comment: ""
@@ -87,4 +90,7 @@ delete_permissions:
       filter: {}
     comment: ""
 configuration:
+  column_config:
+    not_attributable:
+      comment: 'The attribute could not be recorded for the attributed entity (e.g. no fruit). If true, all value columns must be null; the optional reason is the text_note.'
   comment: '""- text_value"" is trimmed.\n""- integer_value"" and ""float_value"" are checked against the\n""  ""corresponding ""attribute.validation_rule"".\n""  ""The checking is performed on insert and update of the value\n""  ""but not revalidated if the ""validation_rule"" changes.'

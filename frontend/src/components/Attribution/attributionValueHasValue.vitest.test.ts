@@ -14,4 +14,10 @@ describe('attributionValueHasValue', () => {
   ])('is true with a file: %s', (_, file_value) => {
     expect(attributionValueHasValue({ file_value })).toBe(true);
   });
+
+  it('is true when not attributable', () => {
+    expect(
+      attributionValueHasValue({ text_value: null, not_attributable: true }),
+    ).toBe(true);
+  });
 });

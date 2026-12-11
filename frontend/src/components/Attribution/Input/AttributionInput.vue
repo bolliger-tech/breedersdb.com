@@ -286,6 +286,17 @@ const textNote = computed({
   set: (val: string | null) => updateModelValue({ text_note: val }),
 });
 
+// an NA value must not populate any of these (database constraint)
+const emptyValueColumns = {
+  integer_value: null,
+  float_value: null,
+  text_value: null,
+  boolean_value: null,
+  date_value: null,
+  file_value: null,
+  attribute_enum_option_id: null,
+} as const;
+
 const { t } = useI18n();
 const confirm = ref(false);
 const noteInputRef = ref<InstanceType<typeof AttributionInputNote> | null>(
@@ -297,13 +308,7 @@ async function clearModelValue() {
     return;
   }
 
-  modelValue.value.integer_value = null;
-  modelValue.value.float_value = null;
-  modelValue.value.text_value = null;
-  modelValue.value.boolean_value = null;
-  modelValue.value.date_value = null;
-  modelValue.value.file_value = null;
-  modelValue.value.attribute_enum_option_id = null;
+  Object.assign(modelValue.value, emptyValueColumns);
   modelValue.value.not_attributable = false;
   modelValue.value.text_note = null;
   modelValue.value.photo_note = null;
@@ -341,13 +346,7 @@ function updateModelValue({
 }) {
   const model = modelValue.value ?? {
     attribute_id: props.attribute.id,
-    integer_value: null,
-    float_value: null,
-    text_value: null,
-    boolean_value: null,
-    date_value: null,
-    file_value: null,
-    attribute_enum_option_id: null,
+    ...emptyValueColumns,
     not_attributable: false,
     exceptional_attribution: props.exceptional,
     text_note: null,
@@ -404,16 +403,7 @@ function toggleNotAttributable() {
     return;
   }
 
-  updateModelValue({
-    integer_value: null,
-    float_value: null,
-    text_value: null,
-    boolean_value: null,
-    date_value: null,
-    file_value: null,
-    attribute_enum_option_id: null,
-    not_attributable: true,
-  });
+  updateModelValue({ ...emptyValueColumns, not_attributable: true });
   noteInputRef.value?.openTextNote();
 }
 

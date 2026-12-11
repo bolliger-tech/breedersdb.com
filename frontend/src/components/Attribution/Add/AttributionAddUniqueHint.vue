@@ -86,15 +86,18 @@ const date = computed(() =>
 );
 
 const value = computed(() => {
-  const dataType = props.collision!.existingValue.data_type;
+  const existingValue = props.collision!.existingValue;
 
-  if (dataType === 'PHOTO') return t('analyze.result.photo');
-  if (dataType === 'ATTACHMENT') return t('analyze.result.attachment');
+  if (existingValue.not_attributable) {
+    return formatAttributionValue({ attribution: existingValue, d, n, t });
+  }
+  if (existingValue.data_type === 'PHOTO') {
+    return t('analyze.result.photo');
+  }
+  if (existingValue.data_type === 'ATTACHMENT') {
+    return t('analyze.result.attachment');
+  }
 
-  return formatAttributionValue({
-    attribution: props.collision!.existingValue,
-    d,
-    n,
-  });
+  return formatAttributionValue({ attribution: existingValue, d, n, t });
 });
 </script>

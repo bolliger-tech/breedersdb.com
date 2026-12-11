@@ -482,7 +482,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { _and: [ { text_value: { _is_null: false } }, { text_value: { _neq: $v000 } } ] } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { _and: [ { text_value: { _is_null: false } }, { text_value: { _neq: $v000 } } ] } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -525,7 +525,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _or: [ { text_value: { _is_null: true } }, { text_value: { _eq: $v000 } } ] } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _or: [ { text_value: { _is_null: true } }, { text_value: { _eq: $v000 } } ] } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -568,7 +568,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { text_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { text_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -611,7 +611,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { text_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { text_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -655,7 +655,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { integer_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { integer_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -699,7 +699,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { integer_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { integer_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -743,7 +743,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { float_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { float_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -781,7 +781,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { boolean_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { boolean_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -820,7 +820,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { date_value: { _eq: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { date_value: { _eq: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -858,7 +858,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { text_value: { _is_null: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { text_value: { _is_null: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -896,7 +896,7 @@ cultivars(where: { _or: [
             expect(query).toMatch(
               new RegExp(
                 prepareForRegex(
-                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { text_value: { _is_null: $v000 } } ] } } ] }',
+                  'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { text_value: { _is_null: $v000 } } ] } } ] }',
                 ).replaceAll('$v000', '$v\\d+'),
               ),
             );
@@ -939,7 +939,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { _and: [ { text_value: { _is_null: false } }, { text_value: { _neq: $v000 } } ] } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { _and: [ { text_value: { _is_null: false } }, { text_value: { _neq: $v000 } } ] } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -982,7 +982,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _or: [ { text_value: { _is_null: true } }, { text_value: { _eq: $v000 } } ] } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _or: [ { text_value: { _is_null: true } }, { text_value: { _eq: $v000 } } ] } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1026,7 +1026,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { integer_value: { _eq: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { integer_value: { _eq: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1070,7 +1070,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { integer_value: { _eq: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { integer_value: { _eq: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1114,7 +1114,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { float_value: { _eq: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { float_value: { _eq: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1153,7 +1153,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { date_value: { _eq: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { date_value: { _eq: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1196,7 +1196,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1239,7 +1239,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1282,7 +1282,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { text_value: { _ilike: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1320,7 +1320,7 @@ cultivars(where: { _or: [
               expect(query).toMatch(
                 new RegExp(
                   prepareForRegex(
-                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { _not: { boolean_value: { _eq: $v000 } } } ] } } ] }',
+                    'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { _not: { boolean_value: { _eq: $v000 } } } ] } } ] }',
                   ).replaceAll('$v000', '$v\\d+'),
                 ),
               );
@@ -1354,6 +1354,7 @@ cultivars(where: { _or: [
 cultivars(where: { _and: [ { _or: [
   { cached_attributions: { _and: [
     { attribute_id: { _eq: 123 } },
+    { not_attributable: { _eq: false } },
     { integer_value: { _eq: $v000 } }
   ] } },
   { cached_attributions_aggregate: {
@@ -1390,7 +1391,7 @@ cultivars(where: { _and: [ { _or: [
           expect(query).toMatch(
             new RegExp(
               prepareForRegex(`
-cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { integer_value: { _eq: $v000 } } ] } } ] }`).replaceAll(
+cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, { integer_value: { _eq: $v000 } } ] } } ] }`).replaceAll(
                 '$v000',
                 '$v\\d+',
               ),
@@ -2914,6 +2915,7 @@ fragment AttributionFragment on cached_attributions {
   text_value
   boolean_value
   date_value
+  not_attributable
   plant_id
   plant_group_id
   cultivar_id
@@ -3029,4 +3031,123 @@ fragment AttributionFragment on cached_attributions {
 
     expect(Object.values(variables)[0]).toBe('Hugo');
   });
+});
+
+describe('not attributable', () => {
+  function queryForAttributeRule({
+    type,
+    operator,
+    term,
+  }: {
+    type: ColumnTypes.Integer | ColumnTypes.Boolean | ColumnTypes.Photo;
+    operator: FilterOperatorValue;
+    term?: string | undefined;
+  }) {
+    const filter = FilterNode.FilterRoot(filterRootArgs);
+    FilterNode.FilterLeaf({
+      parent: filter,
+      filterRule: new FilterRule({
+        column: new FilterRuleColumn({
+          tableName: 'attributes',
+          tableColumnName: '123',
+          tableLabel: 'Attributions',
+          tableColumnLabel: 'Attribute',
+          schema:
+            type === ColumnTypes.Integer
+              ? {
+                  allowEmpty: false,
+                  type,
+                  validation: { min: 0, max: 100, step: 1 },
+                }
+              : { allowEmpty: type === ColumnTypes.Photo, type },
+        }),
+        operator: new FilterRuleOperator({ value: operator }),
+        term:
+          term !== undefined ? new FilterRuleTerm({ value: term }) : undefined,
+      }),
+    });
+
+    return filterToQuery({
+      baseFilter: filter,
+      attributionFilter: emptyAttributionFilter,
+      columns: [],
+      pagination: basicPagination,
+    }).query;
+  }
+
+  it('should match only not attributable values with the NA operator', () => {
+    const query = queryForAttributeRule({
+      type: ColumnTypes.Integer,
+      operator: FilterOperatorValue.NotAttributable,
+    });
+
+    expect(query).toMatch(
+      new RegExp(
+        prepareForRegex(
+          'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: true } } ] } } ] }',
+        ),
+      ),
+    );
+  });
+
+  it('should match only real values with the Not NA operator', () => {
+    const query = queryForAttributeRule({
+      type: ColumnTypes.Photo,
+      operator: FilterOperatorValue.NotNotAttributable,
+    });
+
+    expect(query).toMatch(
+      new RegExp(
+        prepareForRegex(
+          'cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } } ] } } ] }',
+        ),
+      ),
+    );
+  });
+
+  it.each([
+    {
+      type: ColumnTypes.Integer as const,
+      operator: FilterOperatorValue.Equal,
+      term: '5',
+      valueCondition: '{ integer_value: { _eq: $v000 } }',
+    },
+    {
+      type: ColumnTypes.Integer as const,
+      operator: FilterOperatorValue.NotEqual,
+      term: '5',
+      valueCondition: '{ _not: { integer_value: { _eq: $v000 } } }',
+    },
+    {
+      type: ColumnTypes.Integer as const,
+      operator: FilterOperatorValue.Less,
+      term: '5',
+      valueCondition: '{ integer_value: { _lt: $v000 } }',
+    },
+    {
+      type: ColumnTypes.Boolean as const,
+      operator: FilterOperatorValue.False,
+      term: undefined,
+      valueCondition: '{ _not: { boolean_value: { _eq: $v000 } } }',
+    },
+    {
+      type: ColumnTypes.Photo as const,
+      operator: FilterOperatorValue.NotEmpty,
+      term: undefined,
+      valueCondition: '{ text_value: { _is_null: $v000 } }',
+    },
+  ])(
+    'should exclude not attributable values from $operator',
+    ({ type, operator, term, valueCondition }) => {
+      const query = queryForAttributeRule({ type, operator, term });
+
+      expect(query).toMatch(
+        new RegExp(
+          prepareForRegex(
+            `cultivars(where: { _and: [ { cached_attributions: { _and: [ { attribute_id: { _eq: 123 } }, { not_attributable: { _eq: false } }, ${valueCondition} ] } } ] }`,
+          ).replaceAll('$v000', '$v\\d+'),
+        ),
+      );
+    },
+  );
 });

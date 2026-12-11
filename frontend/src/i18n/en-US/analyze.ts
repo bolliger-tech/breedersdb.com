@@ -74,6 +74,8 @@ export const analyze = {
       hasPhoto: 'has photo',
       isTrue: 'is true',
       isFalse: 'is false',
+      notAttributable: 'is NA',
+      notNotAttributable: 'is not NA',
 
       add: 'Add',
       andFilter: 'and criterion',

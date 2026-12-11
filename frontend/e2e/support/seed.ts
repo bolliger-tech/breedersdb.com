@@ -443,14 +443,15 @@ export class Seeder {
     lotId?: number;
     author?: string;
     dateAttributed?: string;
-    values?: (
+    values?: ((
       | {
           attributeId: number;
           dataType: Exclude<AttributeDataType, 'PHOTO' | 'ENUM'>;
           value: number | string | boolean;
         }
       | { attributeId: number; dataType: 'ENUM'; enumOptionId: number }
-    )[];
+      | { attributeId: number; notAttributable: true }
+    ) & { textNote?: string })[];
   }): Promise<IdRow> {
     const attribution = await this.insertOne<IdRow>(
       'attributions',
@@ -485,9 +486,12 @@ export class Seeder {
           objects: opts.values.map((v) => ({
             attribution_id: attribution.id,
             attribute_id: v.attributeId,
-            ...(v.dataType === 'ENUM'
-              ? { attribute_enum_option_id: v.enumOptionId }
-              : { [columnByType[v.dataType] as string]: v.value }),
+            text_note: v.textNote,
+            ...('notAttributable' in v
+              ? { not_attributable: true }
+              : v.dataType === 'ENUM'
+                ? { attribute_enum_option_id: v.enumOptionId }
+                : { [columnByType[v.dataType] as string]: v.value }),
           })),
         },
       );

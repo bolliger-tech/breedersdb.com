@@ -884,6 +884,36 @@ describe('FilterRule', () => {
     expect(filterRule.isValid).toBe(true);
   });
 
+  it.each([
+    { tableName: 'attributes', isValid: true },
+    { tableName: 'plants', isValid: false },
+  ])(
+    'should allow the NA operators only on attribute columns: $tableName',
+    ({ tableName, isValid }) => {
+      for (const value of [
+        FilterOperatorValue.NotAttributable,
+        FilterOperatorValue.NotNotAttributable,
+      ]) {
+        const column = new FilterRuleColumn({
+          tableName,
+          tableColumnName: '1',
+          tableLabel: 'tableLabel',
+          tableColumnLabel: 'tableColumnLabel',
+          schema: {
+            allowEmpty: false,
+            type: ColumnTypes.Integer,
+            validation: { min: 0, max: 10, step: 1 },
+          },
+        });
+        const operator = new FilterRuleOperator({ value });
+
+        const filterRule = new FilterRule({ column, operator });
+
+        expect(filterRule.isValid).toBe(isValid);
+      }
+    },
+  );
+
   it('should return false for isValid: invalid column', () => {
     const column = new FilterRuleColumn({
       tableName: 'tableName',

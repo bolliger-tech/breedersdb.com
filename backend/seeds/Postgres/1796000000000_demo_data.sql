@@ -455,7 +455,8 @@ INSERT INTO public.attributions (id, author, date_attributed, attribution_form_i
 	(200, 'YI', '2025-09-17', 6, 50, NULL, NULL, NULL, NULL, NULL, NULL, '2025-09-17 16:00:00+00', '2025-09-17 16:00:00+00'),
 	(201, 'MM', '2025-11-20', 7, NULL, NULL, 12, NULL, NULL, NULL, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00'),
 	(202, 'MM', '2025-11-20', 7, NULL, NULL, 3, NULL, NULL, NULL, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00'),
-	(203, 'MM', '2025-11-20', 7, NULL, NULL, 13, NULL, NULL, NULL, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00');
+	(203, 'MM', '2025-11-20', 7, NULL, NULL, 13, NULL, NULL, NULL, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00'),
+	(204, 'YI', '2025-04-15', 3, NULL, 22, NULL, NULL, NULL, NULL, NULL, '2026-04-24 07:53:12.415093+00', '2026-04-24 07:53:12.415093+00');
 
 -- Data for Name: attribution_values; Type: TABLE DATA; Schema: public; Owner: -
 
@@ -957,6 +958,16 @@ INSERT INTO public.attribution_values (id, attribute_id, attribution_id, integer
 	(530, 22, 201, NULL, NULL, 'cf8e2adc3d6cbf858b0fa49d9839d9146a61dc2dd76e6f7c3dc022fb64875311.pdf', NULL, NULL, NULL, NULL, false, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00', NULL),
 	(531, 21, 203, NULL, NULL, 'S2S23', NULL, NULL, NULL, NULL, false, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00', NULL);
 
+-- Not attributable values (see GLOSSARY.md): some with the reason as text note, some without.
+
+INSERT INTO public.attribution_values (id, attribute_id, attribution_id, integer_value, float_value, text_value, boolean_value, date_value, text_note, photo_note, exceptional_attribution, offline_id, created, modified, attribute_enum_option_id, not_attributable) OVERRIDING SYSTEM VALUE VALUES
+	(532, 14, 118, NULL, NULL, NULL, NULL, NULL, 'Picked by a helper, date unknown', NULL, false, NULL, '2026-04-24 07:28:49.797395+00', '2026-04-24 07:28:49.797395+00', NULL, true),
+	(533, 12, 204, NULL, NULL, NULL, NULL, NULL, 'No flowers, trees planted in 2024', NULL, false, NULL, '2026-04-24 07:53:12.415093+00', '2026-04-24 07:53:12.415093+00', NULL, true),
+	(534, 18, 167, NULL, NULL, NULL, NULL, NULL, 'No fruit set after late frost', NULL, false, NULL, '2026-04-24 08:06:28.077252+00', '2026-04-24 08:06:28.077252+00', NULL, true),
+	(535, 2, 172, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, '2026-04-24 08:33:47.551671+00', '2026-04-24 08:33:47.551671+00', NULL, true),
+	(536, 20, 198, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, '2025-09-10 16:00:00+00', '2025-09-10 16:00:00+00', NULL, true),
+	(537, 22, 203, NULL, NULL, NULL, NULL, NULL, 'Sample lost by the lab', NULL, false, NULL, '2025-11-20 10:00:00+00', '2025-11-20 10:00:00+00', NULL, true);
+
 -- Data for Name: pollen; Type: TABLE DATA; Schema: public; Owner: -
 
 INSERT INTO public.pollen (id, name, date_harvested, note, cultivar_id, created, modified) OVERRIDING SYSTEM VALUE VALUES
@@ -997,11 +1008,11 @@ SELECT pg_catalog.setval('public.attribution_forms_id_seq', 7, true);
 
 -- Name: attribution_values_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 
-SELECT pg_catalog.setval('public.attribution_values_id_seq', 531, true);
+SELECT pg_catalog.setval('public.attribution_values_id_seq', 537, true);
 
 -- Name: attributions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 
-SELECT pg_catalog.setval('public.attributions_id_seq', 203, true);
+SELECT pg_catalog.setval('public.attributions_id_seq', 204, true);
 
 -- Name: crossings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 

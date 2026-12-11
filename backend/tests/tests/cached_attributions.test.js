@@ -247,6 +247,7 @@ const insertAttributeValue = /* GraphQL */ `
     $text_note: String
     $photo_note: String
     $exceptional_attribution: Boolean = false
+    $not_attributable: Boolean = false
   ) {
     insert_attribution_values_one(
       object: {
@@ -260,6 +261,7 @@ const insertAttributeValue = /* GraphQL */ `
         text_note: $text_note
         photo_note: $photo_note
         exceptional_attribution: $exceptional_attribution
+        not_attributable: $not_attributable
       }
     ) {
       id
@@ -333,6 +335,7 @@ async function insertAttributeValueWithAssociatedData({
   text_note = 'Note 1',
   photo_note = 'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.jpeg',
   exceptional_attribution = false,
+  not_attributable = false,
 }) {
   const objects =
     (is_lot ? 1 : 0) +
@@ -418,16 +421,23 @@ async function insertAttributeValueWithAssociatedData({
     variables: {
       attribute_id: attribute.data.insert_attributes_one.id,
       attribution_id: attribution.data.insert_attributions_one.id,
-      integer_value: attribute_data_type === 'INTEGER' ? integer_value : null,
-      float_value: attribute_data_type === 'FLOAT' ? float_value : null,
-      text_value: ['TEXT', 'ATTACHMENT'].includes(attribute_data_type)
-        ? text_value
-        : null,
-      boolean_value: attribute_data_type === 'BOOLEAN' ? boolean_value : null,
-      date_value: attribute_data_type === 'DATE' ? date_value : null,
+      ...(not_attributable
+        ? {}
+        : {
+            integer_value:
+              attribute_data_type === 'INTEGER' ? integer_value : null,
+            float_value: attribute_data_type === 'FLOAT' ? float_value : null,
+            text_value: ['TEXT', 'ATTACHMENT'].includes(attribute_data_type)
+              ? text_value
+              : null,
+            boolean_value:
+              attribute_data_type === 'BOOLEAN' ? boolean_value : null,
+            date_value: attribute_data_type === 'DATE' ? date_value : null,
+          }),
       text_note,
       photo_note,
       exceptional_attribution,
+      not_attributable,
     },
   });
 
@@ -666,6 +676,30 @@ describe('correctness', () => {
       expect(data.cached_attributions[0].cultivar).toBeNull();
       expect(data.cached_attributions[0].plant_group).toBeNull();
       expect(data.cached_attributions[0].plant).toBeNull();
+    });
+
+    test('attribution: lot after a full refresh', async () => {
+      const { lot_id, value_id } = await insertAttributeValueWithAssociatedData(
+        {
+          is_lot: true,
+        },
+      );
+
+      await postOrFail({
+        query: /* GraphQL */ `
+          mutation Refresh {
+            refresh_cached_attributions {
+              id
+            }
+          }
+        `,
+      });
+
+      const { data } = await postOrFail({ query: queryAll });
+
+      expect(data.cached_attributions).toHaveLength(1);
+      expect(data.cached_attributions[0].id).toBe(value_id);
+      expect(data.cached_attributions[0].lot.id).toBe(lot_id);
     });
 
     test('attribution: cultivar', async () => {
@@ -1187,5 +1221,127 @@ describe('correctness', () => {
     );
     expect(updated.cached_attributions_by_pk.cultivar.id).toBe(newCultivarId);
     expect(updated.cached_attributions_by_pk.cultivar.id).not.toBe(cultivar_id);
+  });
+});
+
+describe('not attributable', () => {
+  const queryNotAttributableById = /* GraphQL */ `
+    query cachedAttributions($id: Int!) {
+      cached_attributions_by_pk(id: $id) {
+        id
+        not_attributable
+        integer_value
+        text_note
+      }
+    }
+  `;
+
+  async function updateValue(id, set) {
+    await postOrFail({
+      query: /* GraphQL */ `
+        mutation UpdateValue($id: Int!, $set: attribution_values_set_input!) {
+          update_attribution_values_by_pk(pk_columns: { id: $id }, _set: $set) {
+            id
+          }
+        }
+      `,
+      variables: { id, set },
+    });
+  }
+
+  async function queryCached(id) {
+    const { data } = await postOrFail({
+      query: queryNotAttributableById,
+      variables: { id },
+    });
+    return data.cached_attributions_by_pk;
+  }
+
+  test('contains the flag after insert', async () => {
+    const { value_id } = await insertAttributeValueWithAssociatedData({
+      is_lot: true,
+      not_attributable: true,
+      text_note: 'No fruit',
+    });
+
+    expect(await queryCached(value_id)).toEqual({
+      id: value_id,
+      not_attributable: true,
+      integer_value: null,
+      text_note: 'No fruit',
+    });
+  });
+
+  test('contains the flag after a value is updated to not attributable', async () => {
+    const { value_id } = await insertAttributeValueWithAssociatedData({
+      is_lot: true,
+      integer_value: 42,
+    });
+
+    await updateValue(value_id, {
+      not_attributable: true,
+      integer_value: null,
+    });
+
+    expect(await queryCached(value_id)).toMatchObject({
+      not_attributable: true,
+      integer_value: null,
+    });
+  });
+
+  test('lacks the flag after a not attributable value is updated to a value', async () => {
+    const { value_id } = await insertAttributeValueWithAssociatedData({
+      is_lot: true,
+      not_attributable: true,
+    });
+
+    await updateValue(value_id, { not_attributable: false, integer_value: 42 });
+
+    expect(await queryCached(value_id)).toMatchObject({
+      not_attributable: false,
+      integer_value: 42,
+    });
+  });
+
+  test('lacks a not attributable value after delete', async () => {
+    const { value_id } = await insertAttributeValueWithAssociatedData({
+      is_lot: true,
+      not_attributable: true,
+    });
+
+    await postOrFail({
+      query: /* GraphQL */ `
+        mutation DeleteValue($id: Int!) {
+          delete_attribution_values_by_pk(id: $id) {
+            id
+          }
+        }
+      `,
+      variables: { id: value_id },
+    });
+
+    expect(await queryCached(value_id)).toBeNull();
+  });
+
+  test('contains the flag after a full refresh', async () => {
+    const { value_id } = await insertAttributeValueWithAssociatedData({
+      is_plant: true,
+      not_attributable: true,
+    });
+
+    await postOrFail({
+      query: /* GraphQL */ `
+        mutation Refresh {
+          refresh_cached_attributions {
+            id
+          }
+        }
+      `,
+    });
+
+    expect(await queryCached(value_id)).toMatchObject({
+      not_attributable: true,
+      integer_value: null,
+    });
   });
 });

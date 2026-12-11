@@ -176,6 +176,7 @@ function addExtraAttribute(attribute: AttributeFragment) {
     file_value: null,
     text_note: null,
     photo_note: null,
+    not_attributable: false,
   };
 }
 

@@ -75,6 +75,11 @@ function getAssetCell(
 }
 
 function attributionValueToXlsx(attribution: AnalyzeCachedAttributionsFields) {
+  if (attribution.not_attributable) {
+    // not translated: statistics tools read "NA" as a missing value
+    return 'NA';
+  }
+
   const valueKey = attributionValueKeys.find(
     (key) => attribution[key] !== null,
   );

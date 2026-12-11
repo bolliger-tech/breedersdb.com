@@ -22,5 +22,6 @@ export function cachedAttributionToInputValue(
     attribute_enum_option_id: isEnum
       ? (enumOptions.find((o) => o.label === cached.text_value)?.id ?? null)
       : null,
+    not_attributable: cached.not_attributable,
   };
 }

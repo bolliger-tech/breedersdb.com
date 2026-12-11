@@ -6,7 +6,23 @@
         }}<span v-if="required" style="color: var(--q-primary)">&nbsp;*</span>
       </span>
     </template>
-    <template v-if="$slots['label-action']" #label-action>
+    <template #label-action>
+      <q-btn
+        :label="t('attributions.notAttributable.short')"
+        :aria-label="t('attributions.notAttributable.long')"
+        :title="t('attributions.notAttributable.long')"
+        :aria-pressed="notAttributable"
+        :outline="!notAttributable"
+        :unelevated="notAttributable"
+        :disable="disable"
+        color="primary"
+        dense
+        no-caps
+        size="sm"
+        class="q-px-sm"
+        :class="{ 'q-mr-xs': $slots['label-action'] }"
+        @click="toggleNotAttributable"
+      />
       <slot name="label-action"></slot>
     </template>
     <slot name="before"></slot>
@@ -56,12 +72,6 @@
         ref="textInputRef"
         :model-value="shownValue?.text_value ?? null"
         :validation="{ maxLen: 2047, pattern: null }"
-        :additional-rules="[
-          (value: string | null) =>
-            (!textNote && !photoNote) ||
-            (value !== '' && value !== null) ||
-            t('attributions.add.notesMustHaveValue'),
-        ]"
         @update:model-value="
           (val: string | null) => updateModelValue({ text_value: val })
         "
@@ -116,6 +126,13 @@
           <slot name="hint"></slot>
         </template>
       </AttributionInputEnum>
+      <div
+        v-if="showNotesWithoutValueError"
+        role="alert"
+        class="attribution-input__error"
+      >
+        {{ t('attributions.add.notesMustHaveValue') }}
+      </div>
       <div v-if="$slots.hint && !hasFieldHint" class="attribution-input__hint">
         <slot name="hint"></slot>
       </div>
@@ -132,37 +149,13 @@
           :allow-text-note="true"
           :allow-photo-note="attribute.data_type !== 'PHOTO'"
           :disabled="hasNoValue"
+          :keep-text-note-open="!!modelValue?.not_attributable"
+          :text-note-hint="
+            notAttributable
+              ? t('attributions.notAttributable.reasonHint')
+              : undefined
+          "
         />
-
-        <q-dialog v-model="confirm">
-          <q-card>
-            <q-card-section>
-              <BaseMessage
-                type="warning"
-                :message="t('attributions.add.clearAttribute')"
-                icon-size="xl"
-              />
-            </q-card-section>
-
-            <q-card-actions align="right">
-              <q-btn
-                v-close-popup
-                flat
-                :label="t('base.cancel')"
-                color="primary"
-              />
-              <q-btn
-                flat
-                :label="t('base.delete')"
-                color="negative"
-                @click="
-                  clearModelValue();
-                  confirm = false;
-                "
-              />
-            </q-card-actions>
-          </q-card>
-        </q-dialog>
       </template>
     </div>
   </BaseInputLabel>
@@ -171,7 +164,6 @@
 <script setup lang="ts">
 import type { AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
-import BaseMessage from 'src/components/Base/BaseMessage.vue';
 import AttributionInputRating from 'src/components/Attribution/Input/AttributionInputRating.vue';
 import AttributionInputNumber from 'src/components/Attribution/Input/AttributionInputNumber.vue';
 import AttributionInputText from 'src/components/Attribution/Input/AttributionInputText.vue';
@@ -182,7 +174,7 @@ import AttributionInputAttachment from 'src/components/Attribution/Input/Attribu
 import AttributionInputEnum from 'src/components/Attribution/Input/AttributionInputEnum.vue';
 import AttributionInputNote from 'src/components/Attribution/Input/AttributionInputNote.vue';
 import { attributionValueHasValue } from 'src/components/Attribution/attributionValueHasValue';
-import { computed, ref, nextTick, watch, onMounted, type Slot } from 'vue';
+import { computed, ref, watch, onMounted, type Slot } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import type { DistributiveOmit } from 'src/utils/typescriptUtils';
 
@@ -214,6 +206,7 @@ export type AttributionInputValue =
       file_value?: File | string | null | undefined;
       photo_note?: File | string | null | undefined;
       attribute_enum_option_id?: number | null | undefined;
+      not_attributable: boolean;
     }
   | undefined;
 
@@ -238,6 +231,8 @@ const hasFieldHint = computed(() =>
 
 const shownValue = computed(() => props.displayValue ?? modelValue.value);
 
+const notAttributable = computed(() => !!shownValue.value?.not_attributable);
+
 const photoNote = computed({
   get: () => modelValue.value?.photo_note ?? null,
   set: (file: File | string | null) =>
@@ -249,34 +244,20 @@ const textNote = computed({
   set: (val: string | null) => updateModelValue({ text_note: val }),
 });
 
+const emptyValueColumns = {
+  integer_value: null,
+  float_value: null,
+  text_value: null,
+  boolean_value: null,
+  date_value: null,
+  file_value: null,
+  attribute_enum_option_id: null,
+} as const;
+
 const { t } = useI18n();
-const confirm = ref(false);
 const noteInputRef = ref<InstanceType<typeof AttributionInputNote> | null>(
   null,
 );
-
-async function clearModelValue() {
-  if (!modelValue.value) {
-    return;
-  }
-
-  modelValue.value.integer_value = null;
-  modelValue.value.float_value = null;
-  modelValue.value.text_value = null;
-  modelValue.value.boolean_value = null;
-  modelValue.value.date_value = null;
-  modelValue.value.file_value = null;
-  modelValue.value.attribute_enum_option_id = null;
-  modelValue.value.text_note = null;
-  modelValue.value.photo_note = null;
-  noteInputRef.value?.clear();
-
-  if (document.activeElement instanceof HTMLElement) {
-    // required to reset state of star ratings
-    await nextTick();
-    document.activeElement.blur();
-  }
-}
 
 function updateModelValue({
   integer_value,
@@ -286,6 +267,7 @@ function updateModelValue({
   date_value,
   file_value,
   attribute_enum_option_id,
+  not_attributable,
   text_note,
   photo_note,
 }: {
@@ -296,34 +278,22 @@ function updateModelValue({
   date_value?: string | null;
   file_value?: File | string | null;
   attribute_enum_option_id?: number | null;
+  not_attributable?: boolean;
   text_note?: string | null;
   photo_note?: File | string | null;
 }) {
   const model = modelValue.value ?? {
     attribute_id: props.attribute.id,
-    integer_value: null,
-    float_value: null,
-    text_value: null,
-    boolean_value: null,
-    date_value: null,
-    file_value: null,
-    attribute_enum_option_id: null,
+    ...emptyValueColumns,
+    not_attributable: false,
     exceptional_attribution: props.exceptional,
     text_note: null,
     photo_note: null,
   };
 
-  if (
-    (integer_value === null ||
-      float_value === null ||
-      text_value === null ||
-      boolean_value === null ||
-      date_value === null ||
-      file_value === null ||
-      attribute_enum_option_id === null) &&
-    (model.text_note || model.photo_note)
-  ) {
-    confirm.value = true;
+  if (not_attributable === true) {
+    Object.assign(model, emptyValueColumns, { not_attributable: true });
+    modelValue.value = model;
     return;
   }
 
@@ -340,14 +310,44 @@ function updateModelValue({
     attribute_enum_option_id === undefined
       ? model.attribute_enum_option_id
       : attribute_enum_option_id;
+  const setsValue = [
+    integer_value,
+    float_value,
+    text_value,
+    boolean_value,
+    date_value,
+    file_value,
+    attribute_enum_option_id,
+  ].some((value) => value !== undefined && value !== null);
+  model.not_attributable = setsValue
+    ? false
+    : (not_attributable ?? model.not_attributable ?? false);
   model.text_note = text_note === undefined ? model.text_note : text_note;
   model.photo_note = photo_note === undefined ? model.photo_note : photo_note;
 
   modelValue.value = model;
 }
 
+function toggleNotAttributable() {
+  if (notAttributable.value) {
+    modelValue.value!.not_attributable = false;
+    return;
+  }
+
+  updateModelValue({ not_attributable: true });
+  noteInputRef.value?.openTextNote();
+}
+
 const hasNoValue = computed(() => {
   return !modelValue.value || !attributionValueHasValue(modelValue.value);
+});
+
+const notesWithoutValue = computed(
+  () => hasNoValue.value && !!(textNote.value || photoNote.value),
+);
+const showNotesWithoutValueError = ref(false);
+watch(notesWithoutValue, (isMissing) => {
+  if (!isMissing) showNotesWithoutValueError.value = false;
 });
 
 function setDefaultValue() {
@@ -401,6 +401,18 @@ async function validate() {
   // longer match a validation rule changed since
   if (props.disable) return true;
 
+  // a value without data isn't saved, so its notes would be lost
+  showNotesWithoutValueError.value = notesWithoutValue.value;
+  if (notesWithoutValue.value) return false;
+
+  let noteIsValid: Promise<boolean> = Promise.resolve(true);
+  if (modelValue.value?.text_note) {
+    noteIsValid = Promise.resolve(noteInputRef.value?.validate() ?? false);
+  }
+
+  // an NA value has no value to validate, only its note
+  if (notAttributable.value) return noteIsValid;
+
   let valueIsValid: Promise<boolean> = Promise.resolve(true);
 
   switch (props.attribute.data_type) {
@@ -418,11 +430,6 @@ async function validate() {
     case 'ENUM':
       valueIsValid = Promise.resolve(enumInputRef.value?.validate() ?? false);
       break;
-  }
-
-  let noteIsValid: Promise<boolean> = Promise.resolve(true);
-  if (modelValue.value?.text_note) {
-    noteIsValid = Promise.resolve(noteInputRef.value?.validate() ?? false);
   }
 
   return (await Promise.all([valueIsValid, noteIsValid])).every(Boolean);
@@ -470,6 +477,13 @@ function focusInvalid() {
 }
 
 // mimics the bottom row of a dense Quasar field
+.attribution-input__error {
+  font-size: 11px;
+  line-height: 1;
+  padding-top: 8px;
+  color: var(--q-negative);
+}
+
 .attribution-input__hint {
   font-size: 11px;
   line-height: 1;

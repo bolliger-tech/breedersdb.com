@@ -663,6 +663,174 @@ describe('insert', () => {
   });
 });
 
+describe('not attributable', () => {
+  const insertNotAttributable = /* GraphQL */ `
+    mutation InsertNotAttributable(
+      $attribution_id: Int!
+      $attribute_id: Int!
+      $text_note: String
+      $photo_note: String
+    ) {
+      insert_attribution_values_one(
+        object: {
+          attribution_id: $attribution_id
+          attribute_id: $attribute_id
+          not_attributable: true
+          text_note: $text_note
+          photo_note: $photo_note
+        }
+      ) {
+        id
+      }
+    }
+  `;
+
+  const queryNotAttributable = /* GraphQL */ `
+    query Values($attribute_id: Int!) {
+      attribution_values(
+        where: { attribute_id: { _eq: $attribute_id } }
+        order_by: { id: asc }
+      ) {
+        id
+        text_value
+        not_attributable
+        text_note
+        photo_note
+      }
+    }
+  `;
+
+  async function addNotAttributable(attributionId, attributeId, extra = {}) {
+    return post({
+      query: insertNotAttributable,
+      variables: {
+        attribution_id: attributionId,
+        attribute_id: attributeId,
+        ...extra,
+      },
+    });
+  }
+
+  async function getValuesWithFlag(attributeId) {
+    const resp = await postOrFail({
+      query: queryNotAttributable,
+      variables: { attribute_id: attributeId },
+    });
+    return resp.data.attribution_values;
+  }
+
+  test('UNIQUE_BLOCK: an NA value blocks a later value', async () => {
+    const { formId, plantIds } = await setup();
+    const attributeId = await createAttribute('UNIQUE_BLOCK');
+    const entity = { plant_id: plantIds[0] };
+
+    const naId = (
+      await addNotAttributable(
+        await createAttribution(formId, entity),
+        attributeId,
+      )
+    ).data.insert_attribution_values_one.id;
+    const resp = await addValue(
+      await createAttribution(formId, entity),
+      attributeId,
+      'b',
+    );
+
+    expect(errorMessage(resp)).toMatch(/unique/);
+    expect(await getValuesWithFlag(attributeId)).toEqual([
+      {
+        id: naId,
+        text_value: null,
+        not_attributable: true,
+        text_note: null,
+        photo_note: null,
+      },
+    ]);
+  });
+
+  test('UNIQUE_BLOCK: a value blocks a later NA value', async () => {
+    const { formId, plantIds } = await setup();
+    const attributeId = await createAttribute('UNIQUE_BLOCK');
+    const entity = { plant_id: plantIds[0] };
+
+    const valueId = await addValueOrFail(
+      await createAttribution(formId, entity),
+      attributeId,
+      'a',
+    );
+    const resp = await addNotAttributable(
+      await createAttribution(formId, entity),
+      attributeId,
+    );
+
+    expect(errorMessage(resp)).toMatch(/unique/);
+    expect(await getValuesWithFlag(attributeId)).toEqual([
+      {
+        id: valueId,
+        text_value: 'a',
+        not_attributable: false,
+        text_note: null,
+        photo_note: null,
+      },
+    ]);
+  });
+
+  test('UNIQUE_REPLACE: a value replaces an NA value incl. notes', async () => {
+    const { formId, plantIds } = await setup();
+    const attributeId = await createAttribute('UNIQUE_REPLACE');
+    const entity = { plant_id: plantIds[0] };
+
+    await addNotAttributable(
+      await createAttribution(formId, entity),
+      attributeId,
+      { text_note: 'no fruit', photo_note: photoNote },
+    );
+    const newId = await addValueOrFail(
+      await createAttribution(formId, entity),
+      attributeId,
+      'new',
+    );
+
+    expect(await getValuesWithFlag(attributeId)).toEqual([
+      {
+        id: newId,
+        text_value: 'new',
+        not_attributable: false,
+        text_note: null,
+        photo_note: null,
+      },
+    ]);
+  });
+
+  test('UNIQUE_REPLACE: an NA value replaces a value incl. notes', async () => {
+    const { formId, plantIds } = await setup();
+    const attributeId = await createAttribute('UNIQUE_REPLACE');
+    const entity = { plant_id: plantIds[0] };
+
+    await addValue(
+      await createAttribution(formId, entity),
+      attributeId,
+      'old',
+      { text_note: 'old note', photo_note: photoNote },
+    );
+    const resp = await addNotAttributable(
+      await createAttribution(formId, entity),
+      attributeId,
+    );
+
+    expect(resp.errors).toBeUndefined();
+    expect(await getValuesWithFlag(attributeId)).toEqual([
+      {
+        id: resp.data.insert_attribution_values_one.id,
+        text_value: null,
+        not_attributable: true,
+        text_note: null,
+        photo_note: null,
+      },
+    ]);
+  });
+});
+
 describe('update attribution value', () => {
   const updateAttributeId = /* GraphQL */ `
     mutation UpdateValue($id: Int!, $attribute_id: Int!) {

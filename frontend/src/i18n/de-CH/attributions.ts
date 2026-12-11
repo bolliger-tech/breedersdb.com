@@ -34,6 +34,11 @@ export const attributions = {
   samples: 'Muster',
   others: 'Andere Attributierungen',
   photos: 'Fotos',
+  notAttributable: {
+    short: 'NA',
+    long: 'nicht bewertbar',
+    reasonHint: 'Warum ist es nicht bewertbar? (optional)',
+  },
   add: {
     attributeEntity: '{entity} attributieren',
     form: 'Formular',
@@ -104,8 +109,6 @@ export const attributions = {
       'Das gewählte Datum liegt ausserhalb des laufenden Jahres oder Monats.',
     textPlaceholder: 'Text eingeben…',
     numberPlaceholder: 'Zahl eingeben…',
-    clearAttribute:
-      'Mit diesem Wert werden auch die Bemerkungen für dieses Attribut gelöscht. Möchtest du Wert und Kommentare löschen?',
     notesMustHaveValue:
       'Füge einen Wert hinzu oder lösche die Bemerkung / das Foto für dieses Attribut.',
     saved: 'Attributierung gespeichert.',

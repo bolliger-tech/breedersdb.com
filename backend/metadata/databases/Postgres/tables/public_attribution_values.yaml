@@ -40,6 +40,7 @@ insert_permissions:
         - photo_note
         - offline_id
         - text_value
+        - not_attributable
     comment: ""
 select_permissions:
   - role: user
@@ -60,6 +61,7 @@ select_permissions:
         - created
         - modified
         - offline_id
+        - not_attributable
       filter: {}
       allow_aggregations: true
     comment: ""
@@ -78,6 +80,7 @@ update_permissions:
         - text_note
         - photo_note
         - text_value
+        - not_attributable
       filter: {}
       check: {}
     comment: ""

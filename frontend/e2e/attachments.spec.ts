@@ -246,19 +246,14 @@ test('the edit modal keeps, replaces and clears an attachment', async ({
     /^attachment;.*filename\*=UTF-8''[^']+\.csv$/,
   );
 
-  // clear: an attribution value without a value can't be saved
+  // clear: the note is kept, and a note without a value can't be saved
   await openEditModal();
   await existing.getByRole('button', { name: 'Delete' }).click();
-  // clearing a value with a note asks to remove the note as well
-  await dialog
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
   await expect(attachmentLink(existing)).toHaveCount(0);
   await save(page);
-  await expect(
-    page.locator('.entity-modal-content__error-tooltip'),
-  ).toContainText('Please enter a value or delete the attribution.');
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Add a value or remove the note / photo for this attribute.',
+  );
 });
 
 test('editing an attribution in the form keeps its attachment', async ({

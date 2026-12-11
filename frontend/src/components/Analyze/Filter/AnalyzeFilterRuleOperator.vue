@@ -44,6 +44,7 @@ export interface AnalyzeFilterRuleOperatorProps {
   disabled: boolean;
   modelValue?: FilterRuleOperator | undefined;
   columnType?: ColumnTypes | undefined;
+  isAttribute: boolean;
 }
 
 const { t } = useI18n();
@@ -57,7 +58,11 @@ const props = defineProps<AnalyzeFilterRuleOperatorProps>();
 const getOperators = createGetFilterRuleOperators();
 const applicableOptions = computed(() => {
   return typeof props.modelValue?.allowEmpty !== 'undefined' && props.columnType
-    ? getOperators(props.columnType, props.modelValue.allowEmpty)
+    ? getOperators(
+        props.columnType,
+        props.modelValue.allowEmpty,
+        props.isAttribute,
+      )
     : [];
 });
 

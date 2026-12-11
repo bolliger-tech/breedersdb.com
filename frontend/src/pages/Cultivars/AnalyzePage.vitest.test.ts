@@ -254,6 +254,7 @@ describe('AnalyzePage', () => {
     text_value
     boolean_value
     date_value
+    not_attributable
     plant_id
     plant_group_id
     cultivar_id

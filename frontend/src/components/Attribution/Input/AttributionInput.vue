@@ -223,8 +223,6 @@ export interface AttributionInputProps {
   exceptional: boolean;
   required: boolean;
   hideNotes?: boolean;
-  // only where a value without data can't be saved, else the notes are lost
-  keepNotesOnNotAttributableOff?: boolean;
   disable?: boolean;
   // shown instead of the model value, e.g. an existing value that blocks input
   displayValue?: AttributionInputValue;
@@ -367,8 +365,7 @@ function updateModelValue({
       boolean_value === null ||
       date_value === null ||
       file_value === null ||
-      attribute_enum_option_id === null ||
-      not_attributable === false) &&
+      attribute_enum_option_id === null) &&
     (model.text_note || model.photo_note)
   ) {
     confirm.value = true;
@@ -399,12 +396,9 @@ function updateModelValue({
 
 function toggleNotAttributable() {
   if (notAttributable.value) {
-    // the default value is not restored, so the input is empty
-    if (props.keepNotesOnNotAttributableOff) {
-      modelValue.value!.not_attributable = false;
-      return;
-    }
-    updateModelValue({ not_attributable: false });
+    // the default value is not restored, so the input is empty. The notes are
+    // kept: they often still apply to the value entered next.
+    modelValue.value!.not_attributable = false;
     return;
   }
 

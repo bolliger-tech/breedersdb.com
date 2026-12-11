@@ -244,7 +244,6 @@ const textNote = computed({
   set: (val: string | null) => updateModelValue({ text_note: val }),
 });
 
-// an NA value must not populate any of these (database constraint)
 const emptyValueColumns = {
   integer_value: null,
   float_value: null,
@@ -292,7 +291,6 @@ function updateModelValue({
     photo_note: null,
   };
 
-  // the notes are kept as the reason for not attributable
   if (not_attributable === true) {
     Object.assign(model, emptyValueColumns, { not_attributable: true });
     modelValue.value = model;
@@ -321,8 +319,6 @@ function updateModelValue({
     file_value,
     attribute_enum_option_id,
   ].some((value) => value !== undefined && value !== null);
-  // an entered value replaces NA. Values created outside this input lack the
-  // flag, and saving turns a missing flag into null, which the database rejects
   model.not_attributable = setsValue
     ? false
     : (not_attributable ?? model.not_attributable ?? false);
@@ -334,8 +330,6 @@ function updateModelValue({
 
 function toggleNotAttributable() {
   if (notAttributable.value) {
-    // the default value is not restored, so the input is empty. The notes are
-    // kept: they often still apply to the value entered next.
     modelValue.value!.not_attributable = false;
     return;
   }

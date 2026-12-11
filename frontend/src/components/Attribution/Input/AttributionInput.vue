@@ -159,6 +159,7 @@
           :allow-text-note="true"
           :allow-photo-note="attribute.data_type !== 'PHOTO'"
           :disabled="hasNoValue"
+          :keep-text-note-open="!!modelValue?.not_attributable"
           :text-note-hint="
             notAttributable
               ? t('attributions.notAttributable.reasonHint')

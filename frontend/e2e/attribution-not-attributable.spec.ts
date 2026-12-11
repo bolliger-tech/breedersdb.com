@@ -170,6 +170,26 @@ test('selecting NA asks for a reason, which is saved as the text note', async ({
   await expect(note).toHaveText('hail damage');
 });
 
+test('the reason input stays visible while NA is selected', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await naToggle(page, attribute.name).click();
+  const reason = reasonInput(page, attribute.name);
+  await expect(reason).toBeFocused();
+  await reason.blur();
+  await expect(reason).toBeVisible();
+
+  await naToggle(page, attribute.name).click();
+  await expect(reason).toHaveCount(0);
+});
+
 test('toggling NA off keeps the note without asking', async ({
   page,
   seed,
@@ -218,9 +238,6 @@ test('NA is saved without a note when the reason prompt is left empty', async ({
   await naToggle(page, attribute.name).click();
   const reason = reasonInput(page, attribute.name);
   await expect(reason).toBeFocused();
-  // leaving the empty prompt closes it
-  await reason.blur();
-  await expect(reason).toHaveCount(0);
   await save(page);
   await expect(page.locator('.q-notification')).toContainText(
     'Attribution saved.',

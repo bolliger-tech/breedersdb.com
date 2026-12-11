@@ -1,6 +1,6 @@
 <template>
   <h5
-    v-if="showTextInput || showPhotoInput"
+    v-if="textInputShown || showPhotoInput"
     class="text-caption text-weight-bold q-mb-none q-mt-md"
   >
     {{ t('attributions.add.notes') }}
@@ -8,7 +8,7 @@
 
   <div class="column" :class="{ reverse: openInputsOrdered[0] === 'photo' }">
     <AttributionInputText
-      v-if="showTextInput"
+      v-if="textInputShown"
       ref="textInputRef"
       :model-value="textNote"
       :validation="{ maxLen: 2047, pattern: null }"
@@ -34,7 +34,7 @@
 
   <div class="row">
     <q-btn
-      v-if="allowTextNote && !showTextInput"
+      v-if="allowTextNote && !textInputShown"
       color="primary"
       flat
       size="sm"
@@ -59,7 +59,7 @@
 import { useI18n } from 'src/composables/useI18n';
 import AttributionInputPhoto from 'src/components/Attribution/Input/AttributionInputPhoto.vue';
 import AttributionInputText from 'src/components/Attribution/Input/AttributionInputText.vue';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { focusInView } from 'src/utils/focusInView';
 
 export interface AttributionInputNoteProps {
@@ -67,9 +67,11 @@ export interface AttributionInputNoteProps {
   allowPhotoNote: boolean;
   disabled?: boolean;
   textNoteHint?: string | undefined;
+  // shown even when empty, e.g. as the prompt for a reason
+  keepTextNoteOpen?: boolean;
 }
 
-defineProps<AttributionInputNoteProps>();
+const props = defineProps<AttributionInputNoteProps>();
 const textNote = defineModel<string | null>('textNote', { required: true });
 const photoNote = defineModel<File | string | null>('photoNote', {
   required: true,
@@ -88,6 +90,9 @@ defineExpose({
 
 const showTextInput = ref(textNote.value !== null);
 const showPhotoInput = ref(photoNote.value !== null);
+const textInputShown = computed(
+  () => showTextInput.value || props.keepTextNoteOpen,
+);
 
 const photoInputRef = ref<InstanceType<typeof AttributionInputPhoto> | null>(
   null,
@@ -112,7 +117,7 @@ async function addPhotoNote() {
 }
 
 const openInputsOrdered = ref<('text' | 'photo')[]>([]);
-watch([showTextInput, showPhotoInput], ([text, photo]) => {
+watch([textInputShown, showPhotoInput], ([text, photo]) => {
   if (text) {
     openInputsOrdered.value.push('text');
   } else {

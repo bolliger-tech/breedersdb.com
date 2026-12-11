@@ -166,36 +166,6 @@
               : undefined
           "
         />
-
-        <q-dialog v-model="confirm">
-          <q-card>
-            <q-card-section>
-              <BaseMessage
-                type="warning"
-                :message="t('attributions.add.clearAttribute')"
-                icon-size="xl"
-              />
-            </q-card-section>
-
-            <q-card-actions align="right">
-              <q-btn
-                v-close-popup
-                flat
-                :label="t('base.cancel')"
-                color="primary"
-              />
-              <q-btn
-                flat
-                :label="t('base.delete')"
-                color="negative"
-                @click="
-                  clearModelValue();
-                  confirm = false;
-                "
-              />
-            </q-card-actions>
-          </q-card>
-        </q-dialog>
       </template>
     </div>
   </BaseInputLabel>
@@ -204,7 +174,6 @@
 <script setup lang="ts">
 import type { AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
-import BaseMessage from 'src/components/Base/BaseMessage.vue';
 import AttributionInputRating from 'src/components/Attribution/Input/AttributionInputRating.vue';
 import AttributionInputNumber from 'src/components/Attribution/Input/AttributionInputNumber.vue';
 import AttributionInputText from 'src/components/Attribution/Input/AttributionInputText.vue';
@@ -215,7 +184,7 @@ import AttributionInputAttachment from 'src/components/Attribution/Input/Attribu
 import AttributionInputEnum from 'src/components/Attribution/Input/AttributionInputEnum.vue';
 import AttributionInputNote from 'src/components/Attribution/Input/AttributionInputNote.vue';
 import { attributionValueHasValue } from 'src/components/Attribution/attributionValueHasValue';
-import { computed, ref, nextTick, watch, onMounted, type Slot } from 'vue';
+import { computed, ref, watch, onMounted, type Slot } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import type { DistributiveOmit } from 'src/utils/typescriptUtils';
 
@@ -297,28 +266,9 @@ const emptyValueColumns = {
 } as const;
 
 const { t } = useI18n();
-const confirm = ref(false);
 const noteInputRef = ref<InstanceType<typeof AttributionInputNote> | null>(
   null,
 );
-
-async function clearModelValue() {
-  if (!modelValue.value) {
-    return;
-  }
-
-  Object.assign(modelValue.value, emptyValueColumns);
-  modelValue.value.not_attributable = false;
-  modelValue.value.text_note = null;
-  modelValue.value.photo_note = null;
-  noteInputRef.value?.clear();
-
-  if (document.activeElement instanceof HTMLElement) {
-    // required to reset state of star ratings
-    await nextTick();
-    document.activeElement.blur();
-  }
-}
 
 function updateModelValue({
   integer_value,
@@ -356,20 +306,6 @@ function updateModelValue({
   if (not_attributable === true) {
     Object.assign(model, emptyValueColumns, { not_attributable: true });
     modelValue.value = model;
-    return;
-  }
-
-  if (
-    (integer_value === null ||
-      float_value === null ||
-      text_value === null ||
-      boolean_value === null ||
-      date_value === null ||
-      file_value === null ||
-      attribute_enum_option_id === null) &&
-    (model.text_note || model.photo_note)
-  ) {
-    confirm.value = true;
     return;
   }
 

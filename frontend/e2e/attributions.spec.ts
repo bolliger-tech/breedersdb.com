@@ -150,3 +150,35 @@ test('editing an attribution in the form keeps its photo note', async ({
   // the photo note column shows the photo as a button
   await expect(row.getByRole('button', { name: 'Show' })).toHaveCount(1);
 });
+
+test('clearing a value keeps its note and blocks the save', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  const field = formField(page, attribute.name);
+  const valueInput = field.locator('input').first();
+  await valueInput.fill('42');
+  await field.getByRole('button', { name: 'Add note' }).click();
+  const note = field.getByRole('textbox', { name: 'Note' });
+  await note.fill('hail damage');
+
+  await valueInput.fill('');
+  await expect(page.locator('.q-dialog')).toHaveCount(0);
+  await expect(note).toHaveValue('hail damage');
+
+  await page.locator('.attribute-form-save-btn .q-btn').click();
+  const error = field.getByRole('alert');
+  await expect(error).toHaveText(
+    'Add a value or remove the note / photo for this attribute.',
+  );
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+
+  await valueInput.fill('7');
+  await expect(error).toHaveCount(0);
+});

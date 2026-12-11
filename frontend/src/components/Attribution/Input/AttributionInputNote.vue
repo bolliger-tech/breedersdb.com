@@ -82,7 +82,6 @@ const textInputRef = ref<InstanceType<typeof AttributionInputText> | null>(
 );
 
 defineExpose({
-  clear,
   openTextNote,
   validate: () => textInputRef.value?.validate(),
   focus: () => textInputRef.value && focusInView(textInputRef.value),
@@ -133,11 +132,4 @@ watch([textInputShown, showPhotoInput], ([text, photo]) => {
     );
   }
 });
-
-function clear() {
-  showTextInput.value = false;
-  showPhotoInput.value = false;
-  textNote.value = null;
-  photoNote.value = null;
-}
 </script>

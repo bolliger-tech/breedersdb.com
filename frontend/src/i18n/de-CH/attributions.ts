@@ -110,8 +110,6 @@ export const attributions = {
       'Das gewählte Datum liegt ausserhalb des laufenden Jahres oder Monats.',
     textPlaceholder: 'Text eingeben…',
     numberPlaceholder: 'Zahl eingeben…',
-    clearAttribute:
-      'Mit diesem Wert werden auch die Bemerkungen für dieses Attribut gelöscht. Möchtest du Wert und Kommentare löschen?',
     notesMustHaveValue:
       'Füge einen Wert hinzu oder lösche die Bemerkung / das Foto für dieses Attribut.',
     saved: 'Attributierung gespeichert.',

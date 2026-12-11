@@ -60,6 +60,7 @@ select_permissions:
         - author
         - geo_location
         - text_value
+        - not_attributable
       filter: {}
       allow_aggregations: true
     comment: ""

@@ -452,7 +452,7 @@ watch(
 
 function getValue(row: QueryResultCachedAttributions) {
   // photo and attachment are handled in the template
-  return formatAttributionValue({ attribution: row, d, n });
+  return formatAttributionValue({ attribution: row, d, n, t });
 }
 
 const searchPlaceholder = computed(() => {

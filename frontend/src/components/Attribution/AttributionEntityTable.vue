@@ -116,7 +116,7 @@ const { t, d, n } = useI18n();
 
 function getValue(row: NonNullable<typeof props.attribution>) {
   // photo and attachment are handled in the template
-  return formatAttributionValue({ attribution: row, d, n });
+  return formatAttributionValue({ attribution: row, d, n, t });
 }
 
 const entityName = computed(() => {

@@ -13,6 +13,7 @@ export const cachedAttributionsFragment = graphql(`
     text_value
     boolean_value
     date_value
+    not_attributable
     date_attributed
     text_note
     photo_note

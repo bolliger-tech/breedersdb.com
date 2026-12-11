@@ -34,6 +34,11 @@ export const attributions = {
   samples: 'Muster',
   others: 'Andere Attributierungen',
   photos: 'Fotos',
+  notAttributable: {
+    short: 'NA',
+    long: 'nicht bewertbar',
+  },
+
   add: {
     attributeEntity: '{entity} attributieren',
     form: 'Formular',

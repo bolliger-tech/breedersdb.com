@@ -95,6 +95,7 @@ const value = computed(() => {
     attribution: props.collision!.existingValue,
     d,
     n,
+    t,
   });
 });
 </script>

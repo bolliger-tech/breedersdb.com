@@ -153,13 +153,20 @@ export function formatAttributionValue({
   attribution,
   d,
   n,
+  t,
 }: {
   attribution: Parameters<typeof getAttributionValue>[0] & {
     data_type: AttributeDataTypes;
+    not_attributable: boolean;
   };
   d: DFunc;
   n: NFunc;
+  t: TFunc;
 }) {
+  if (attribution.not_attributable) {
+    return t('attributions.notAttributable.short');
+  }
+
   const type = dataTypeToColumnTypes(attribution.data_type);
 
   if (isFileColumnType(type)) {

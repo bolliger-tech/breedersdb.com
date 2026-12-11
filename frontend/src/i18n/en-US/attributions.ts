@@ -39,6 +39,11 @@ export const attributions = {
 
   photos: 'Photos',
 
+  notAttributable: {
+    short: 'NA',
+    long: 'Not assessable',
+  },
+
   add: {
     attributeEntity: 'Attribute {entity}',
 

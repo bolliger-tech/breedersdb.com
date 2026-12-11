@@ -39,7 +39,6 @@ export const attributions = {
     long: 'nicht bewertbar',
     reasonHint: 'Warum ist es nicht bewertbar? (optional)',
   },
-
   add: {
     attributeEntity: '{entity} attributieren',
     form: 'Formular',

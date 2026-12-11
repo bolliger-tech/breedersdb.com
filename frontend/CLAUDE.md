@@ -39,7 +39,6 @@ If types look stale or wrong after a backend change, this is almost always the f
 - [src/router/](src/router/) — `routes.ts` + `index.ts`.
 - [src/layouts/](src/layouts/) — `MainLayout` / `PageLayout` (authenticated) and `UnauthenticatedLayout`.
 - [src/pages/](src/pages/) and [src/components/](src/components/) — organized by domain entity (Cultivar, Plant, Crossing, Attribute, Attribution, Analyze, …). The **Analyze** module is the most complex; its correctness is covered by the manual plan in [TESTING.md](TESTING.md).
-- Attribution values are edited in two places: `AttributionModalEdit` (one value) and the attribution form in edit mode (`AttributionAddFormWrapper` with `editId`). A change to how attribution values load or save must reach both.
 - [src/composables/](src/composables/) and [src/utils/](src/utils/) — shared logic; prefer reusing these (e.g. `useEntityForm`, `useGetEntityById`, `attributeUtils`, `columnTypes`) over re-implementing.
 
 ## Printing

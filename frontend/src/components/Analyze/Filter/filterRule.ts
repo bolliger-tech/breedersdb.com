@@ -4,6 +4,7 @@ import {
   FilterOperatorValue,
   FilterRuleOperator,
   type FilterRuleOperatorJson,
+  notAttributableOperatorValues,
 } from './filterRuleOperator';
 import type { FilterRuleTermJson } from './filterRuleTerm';
 import { FilterRuleTerm } from './filterRuleTerm';
@@ -151,8 +152,12 @@ export class FilterRule {
       case ColumnTypes.String:
       case ColumnTypes.Citext:
         return (
-          this.operator?.value !== FilterOperatorValue.Empty &&
-          this.operator?.value !== FilterOperatorValue.NotEmpty
+          !this.operator ||
+          ![
+            FilterOperatorValue.Empty,
+            FilterOperatorValue.NotEmpty,
+            ...notAttributableOperatorValues,
+          ].includes(this.operator.value)
         );
       case ColumnTypes.Boolean:
       case ColumnTypes.Photo:
@@ -167,6 +172,11 @@ export class FilterRule {
   get isValid() {
     if (!this.column || !this.operator) return undefined;
     if (this.requiresTerm && this.term === undefined) return undefined;
+    if (
+      !this.isAttribute &&
+      notAttributableOperatorValues.includes(this.operator.value)
+    )
+      return false;
 
     return (
       this.column.isValid &&

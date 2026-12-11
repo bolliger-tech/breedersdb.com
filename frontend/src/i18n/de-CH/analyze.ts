@@ -66,6 +66,8 @@ export const analyze = {
       hasPhoto: 'hat Foto',
       isTrue: 'ist wahr',
       isFalse: 'ist falsch',
+      notAttributable: 'ist NA',
+      notNotAttributable: 'ist nicht NA',
       add: 'Hinzufügen',
       andFilter: 'UND Kriterium',
       orFilter: 'ODER Kriterium',

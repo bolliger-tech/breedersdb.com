@@ -4,7 +4,10 @@ import {
   type FilterNode,
 } from '../Filter/filterNode';
 import type { FilterRuleOperator } from '../Filter/filterRuleOperator';
-import { FilterOperatorValue } from '../Filter/filterRuleOperator';
+import {
+  FilterOperatorValue,
+  notAttributableOperatorValues,
+} from '../Filter/filterRuleOperator';
 import type { FilterRule } from '../Filter/filterRule';
 import { ColumnTypes } from 'src/utils/columnTypes';
 import type { FilterRuleTerm } from '../Filter/filterRuleTerm';
@@ -191,6 +194,19 @@ function ruleToCriterion(rule: FilterRule): GraphQLWhereArgs | undefined {
     return;
   }
 
+  if (
+    rule.isAttribute &&
+    notAttributableOperatorValues.includes(operator.value)
+  ) {
+    const notAttributable =
+      operator.value === FilterOperatorValue.NotAttributable;
+    return toAttributionCriterion({
+      rule,
+      conditions: [`{ not_attributable: { _eq: ${notAttributable} } }`],
+      variables: [],
+    });
+  }
+
   const comparison = toComparison({
     operator,
     term: rule.term,
@@ -204,26 +220,20 @@ function ruleToCriterion(rule: FilterRule): GraphQLWhereArgs | undefined {
   let criterion: GraphQLWhereArgs;
 
   if (rule.isAttribute) {
-    const attributeId = parseInt(field);
-    const attributeIdCondition = `{ attribute_id: { _eq: ${attributeId} } }`;
     const attributionValueCondition = toAttributionValueCondition({
       comparison,
       rule,
     });
     comparison.negate = false; // negation was handled in toAttributionValueCondition
-    const attributionCondition = `{ cached_attributions: { _and: [ ${attributeIdCondition}, ${attributionValueCondition} ] } }`;
-    if (rule.includeEntitiesWithoutAttributions) {
-      const noAttributionsCondition = `{ cached_attributions_aggregate: { count: { predicate: { _eq: 0 }, filter: ${attributeIdCondition} } } }`;
-      criterion = {
-        conditions: `{ _or: [ ${attributionCondition}, ${noAttributionsCondition} ] }`,
-        variables: [comparison.variable],
-      };
-    } else {
-      criterion = {
-        conditions: attributionCondition,
-        variables: [comparison.variable],
-      };
-    }
+    criterion = toAttributionCriterion({
+      rule,
+      // value comparisons, empty and not empty must never match NA
+      conditions: [
+        '{ not_attributable: { _eq: false } }',
+        attributionValueCondition,
+      ],
+      variables: [comparison.variable],
+    });
   } else {
     // if value can be null or empty string and it is one of both
     if (rule.canBeNullOrEmpty) {
@@ -267,6 +277,30 @@ function ruleToCriterion(rule: FilterRule): GraphQLWhereArgs | undefined {
   }
 
   return criterion;
+}
+
+function toAttributionCriterion({
+  rule,
+  conditions,
+  variables,
+}: {
+  rule: FilterRule;
+  conditions: string[];
+  variables: QueryVariable[];
+}): GraphQLWhereArgs {
+  const attributeId = parseInt(rule.columnName as string);
+  const attributeIdCondition = `{ attribute_id: { _eq: ${attributeId} } }`;
+  const attributionCondition = `{ cached_attributions: { _and: [ ${[attributeIdCondition, ...conditions].join(', ')} ] } }`;
+
+  if (!rule.includeEntitiesWithoutAttributions) {
+    return { conditions: attributionCondition, variables };
+  }
+
+  const noAttributionsCondition = `{ cached_attributions_aggregate: { count: { predicate: { _eq: 0 }, filter: ${attributeIdCondition} } } }`;
+  return {
+    conditions: `{ _or: [ ${attributionCondition}, ${noAttributionsCondition} ] }`,
+    variables,
+  };
 }
 
 function toComparison({
@@ -433,7 +467,6 @@ function toComparison({
         negate: true,
       };
     default:
-      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
       throw new Error(`Unknown operator: ${operator.value}`);
   }
 }

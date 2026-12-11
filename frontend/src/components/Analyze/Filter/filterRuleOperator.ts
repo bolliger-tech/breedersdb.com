@@ -48,6 +48,10 @@ export class FilterRuleOperator {
         return 'analyze.filter.operators.isTrue';
       case FilterOperatorValue.False:
         return 'analyze.filter.operators.isFalse';
+      case FilterOperatorValue.NotAttributable:
+        return 'analyze.filter.operators.notAttributable';
+      case FilterOperatorValue.NotNotAttributable:
+        return 'analyze.filter.operators.notNotAttributable';
       default:
         // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
         throw new Error(`Unknown filter operator value: ${this.value}`);
@@ -137,6 +141,9 @@ export class FilterRuleOperator {
       case FilterOperatorValue.True:
       case FilterOperatorValue.False:
         return [ColumnTypes.Boolean];
+      case FilterOperatorValue.NotAttributable:
+      case FilterOperatorValue.NotNotAttributable:
+        return Object.values(ColumnTypes);
       default:
         // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
         throw new Error(`Unknown filter operator value: ${this.value}`);
@@ -175,4 +182,11 @@ export enum FilterOperatorValue {
   NotEmpty = 'notEmpty',
   True = 'true',
   False = 'false',
+  NotAttributable = 'notAttributable',
+  NotNotAttributable = 'notNotAttributable',
 }
+
+export const notAttributableOperatorValues = [
+  FilterOperatorValue.NotAttributable,
+  FilterOperatorValue.NotNotAttributable,
+];

@@ -1,10 +1,14 @@
-import { FilterOperatorValue, FilterRuleOperator } from './filterRuleOperator';
+import {
+  FilterOperatorValue,
+  FilterRuleOperator,
+  notAttributableOperatorValues,
+} from './filterRuleOperator';
 import type { ColumnTypes } from 'src/utils/columnTypes';
 
 export function createGetFilterRuleOperators() {
   const all = getAllFilterRuleOperators();
 
-  return (type: ColumnTypes, allowEmpty: boolean) => {
+  return (type: ColumnTypes, allowEmpty: boolean, isAttribute: boolean) => {
     return all
       .filter((operator) => {
         return operator.suitableRuleTypes.includes(type);
@@ -14,6 +18,11 @@ export function createGetFilterRuleOperators() {
           allowEmpty ||
           (operator.value !== FilterOperatorValue.Empty &&
             operator.value !== FilterOperatorValue.NotEmpty)
+        );
+      })
+      .filter((operator) => {
+        return (
+          isAttribute || !notAttributableOperatorValues.includes(operator.value)
         );
       });
   };
@@ -37,5 +46,7 @@ function getAllFilterRuleOperators() {
     new FilterRuleOperator({ value: FilterOperatorValue.NotEmpty }),
     new FilterRuleOperator({ value: FilterOperatorValue.True }),
     new FilterRuleOperator({ value: FilterOperatorValue.False }),
+    new FilterRuleOperator({ value: FilterOperatorValue.NotAttributable }),
+    new FilterRuleOperator({ value: FilterOperatorValue.NotNotAttributable }),
   ];
 }

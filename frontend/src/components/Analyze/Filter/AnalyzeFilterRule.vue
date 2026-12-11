@@ -31,6 +31,7 @@
             :disabled="!column"
             :model-value="operator"
             :column-type="filterRule?.type"
+            :is-attribute="!!isAttribute"
             @update:model-value="updateOperator"
           />
         </div>
@@ -170,7 +171,11 @@ const applicableOperators = computed(() => {
     filterRule.value?.type &&
     typeof filterRule.value?.allowEmptyTerm !== 'undefined'
   ) {
-    return getOperators(filterRule.value.type, filterRule.value.allowEmptyTerm);
+    return getOperators(
+      filterRule.value.type,
+      filterRule.value.allowEmptyTerm,
+      !!filterRule.value.isAttribute,
+    );
   }
   return [];
 });

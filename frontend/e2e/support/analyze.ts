@@ -62,6 +62,18 @@ export async function addFilterRule(
   await page.locator('.q-menu [role="option"]').click();
   await expect(page.locator('.q-menu')).toHaveCount(0);
 
+  await selectFilterOperator(page, operator);
+
+  if (term !== undefined) {
+    await page.getByLabel('Value', { exact: true }).last().fill(term);
+  }
+}
+
+// Pick the operator of the last filter rule.
+export async function selectFilterOperator(
+  page: Page,
+  operator: string | RegExp,
+): Promise<void> {
   await page
     .getByRole('combobox', { name: 'Operator', exact: true })
     .last()
@@ -76,10 +88,6 @@ export async function addFilterRule(
     })
     .click();
   await expect(page.locator('.q-menu')).toHaveCount(0);
-
-  if (term !== undefined) {
-    await page.getByLabel('Value', { exact: true }).last().fill(term);
-  }
 }
 
 // Backwards-compatible shorthand for the base filter.

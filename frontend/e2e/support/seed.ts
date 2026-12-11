@@ -450,6 +450,7 @@ export class Seeder {
           value: number | string | boolean;
         }
       | { attributeId: number; dataType: 'ENUM'; enumOptionId: number }
+      | { attributeId: number; notAttributable: true }
     )[];
   }): Promise<IdRow> {
     const attribution = await this.insertOne<IdRow>(
@@ -485,9 +486,11 @@ export class Seeder {
           objects: opts.values.map((v) => ({
             attribution_id: attribution.id,
             attribute_id: v.attributeId,
-            ...(v.dataType === 'ENUM'
-              ? { attribute_enum_option_id: v.enumOptionId }
-              : { [columnByType[v.dataType] as string]: v.value }),
+            ...('notAttributable' in v
+              ? { not_attributable: true }
+              : v.dataType === 'ENUM'
+                ? { attribute_enum_option_id: v.enumOptionId }
+                : { [columnByType[v.dataType] as string]: v.value }),
           })),
         },
       );

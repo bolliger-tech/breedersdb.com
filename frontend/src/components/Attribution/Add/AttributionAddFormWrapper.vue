@@ -144,6 +144,7 @@ const existingAttributionQuery = graphql(
           text_value
           boolean_value
           date_value
+          not_attributable
           text_note
           photo_note
           exceptional_attribution
@@ -296,6 +297,7 @@ const attributionValues = computed<{
           exceptional_attribution: value.exceptional_attribution,
           float_value: value.float_value,
           integer_value: value.integer_value,
+          not_attributable: value.not_attributable,
           text_note: value.text_note,
           text_value:
             value.attribute.data_type === 'TEXT' ? value.text_value : null,

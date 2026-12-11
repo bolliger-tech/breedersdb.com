@@ -483,3 +483,40 @@ test('edit: an NA value can be changed to a value', async ({ page, seed }) => {
     'hail',
   );
 });
+
+// The toast's edit action reopens the attribution in the form, which saves by
+// deleting and re-inserting all values. The NA value and its note must survive.
+test('form edit: an NA value and its note are kept', async ({ page, seed }) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  await naToggle(page, attribute.name).click();
+  await reasonInput(page, attribute.name).fill('hail');
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await page
+    .locator('.q-notification')
+    .getByRole('button', { name: 'Edit' })
+    .click();
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await save(page);
+  await expect(page.locator('.q-notification').last()).toContainText(
+    'Attribution saved.',
+  );
+
+  await expectSavedValue(
+    page,
+    attribute.name,
+    cultivar.display_name,
+    'NA',
+    'hail',
+  );
+});

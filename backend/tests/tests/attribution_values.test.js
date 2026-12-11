@@ -2010,3 +2010,31 @@ describe('not attributable', () => {
     );
   });
 });
+
+test('reject an update of the attribute to one of another data type', async () => {
+  const inserted = await insertValueOfDataType('RATING', { integer_value: 1 });
+  const textAttribute = await postOrFail({
+    query: /* GraphQL */ `
+      mutation InsertAttribute {
+        insert_attributes_one(
+          object: {
+            name: "Attribution Attribute 2"
+            data_type: TEXT
+            attribute_type: OBSERVATION
+          }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+
+  const resp = await updateValue(
+    inserted.data.insert_attribution_values_one.id,
+    { attribute_id: textAttribute.data.insert_attributes_one.id },
+  );
+
+  expect(resp.errors[0].extensions.internal.error.message).toBe(
+    'The value type does not match the attribute type.',
+  );
+});

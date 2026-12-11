@@ -97,7 +97,7 @@ $$ language plpgsql;
 drop trigger sanitize_and_validate_attribution_value on attribution_values;
 create trigger sanitize_and_validate_attribution_value
     before insert or update of integer_value, float_value, text_value, boolean_value, date_value,
-        attribute_enum_option_id, not_attributable
+        attribute_enum_option_id, not_attributable, attribute_id
     on attribution_values
     for each row
 execute function sanitize_and_validate_attribution_value();

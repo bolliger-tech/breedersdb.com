@@ -64,4 +64,26 @@ describe('attributionToXlsx', () => {
     });
     expect(withPhotoNote.photo_note).toEqual(cell);
   });
+
+  it.each([
+    'INTEGER',
+    'FLOAT',
+    'RATING',
+    'TEXT',
+    'ENUM',
+    'BOOLEAN',
+    'DATE',
+    'PHOTO',
+    'ATTACHMENT',
+  ] as const)('exports a not attributable %s value as NA', (dataType) => {
+    const exported: Record<string, unknown> = attributionToXlsx({
+      ...attribution,
+      data_type: dataType,
+      text_value: null,
+      not_attributable: true,
+      text_note: 'hail damage',
+    });
+    expect(exported.value).toBe('NA');
+    expect(exported.text_note).toBe('hail damage');
+  });
 });

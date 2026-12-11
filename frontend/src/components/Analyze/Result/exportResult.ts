@@ -75,6 +75,10 @@ function getAssetCell(
 }
 
 function attributionValueToXlsx(attribution: AnalyzeCachedAttributionsFields) {
+  if (attribution.not_attributable) {
+    return 'NA';
+  }
+
   const valueKey = attributionValueKeys.find(
     (key) => attribution[key] !== null,
   );

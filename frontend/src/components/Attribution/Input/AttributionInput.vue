@@ -248,7 +248,7 @@ export type AttributionInputValue =
       file_value?: File | string | null | undefined;
       photo_note?: File | string | null | undefined;
       attribute_enum_option_id?: number | null | undefined;
-      not_attributable?: boolean | null | undefined;
+      not_attributable: boolean;
     }
   | undefined;
 

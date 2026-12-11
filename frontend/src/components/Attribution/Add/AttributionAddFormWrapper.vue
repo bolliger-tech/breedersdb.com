@@ -325,6 +325,7 @@ const attributionValues = computed<{
           text_value: null,
           photo_note: null,
           file_value: null,
+          not_attributable: false,
         };
         return acc;
       },

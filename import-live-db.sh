@@ -37,6 +37,13 @@ else
   exit 1
 fi
 
+KEYCHAIN_SERVICE="breedersdb-pg-$REMOTE_DB_INSTANCE"
+if ! REMOTE_DB_PASS=$(security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$REMOTE_DB_USER" -w); then
+  echo "No password for '$KEYCHAIN_SERVICE' in the keychain. Add it with:"
+  echo "  security add-generic-password -s $KEYCHAIN_SERVICE -a $REMOTE_DB_USER -w"
+  exit 1
+fi
+
 echo "This will overwrite the dev database. Are you sure? (y/n)"
 read -r confirmation
 if [[ "$confirmation" != "y" ]]; then
@@ -58,7 +65,7 @@ done
 echo "Cloud-sql-proxy is ready."
 
 echo "Dumping $REMOTE_DB_NAME from $REMOTE_DB_INSTANCE..."
-pg_dump -h $REMOTE_DB_HOST -p $REMOTE_DB_PORT -U $REMOTE_DB_USER $REMOTE_DB_NAME --format=c --create > "$BACKUP_PATH"
+PGPASSWORD=$REMOTE_DB_PASS pg_dump -h $REMOTE_DB_HOST -p $REMOTE_DB_PORT -U $REMOTE_DB_USER $REMOTE_DB_NAME --format=c --create > "$BACKUP_PATH"
 echo "Dump completed. Backup saved to $BACKUP_PATH"
 
 echo "Stopping cloud-sql-proxy..."

@@ -223,6 +223,8 @@ export interface AttributionInputProps {
   exceptional: boolean;
   required: boolean;
   hideNotes?: boolean;
+  // only where a value without data can't be saved, else the notes are lost
+  keepNotesOnNotAttributableOff?: boolean;
   disable?: boolean;
   // shown instead of the model value, e.g. an existing value that blocks input
   displayValue?: AttributionInputValue;
@@ -394,6 +396,10 @@ function updateModelValue({
 function toggleNotAttributable() {
   if (notAttributable.value) {
     // the default value is not restored, so the input is empty
+    if (props.keepNotesOnNotAttributableOff) {
+      modelValue.value!.not_attributable = false;
+      return;
+    }
     updateModelValue({ not_attributable: false });
     return;
   }

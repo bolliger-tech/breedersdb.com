@@ -450,3 +450,36 @@ test('edit: a value can be changed to NA', async ({ page, seed }) => {
     'first note',
   );
 });
+
+test('edit: an NA value can be changed to a value', async ({ page, seed }) => {
+  const attribute = await seed.attribute({ dataType: 'INTEGER' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [
+      { attributeId: attribute.id, notAttributable: true, textNote: 'hail' },
+    ],
+  });
+
+  await openEditDialog(page, attribute.name, cultivar.display_name);
+  const dialog = page.locator('.q-dialog');
+  const toggle = dialog.getByRole('button', { name: 'Not assessable' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  const input = dialog.locator('input[type="number"]');
+  await expect(input).toHaveValue('');
+  await input.fill('7');
+  await saveModal(page);
+  await expectDialogClosed(page);
+
+  await expectSavedValue(
+    page,
+    attribute.name,
+    cultivar.display_name,
+    '7',
+    'hail',
+  );
+});

@@ -103,6 +103,7 @@ implicitly (modal opens) by the CRUD specs.
 | Required field set to NA saves without force-save dialog        | done   | `attribution-not-attributable.spec.ts` | `formField` can't match a required label (`name *`)                                                                                                           |
 | NA asks for a reason: saved as text note, or none if left empty | done   | `attribution-not-attributable.spec.ts` | the reason is the text note input ("Note"); blurring it empty closes it                                                                                       |
 | NA and cardinality: block, replace, filled twice in one form    | done   | `attribution-not-attributable.spec.ts` | a recorded NA shows in the locked input as the pressed (disabled) NA toggle; the unlocked replace hint names it “NA” (also for photos)                        |
+| Edit dialog: value → NA and NA → value, the note stays          | done   | `attribution-not-attributable.spec.ts` | seeded values take `textNote`; the edit dialog's label is `name *`, so the toggle is found in `.q-dialog`                                                     |
 | Cardinality hint on unique attributes not yet filled            | done   | `attribute-cardinality.spec.ts`        | block + replace text, none on repeatable, per attribute in edit mode, loading and failed hints (check request held / answered with an error via `page.route`) |
 
 ## Analyze (`/{cultivars,plants,groups,lots}/analyze`)

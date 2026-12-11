@@ -17,6 +17,7 @@
         :attribute="attribution.attribute"
         :exceptional="attribution.exceptional_attribution"
         :required="true"
+        :keep-notes-on-not-attributable-off="true"
         :entity-name="getAttributedEntityName(attribution)"
         :date-attributed="attribution.date_attributed"
         :attribution-id="attribution.id"

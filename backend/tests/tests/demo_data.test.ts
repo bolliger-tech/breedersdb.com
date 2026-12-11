@@ -35,6 +35,19 @@ const countQuery = /* GraphQL */ `
         count
       }
     }
+    not_attributable_values: attribution_values(
+      where: { not_attributable: { _eq: true } }
+    ) {
+      attribute_id
+      text_note
+    }
+    not_attributable_cached: cached_attributions_aggregate(
+      where: { not_attributable: { _eq: true } }
+    ) {
+      aggregate {
+        count
+      }
+    }
     cultivars_by_pk(id: 12) {
       display_name
       label_id
@@ -57,10 +70,17 @@ async function expectDemoData() {
   const resp = await postOrFail({ query: countQuery }, adminHeaders);
 
   expect(resp.data.plants_aggregate.aggregate.count).toBe(60);
-  expect(resp.data.attributions_aggregate.aggregate.count).toBe(190);
-  expect(resp.data.attribution_values_aggregate.aggregate.count).toBe(492);
+  expect(resp.data.attributions_aggregate.aggregate.count).toBe(191);
+  expect(resp.data.attribution_values_aggregate.aggregate.count).toBe(498);
   // filled by the triggers while inserting the attribution values
-  expect(resp.data.cached_attributions_aggregate.aggregate.count).toBe(492);
+  expect(resp.data.cached_attributions_aggregate.aggregate.count).toBe(498);
+  // the demo shows not attributable values on several attributes and entities,
+  // with and without a reason
+  const naValues = resp.data.not_attributable_values;
+  expect(naValues.length).toBe(6);
+  expect(new Set(naValues.map((v) => v.attribute_id)).size).toBe(6);
+  expect(naValues.filter((v) => v.text_note).length).toBe(4);
+  expect(resp.data.not_attributable_cached.aggregate.count).toBe(6);
   expect(resp.data.cultivars_by_pk).toEqual({
     display_name: 'Golden',
     label_id: 'C00000012',

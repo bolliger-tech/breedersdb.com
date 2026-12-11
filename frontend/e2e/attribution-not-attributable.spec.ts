@@ -190,3 +190,195 @@ test('NA is saved without a note when the reason prompt is left empty', async ({
   const note = await cultivarObservationNote(page, attribute.name);
   await expect(note).toHaveText('');
 });
+
+// Cardinality (ADR 0001): an NA value is a normal value of a unique attribute.
+
+const uniqueHint = (page: Page, attributeName: string): Locator =>
+  formField(page, attributeName).locator('.attribution-add-unique-hint');
+
+test('unique block: a recorded NA blocks the input and shows as NA', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_BLOCK',
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [{ attributeId: attribute.id, notAttributable: true }],
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await expect(uniqueHint(page, attribute.name)).toContainText(
+    'cannot be overwritten (blocking)',
+  );
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(naToggle(page, attribute.name)).toBeDisabled();
+  await expect(
+    formField(page, attribute.name).locator('textarea'),
+  ).toBeDisabled();
+});
+
+test('unique block: a recorded value blocks recording NA', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_BLOCK',
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [{ attributeId: attribute.id, dataType: 'TEXT', value: 'old' }],
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await expect(uniqueHint(page, attribute.name)).toContainText(
+    'cannot be overwritten (blocking)',
+  );
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(naToggle(page, attribute.name)).toBeDisabled();
+});
+
+test('unique replace: NA replaces a recorded value', async ({ page, seed }) => {
+  const attribute = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_REPLACE',
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [{ attributeId: attribute.id, dataType: 'TEXT', value: 'old' }],
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  await formField(page, attribute.name)
+    .getByRole('button', { name: 'Replace value' })
+    .click();
+  await naToggle(page, attribute.name).click();
+  await expect(uniqueHint(page, attribute.name)).toContainText(
+    /A new value replaces “old” from \S+/,
+  );
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  const row = listRow(page, cultivar.display_name);
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.props-value-chip')).toHaveText('NA');
+});
+
+test('unique replace: a value replaces a recorded NA', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_REPLACE',
+  });
+  const photo = await seed.attribute({
+    dataType: 'PHOTO',
+    cardinality: 'UNIQUE_REPLACE',
+  });
+  const form = await seed.attributionForm([
+    { id: attribute.id },
+    { id: photo.id },
+  ]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [
+      { attributeId: attribute.id, notAttributable: true },
+      { attributeId: photo.id, notAttributable: true },
+    ],
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  // locked: the recorded NA is shown
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(naToggle(page, photo.name)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // unlocked: the hint names the replaced NA, also for photos
+  for (const name of [attribute.name, photo.name]) {
+    await formField(page, name)
+      .getByRole('button', { name: 'Replace value' })
+      .click();
+    await expect(uniqueHint(page, name)).toContainText(
+      /A new value replaces “NA” from \S+/,
+    );
+  }
+  await expect(naToggle(page, attribute.name)).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await formField(page, attribute.name).locator('textarea').fill('new');
+  await save(page);
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  const row = listRow(page, cultivar.display_name);
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.props-value-chip')).toHaveText('new');
+});
+
+test('a unique attribute filled with a value and NA in one form blocks the save', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_REPLACE',
+  });
+  const form = await seed.attributionForm([
+    { id: attribute.id },
+    { id: attribute.id },
+  ]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+
+  const fields = formField(page, attribute.name);
+  await fields.nth(0).locator('textarea').fill('one');
+  await fields.nth(1).getByRole('button', { name: 'Not assessable' }).click();
+  for (const i of [0, 1]) {
+    await expect(fields.nth(i)).toContainText(
+      'This attribute may only be filled once.',
+    );
+  }
+
+  await save(page);
+  await expect(
+    page.locator('.entity-modal-content__error-tooltip'),
+  ).toContainText('This attribute may only be filled once.');
+  await expect(page.locator('.q-notification')).toHaveCount(0);
+});

@@ -108,6 +108,7 @@ entity "**attribution_values**" #00ff0012 ##008800 {
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
   ""attribute_enum_option_id"": //integer [FK]//
+  *""not_attributable"": //boolean //
 }
 
 entity "**attributions**" #00ff0012 ##008800 {
@@ -158,6 +159,7 @@ entity "**cached_attributions**" {
   *""date_attributed"": //date //
   ""geo_location"": //geography(Point,4326) //
   ""geo_location_accuracy"": //double precision //
+  *""not_attributable"": //boolean //
 }
 
 entity "**crossings**" #ffff0012 ##888800 {

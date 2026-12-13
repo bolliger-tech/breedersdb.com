@@ -179,8 +179,16 @@ test('the form editor marks the field of a disabled attribute', async ({
   await expect(formField(dialog, last.name)).toBeVisible();
   await expect(dialog.getByText(disabled.name)).toHaveCount(0);
 
-  // the attribute is displayed, but not offered for selection
-  await formFieldAttributeInput(formFieldRows(page).nth(1)).fill(disabled.name);
+  // its inputs are locked, those of the other fields are not
+  const disabledRow = formFieldRows(page).nth(1);
+  await expect(formFieldAttributeInput(disabledRow)).toBeDisabled();
+  await expect(disabledRow.getByRole('checkbox')).toBeDisabled();
+  const firstRow = formFieldRows(page).nth(0);
+  await expect(formFieldAttributeInput(firstRow)).toBeEnabled();
+  await expect(firstRow.getByRole('checkbox')).toBeEnabled();
+
+  // the attribute is not offered for selection
+  await formField(dialog, 'Add Field').locator('input').fill(disabled.name);
   await expect(page.locator('.q-menu')).toContainText('No results');
 });
 

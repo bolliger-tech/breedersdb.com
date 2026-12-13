@@ -10,12 +10,19 @@
     @dragend="$emit('dragend')"
     @drop="(pos) => $emit('drop', pos)"
   >
+    <template v-if="attribute?.disabled" #before>
+      <q-badge class="q-mb-xs" color="warning" text-color="black">
+        {{ t('entity.commonColumns.disabled') }}
+      </q-badge>
+    </template>
+
     <AttributeSelect
       ref="inputRef"
       v-model="attribute"
       class="col"
       hide-label
       hide-bottom-space
+      :disable="!!attribute?.disabled"
     />
     <q-btn
       class="col-auto q-ml-xs"
@@ -29,18 +36,11 @@
     />
 
     <template #after>
-      <q-badge
-        v-if="attribute?.disabled"
-        class="q-ml-xs q-mr-sm"
-        color="warning"
-        text-color="black"
-      >
-        {{ t('entity.commonColumns.disabled') }}
-      </q-badge>
       <q-checkbox
         v-model="required"
         :label="t('attributionForms.required')"
         size="sm"
+        :disable="!!attribute?.disabled"
       />
     </template>
   </BaseSortableListItem>

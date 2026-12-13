@@ -10,6 +10,7 @@
     :error="error"
     :clearable="false"
     :hide-bottom-space="hideBottomSpace"
+    :disable="disable"
   />
 </template>
 
@@ -29,6 +30,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers';
 export interface AttributeSelectProps {
   hideLabel?: boolean;
   hideBottomSpace?: boolean;
+  disable?: boolean;
 }
 
 defineProps<AttributeSelectProps>();

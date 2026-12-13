@@ -6,6 +6,12 @@
     @dragstart="onDragStart"
     @dragend="onDragEnd"
   >
+    <div
+      v-if="$slots.before"
+      :style="`transform: translateX(${noSpaceBefore ? '0' : '36px'})`"
+    >
+      <slot name="before" />
+    </div>
     <div class="row items-start relative-position">
       <template v-if="!noSpaceBefore">
         <q-icon

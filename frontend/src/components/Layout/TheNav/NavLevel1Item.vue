@@ -10,6 +10,7 @@
       <q-expansion-item
         v-if="children?.length"
         :class="{ 'q-pb-none': open, 'children-bg': open }"
+        expand-icon-class="text-white"
         :model-value="open"
         @click.stop="open = !open"
         @show="startScrollIntoView"

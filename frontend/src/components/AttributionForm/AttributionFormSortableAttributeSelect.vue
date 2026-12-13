@@ -1,5 +1,6 @@
 <template>
   <BaseSortableListItem
+    :style="{ opacity: attribute?.disabled ? 0.6 : undefined }"
     :drop-zone-active="dropZoneActive"
     :not-draggable="!!notDraggable"
     :no-space-before="!!noSpaceBefore"
@@ -28,19 +29,19 @@
     />
 
     <template #after>
-      <q-checkbox
-        v-model="required"
-        :label="t('attributionForms.required')"
-        size="sm"
-      />
       <q-badge
         v-if="attribute?.disabled"
-        class="q-ml-sm"
+        class="q-ml-xs q-mr-sm"
         color="warning"
         text-color="black"
       >
         {{ t('entity.commonColumns.disabled') }}
       </q-badge>
+      <q-checkbox
+        v-model="required"
+        :label="t('attributionForms.required')"
+        size="sm"
+      />
     </template>
   </BaseSortableListItem>
 </template>

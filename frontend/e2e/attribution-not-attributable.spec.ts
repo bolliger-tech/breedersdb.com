@@ -184,7 +184,7 @@ test('selecting NA asks for a reason, which is saved as the text note', async ({
   const reason = reasonInput(page, attribute.name);
   await expect(reason).toBeFocused();
   await expect(formField(page, attribute.name)).toContainText(
-    'Why is it not assessable? (optional)',
+    'Why is it not assessable?',
   );
   await reason.fill('hail damage');
   await save(page);

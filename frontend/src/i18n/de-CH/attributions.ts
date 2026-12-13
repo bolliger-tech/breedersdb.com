@@ -37,7 +37,7 @@ export const attributions = {
   notAttributable: {
     short: 'NA',
     long: 'nicht bewertbar',
-    reasonHint: 'Warum ist es nicht bewertbar? (optional)',
+    reasonHint: 'Warum ist es nicht bewertbar?',
   },
   add: {
     attributeEntity: '{entity} attributieren',

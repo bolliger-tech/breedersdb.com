@@ -103,7 +103,8 @@ const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
 const { data, fetching, error } = await useQuery({
   query,
   variables,
-  context: { additionalTypenames: ['attribution_forms'] },
+  // 'attributes' is missing in the result if all attributes are disabled
+  context: { additionalTypenames: ['attribution_forms', 'attributes'] },
 });
 
 const attributionFormsCount = computed(

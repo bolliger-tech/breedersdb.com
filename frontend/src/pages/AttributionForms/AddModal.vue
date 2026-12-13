@@ -46,7 +46,8 @@ const { data, error, fetching } = useQuery({
   query,
   // paused without a templateId
   variables: { id: props.templateId! },
-  context: { additionalTypenames: ['attribution_forms'] },
+  // 'attributes' is missing in the result if all attributes are disabled
+  context: { additionalTypenames: ['attribution_forms', 'attributes'] },
   pause: !props.templateId,
 });
 

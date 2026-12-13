@@ -91,9 +91,21 @@ async function toggleAttributeDisabled(
   attributeId: number,
 ): Promise<void> {
   await page.goto(`/#/attributes/${attributeId}/edit`);
+  await switchDisabledAndSave(page);
+}
+
+async function switchDisabledAndSave(page: Page): Promise<void> {
   await formField(page, 'Disabled').locator('.q-toggle').click();
   await save(page);
   await expectDialogClosed(page);
+}
+
+// page.goto loads a fresh document (see fixtures.ts), which empties the query
+// cache. A hash change keeps it.
+async function navigateInApp(page: Page, path: string): Promise<void> {
+  await page.evaluate((hash) => {
+    window.location.hash = hash;
+  }, path);
 }
 
 async function expectFieldRows(
@@ -251,4 +263,42 @@ test('a disabled attribute is hidden outside of the form editor', async ({
     { name: first.name, required: false },
     { name: last.name, required: false },
   ]);
+});
+
+test('enabling the only attribute of a form updates the cached views', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  await toggleAttributeDisabled(page, attribute.id);
+
+  const listPath = `/attribution-forms?s=${encodeURIComponent(form.name)}`;
+  const viewPath = `/attribution-forms/${form.id}`;
+  const templatePath = `/attribution-forms/new/${form.id}`;
+  const dialog = page.locator('.q-dialog');
+  const noFields = dialog.getByText('This form has no fields.');
+
+  // visit all views to cache them without the disabled attribute
+  await page.goto(`/#${listPath}`);
+  await expect(listRow(page, form.name)).toHaveCount(1);
+  await expect(listRow(page, form.name)).not.toContainText(attribute.name);
+  await navigateInApp(page, viewPath);
+  await expect(dialog.getByRole('heading', { level: 2 })).toContainText(
+    form.name,
+  );
+  await expect(noFields).toBeVisible();
+  await navigateInApp(page, templatePath);
+  await expect(formField(dialog, 'Add Field')).toBeVisible();
+  await expectFieldRows(page, []);
+
+  await navigateInApp(page, `/attributes/${attribute.id}/edit`);
+  await switchDisabledAndSave(page);
+
+  await navigateInApp(page, listPath);
+  await expect(listRow(page, form.name)).toContainText(attribute.name);
+  await navigateInApp(page, viewPath);
+  await expect(formField(dialog, attribute.name)).toBeVisible();
+  await navigateInApp(page, templatePath);
+  await expectFieldRows(page, [{ name: attribute.name, required: false }]);
 });

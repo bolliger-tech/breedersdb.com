@@ -62,7 +62,8 @@ const query = graphql(
 const { data, error, fetching } = await useQuery({
   query,
   variables: { id: parseInt(props.entityId.toString()) },
-  context: { additionalTypenames: ['attribution_forms'] },
+  // 'attributes' is missing in the result if all attributes are disabled
+  context: { additionalTypenames: ['attribution_forms', 'attributes'] },
 });
 
 const attributionForm = computed(

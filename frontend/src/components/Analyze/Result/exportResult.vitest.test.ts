@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as XLSX from 'xlsx';
 import { attributionToXlsx } from './exportResult';
 import type { AnalyzeCachedAttributionsFields } from './filterToQuery';
 
@@ -75,7 +76,7 @@ describe('attributionToXlsx', () => {
     'DATE',
     'PHOTO',
     'ATTACHMENT',
-  ] as const)('exports a not attributable %s value as NA', (dataType) => {
+  ] as const)('exports a not attributable %s value as #N/A', (dataType) => {
     const exported: Record<string, unknown> = attributionToXlsx({
       ...attribution,
       data_type: dataType,
@@ -83,7 +84,16 @@ describe('attributionToXlsx', () => {
       not_attributable: true,
       text_note: 'hail damage',
     });
-    expect(exported.value).toBe('NA');
+    const sheet = XLSX.utils.json_to_sheet([{ value: exported.value }]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet);
+    const file = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' });
+    const { Sheets, SheetNames } = XLSX.read(file);
+    expect(Sheets[SheetNames[0]!]!.A2).toMatchObject({
+      t: 'e',
+      w: '#N/A',
+      f: 'NA()',
+    });
     expect(exported.text_note).toBe('hail damage');
   });
 });

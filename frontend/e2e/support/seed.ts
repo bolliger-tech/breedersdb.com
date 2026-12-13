@@ -352,6 +352,7 @@ export class Seeder {
     opts: {
       dataType?: AttributeDataType;
       cardinality?: AttributeCardinality;
+      disabled?: boolean;
       validationRule?: { min: number; max: number; step: number };
       // plain labels, or objects to set the disabled / pre-selected flags
       enumOptions?: (
@@ -377,6 +378,7 @@ export class Seeder {
         data_type: dataType,
         attribute_type: 'OBSERVATION',
         cardinality: opts.cardinality ?? 'REPEATABLE',
+        disabled: opts.disabled ?? false,
         validation_rule: opts.validationRule ?? defaultRules[dataType] ?? null,
         enum_options:
           dataType === 'ENUM'

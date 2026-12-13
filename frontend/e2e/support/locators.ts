@@ -124,15 +124,12 @@ export async function expectRowGone(
   await expect(listRow(page, text)).toHaveCount(0);
 }
 
-function sortableRows(page: Page): Locator {
+// The rows of a sortable list (BaseSortableListItem) in an entity modal. In the
+// attribution form editor: the attribute select, an icon-only delete button,
+// the required checkbox and, for a disabled attribute, a "Disabled" badge,
+// ordered by priority.
+export function sortableRows(page: Page): Locator {
   return page.locator('.q-dialog .base-sortable-list-item');
-}
-
-// The field rows of the attribution form editor (BaseSortableListItems: the
-// attribute select, an icon-only delete button, the required checkbox and, for
-// a disabled attribute, a "Disabled" badge). Rows are ordered by priority.
-export function formFieldRows(page: Page): Locator {
-  return sortableRows(page);
 }
 
 // The input of a form field row that shows the name of the picked attribute.

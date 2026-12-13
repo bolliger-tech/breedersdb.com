@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 import { useQuery } from '@urql/vue';
-import { attributeFragment } from 'src/components/Attribute/attributeFragment';
+import { attributionFormFieldFragment } from 'src/components/AttributionForm/attributionFormFragment';
 import { graphql } from 'src/graphql';
 import { computed } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
@@ -32,17 +32,12 @@ const query = graphql(
         description
         disabled
         attribution_form_fields(order_by: { priority: asc }) {
-          id
-          priority
-          required
-          attribute {
-            ...attributeFragment
-          }
+          ...attributionFormFieldFragment
         }
       }
     }
   `,
-  [attributeFragment],
+  [attributionFormFieldFragment],
 );
 
 const { data, error, fetching } = useQuery({

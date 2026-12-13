@@ -19,6 +19,7 @@ import { graphql } from 'src/graphql';
 import { computed } from 'vue';
 import {
   attributionFormFragment,
+  attributionFormTypenames,
   type AttributionFormFragment,
 } from 'src/components/AttributionForm/attributionFormFragment';
 
@@ -46,8 +47,7 @@ const { data, error, fetching } = useQuery({
   query,
   // paused without a templateId
   variables: { id: props.templateId! },
-  // 'attributes' is missing in the result if all attributes are disabled
-  context: { additionalTypenames: ['attribution_forms', 'attributes'] },
+  context: { additionalTypenames: attributionFormTypenames },
   pause: !props.templateId,
 });
 

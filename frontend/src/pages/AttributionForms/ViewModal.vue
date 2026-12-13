@@ -39,7 +39,10 @@ import AttributionFormButtonDelete from 'src/components/AttributionForm/Attribut
 import { graphql } from 'src/graphql';
 import { computed } from 'vue';
 import type { AttributionFormFragment } from 'src/components/AttributionForm/attributionFormFragment';
-import { attributionFormFragment } from 'src/components/AttributionForm/attributionFormFragment';
+import {
+  attributionFormFragment,
+  attributionFormTypenames,
+} from 'src/components/AttributionForm/attributionFormFragment';
 import { useI18n } from 'src/composables/useI18n';
 import { useRoute, useRouter } from 'vue-router';
 import AttributionFormPreview from 'src/components/AttributionForm/AttributionFormPreview.vue';
@@ -62,8 +65,7 @@ const query = graphql(
 const { data, error, fetching } = await useQuery({
   query,
   variables: { id: parseInt(props.entityId.toString()) },
-  // 'attributes' is missing in the result if all attributes are disabled
-  context: { additionalTypenames: ['attribution_forms', 'attributes'] },
+  context: { additionalTypenames: attributionFormTypenames },
 });
 
 const attributionForm = computed(

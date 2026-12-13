@@ -124,11 +124,20 @@ export async function expectRowGone(
   await expect(listRow(page, text)).toHaveCount(0);
 }
 
-// One field row of the attribution form editor (a BaseSortableListItem: the
+function sortableRows(page: Page): Locator {
+  return page.locator('.q-dialog .base-sortable-list-item');
+}
+
+// The field rows of the attribution form editor (BaseSortableListItems: the
 // attribute select, an icon-only delete button, the required checkbox and, for
 // a disabled attribute, a "Disabled" badge). Rows are ordered by priority.
-export function formFieldRow(page: Page, index: number): Locator {
-  return page.locator('.q-dialog .base-sortable-list-item').nth(index);
+export function formFieldRows(page: Page): Locator {
+  return sortableRows(page);
+}
+
+// The input of a form field row that shows the name of the picked attribute.
+export function formFieldAttributeInput(row: Locator): Locator {
+  return row.locator('.q-select input');
 }
 
 // One row of the enum options editor (AttributeEnumOptionsInput renders every
@@ -136,12 +145,12 @@ export function formFieldRow(page: Page, index: number): Locator {
 // "Pre-selected" / "Disabled" checkboxes in the after-slot). Rows are ordered
 // by the option's position.
 export function optionRow(page: Page, index: number): Locator {
-  return page.locator('.q-dialog .base-sortable-list-item').nth(index);
+  return sortableRows(page).nth(index);
 }
 
-// The icon-only delete button of an enum option row; disabled while the
-// option is used by an attribution.
-export function optionDeleteButton(row: Locator): Locator {
+// The icon-only delete button of an enum option row (disabled while the option
+// is used by an attribution) or of a form field row.
+export function rowDeleteButton(row: Locator): Locator {
   return row.getByRole('button').filter({ hasText: 'delete_outline' });
 }
 

@@ -4,8 +4,10 @@ import {
   expectDialogClosed,
   expectRowGone,
   formField,
-  formFieldRow,
+  formFieldAttributeInput,
+  formFieldRows,
   listRow,
+  rowDeleteButton,
   save,
   selectOption,
 } from './support/locators';
@@ -84,7 +86,6 @@ test('attribution forms can be created, viewed, edited and deleted', async ({
   );
 });
 
-// Switch the attribute's "Disabled" toggle in its editor.
 async function toggleAttributeDisabled(
   page: Page,
   attributeId: number,
@@ -95,17 +96,14 @@ async function toggleAttributeDisabled(
   await expectDialogClosed(page);
 }
 
-// The editor's field rows, as the attribute name and the required flag of each.
 async function expectFieldRows(
   page: Page,
   fields: { name: string; required: boolean }[],
 ): Promise<void> {
-  await expect(page.locator('.q-dialog .base-sortable-list-item')).toHaveCount(
-    fields.length,
-  );
+  await expect(formFieldRows(page)).toHaveCount(fields.length);
   for (const [index, field] of fields.entries()) {
-    const row = formFieldRow(page, index);
-    await expect(row.locator('.q-select input')).toHaveValue(field.name);
+    const row = formFieldRows(page).nth(index);
+    await expect(formFieldAttributeInput(row)).toHaveValue(field.name);
     await expect(row.getByRole('checkbox')).toHaveAttribute(
       'aria-checked',
       String(field.required),
@@ -172,7 +170,7 @@ test('the form editor marks the field of a disabled attribute', async ({
   ]);
   for (const [index, badges] of [0, 1, 0].entries()) {
     await expect(
-      formFieldRow(page, index).getByText('Disabled', { exact: true }),
+      formFieldRows(page).nth(index).getByText('Disabled', { exact: true }),
     ).toHaveCount(badges);
   }
 
@@ -182,8 +180,7 @@ test('the form editor marks the field of a disabled attribute', async ({
   await expect(dialog.getByText(disabled.name)).toHaveCount(0);
 
   // the attribute is displayed, but not offered for selection
-  const select = formFieldRow(page, 1).locator('.q-select');
-  await select.locator('input').fill(disabled.name);
+  await formFieldAttributeInput(formFieldRows(page).nth(1)).fill(disabled.name);
   await expect(page.locator('.q-menu')).toContainText('No results');
 });
 
@@ -197,13 +194,9 @@ test('a removed field of a disabled attribute stays removed', async ({
   );
 
   await page.goto(`/#/attribution-forms/${form.id}/edit`);
-  await expect(formFieldRow(page, 1).locator('.q-select input')).toHaveValue(
-    disabled.name,
-  );
-  await formFieldRow(page, 1)
-    .getByRole('button')
-    .filter({ hasText: 'delete_outline' })
-    .click();
+  const disabledRow = formFieldRows(page).nth(1);
+  await expect(formFieldAttributeInput(disabledRow)).toHaveValue(disabled.name);
+  await rowDeleteButton(disabledRow).click();
   await save(page);
   await expectDialogClosed(page);
 

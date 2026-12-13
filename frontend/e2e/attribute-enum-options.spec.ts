@@ -4,8 +4,8 @@ import {
   expectDialogClosed,
   formField,
   listRow,
-  optionDeleteButton,
   optionRow,
+  rowDeleteButton,
   save,
 } from './support/locators';
 import { walkToForm } from './support/attribute-flow';
@@ -52,13 +52,13 @@ test('options in use cannot be deleted, the rest of the set stays editable', asy
   await openOptionsEditor(page, attribute.name);
 
   // the recorded option is locked, the others are not
-  const usedDelete = optionDeleteButton(optionRow(page, 0));
+  const usedDelete = rowDeleteButton(optionRow(page, 0));
   await expect(usedDelete).toBeDisabled();
   await usedDelete.hover();
   await expect(page.locator('.q-tooltip')).toContainText(
     "This option is in use and can't be deleted.",
   );
-  await expect(optionDeleteButton(optionRow(page, 1))).toBeEnabled();
+  await expect(rowDeleteButton(optionRow(page, 1))).toBeEnabled();
 
   // add an option and persist it
   await page.getByRole('button', { name: 'Add option', exact: true }).click();
@@ -71,7 +71,7 @@ test('options in use cannot be deleted, the rest of the set stays editable', asy
   await expect(page.getByPlaceholder('Option').last()).toHaveValue('kidney');
 
   // ... and delete it again
-  await optionDeleteButton(optionRow(page, 3)).click();
+  await rowDeleteButton(optionRow(page, 3)).click();
   await save(page);
   await expectDialogClosed(page);
 

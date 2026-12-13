@@ -33,6 +33,14 @@
         :label="t('attributionForms.required')"
         size="sm"
       />
+      <q-badge
+        v-if="attribute?.disabled"
+        class="q-ml-sm"
+        color="warning"
+        text-color="black"
+      >
+        {{ t('entity.commonColumns.disabled') }}
+      </q-badge>
     </template>
   </BaseSortableListItem>
 </template>

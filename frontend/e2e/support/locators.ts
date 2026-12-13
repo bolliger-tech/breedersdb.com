@@ -124,6 +124,13 @@ export async function expectRowGone(
   await expect(listRow(page, text)).toHaveCount(0);
 }
 
+// One field row of the attribution form editor (a BaseSortableListItem: the
+// attribute select, an icon-only delete button, the required checkbox and, for
+// a disabled attribute, a "Disabled" badge). Rows are ordered by priority.
+export function formFieldRow(page: Page, index: number): Locator {
+  return page.locator('.q-dialog .base-sortable-list-item').nth(index);
+}
+
 // One row of the enum options editor (AttributeEnumOptionsInput renders every
 // option as a BaseSortableListItem: the label input, a delete button and the
 // "Pre-selected" / "Disabled" checkboxes in the after-slot). Rows are ordered

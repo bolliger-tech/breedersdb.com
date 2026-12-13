@@ -1,12 +1,16 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
   expectRowGone,
   formField,
+  formFieldRow,
   listRow,
   save,
   selectOption,
 } from './support/locators';
+import { walkToForm } from './support/attribute-flow';
+import type { Seeder } from './support/seed';
 
 // Full CRUD through the UI: the form is composed via the "Add Field"
 // attribute picker; each picked field row carries a required flag
@@ -78,4 +82,172 @@ test('attribution forms can be created, viewed, edited and deleted', async ({
     `/#/attribution-forms?s=${encodeURIComponent(renamed)}`,
     renamed,
   );
+});
+
+// Switch the attribute's "Disabled" toggle in its editor.
+async function toggleAttributeDisabled(
+  page: Page,
+  attributeId: number,
+): Promise<void> {
+  await page.goto(`/#/attributes/${attributeId}/edit`);
+  await formField(page, 'Disabled').locator('.q-toggle').click();
+  await save(page);
+  await expectDialogClosed(page);
+}
+
+// The editor's field rows, as the attribute name and the required flag of each.
+async function expectFieldRows(
+  page: Page,
+  fields: { name: string; required: boolean }[],
+): Promise<void> {
+  await expect(page.locator('.q-dialog .base-sortable-list-item')).toHaveCount(
+    fields.length,
+  );
+  for (const [index, field] of fields.entries()) {
+    const row = formFieldRow(page, index);
+    await expect(row.locator('.q-select input')).toHaveValue(field.name);
+    await expect(row.getByRole('checkbox')).toHaveAttribute(
+      'aria-checked',
+      String(field.required),
+    );
+  }
+}
+
+// A form with three fields. The middle one is required and gets disabled.
+async function seedFormWithDisabledField(page: Page, seed: Seeder) {
+  const first = await seed.attribute({ dataType: 'TEXT' });
+  const disabled = await seed.attribute({ dataType: 'TEXT' });
+  const last = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([
+    { id: first.id },
+    { id: disabled.id, required: true },
+    { id: last.id },
+  ]);
+  await toggleAttributeDisabled(page, disabled.id);
+  return { first, disabled, last, form };
+}
+
+test('saving a form keeps the field of a disabled attribute', async ({
+  page,
+  seed,
+}) => {
+  const { first, disabled, last, form } = await seedFormWithDisabledField(
+    page,
+    seed,
+  );
+
+  await page.goto(`/#/attribution-forms/${form.id}/edit`);
+  await formField(page, 'Name').locator('input').fill(`${form.name} renamed`);
+  await save(page);
+  await expectDialogClosed(page);
+
+  await toggleAttributeDisabled(page, disabled.id);
+
+  await page.goto(`/#/attribution-forms/${form.id}/edit`);
+  await expect(formField(page, 'Name').locator('input')).toHaveValue(
+    `${form.name} renamed`,
+  );
+  await expectFieldRows(page, [
+    { name: first.name, required: false },
+    { name: disabled.name, required: true },
+    { name: last.name, required: false },
+  ]);
+});
+
+test('the form editor marks the field of a disabled attribute', async ({
+  page,
+  seed,
+}) => {
+  const { first, disabled, last, form } = await seedFormWithDisabledField(
+    page,
+    seed,
+  );
+  const dialog = page.locator('.q-dialog');
+
+  await page.goto(`/#/attribution-forms/${form.id}/edit`);
+  await expectFieldRows(page, [
+    { name: first.name, required: false },
+    { name: disabled.name, required: true },
+    { name: last.name, required: false },
+  ]);
+  for (const [index, badges] of [0, 1, 0].entries()) {
+    await expect(
+      formFieldRow(page, index).getByText('Disabled', { exact: true }),
+    ).toHaveCount(badges);
+  }
+
+  // only the inputs in the preview are labelled with the attribute name
+  await expect(formField(dialog, first.name)).toBeVisible();
+  await expect(formField(dialog, last.name)).toBeVisible();
+  await expect(dialog.getByText(disabled.name)).toHaveCount(0);
+
+  // the attribute is displayed, but not offered for selection
+  const select = formFieldRow(page, 1).locator('.q-select');
+  await select.locator('input').fill(disabled.name);
+  await expect(page.locator('.q-menu')).toContainText('No results');
+});
+
+test('a removed field of a disabled attribute stays removed', async ({
+  page,
+  seed,
+}) => {
+  const { first, disabled, last, form } = await seedFormWithDisabledField(
+    page,
+    seed,
+  );
+
+  await page.goto(`/#/attribution-forms/${form.id}/edit`);
+  await expect(formFieldRow(page, 1).locator('.q-select input')).toHaveValue(
+    disabled.name,
+  );
+  await formFieldRow(page, 1)
+    .getByRole('button')
+    .filter({ hasText: 'delete_outline' })
+    .click();
+  await save(page);
+  await expectDialogClosed(page);
+
+  await toggleAttributeDisabled(page, disabled.id);
+
+  await page.goto(`/#/attribution-forms/${form.id}/edit`);
+  await expectFieldRows(page, [
+    { name: first.name, required: false },
+    { name: last.name, required: false },
+  ]);
+});
+
+test('a disabled attribute is hidden outside of the form editor', async ({
+  page,
+  seed,
+}) => {
+  const { first, disabled, last, form } = await seedFormWithDisabledField(
+    page,
+    seed,
+  );
+  const cultivar = await seed.cultivar();
+
+  // attributing
+  await walkToForm(page, form.name, cultivar.display_name);
+  await expect(formField(page, first.name)).toBeVisible();
+  await expect(formField(page, last.name)).toBeVisible();
+  await expect(page.getByText(disabled.name)).toHaveCount(0);
+
+  // list
+  await page.goto(`/#/attribution-forms?s=${encodeURIComponent(form.name)}`);
+  await expect(listRow(page, form.name)).toContainText(first.name);
+  await expect(listRow(page, form.name)).not.toContainText(disabled.name);
+
+  // detail view
+  await listRow(page, form.name).click();
+  const dialog = page.locator('.q-dialog');
+  await expect(formField(dialog, first.name)).toBeVisible();
+  await expect(formField(dialog, last.name)).toBeVisible();
+  await expect(dialog.getByText(disabled.name)).toHaveCount(0);
+
+  // a new form created from this one as template
+  await page.goto(`/#/attribution-forms/new/${form.id}`);
+  await expectFieldRows(page, [
+    { name: first.name, required: false },
+    { name: last.name, required: false },
+  ]);
 });

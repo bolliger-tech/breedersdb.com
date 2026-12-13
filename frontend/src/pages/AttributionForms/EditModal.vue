@@ -10,25 +10,39 @@
 
 <script setup lang="ts">
 import { useQuery } from '@urql/vue';
-import type { AttributionFormFragment } from 'src/components/AttributionForm/attributionFormFragment';
-import { attributionFormFragment } from 'src/components/AttributionForm/attributionFormFragment';
+import { attributeFragment } from 'src/components/Attribute/attributeFragment';
 import { graphql } from 'src/graphql';
 import { computed } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
-import AttributionFormModalEdit from 'src/components/AttributionForm/AttributionFormModalEdit.vue';
+import AttributionFormModalEdit, {
+  type AttributionFormEditInput,
+} from 'src/components/AttributionForm/AttributionFormModalEdit.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 
 const props = defineProps<{ entityId: number | string }>();
 
+// don't use the attributionFormFragment: it omits the fields of disabled
+// attributes, and saving deletes all fields that the editor doesn't hold.
 const query = graphql(
   `
-    query AttributionForm($id: Int!) {
+    query AttributionFormWithDisabledFields($id: Int!) {
       attribution_forms_by_pk(id: $id) {
-        ...attributionFormFragment
+        id
+        name
+        description
+        disabled
+        attribution_form_fields(order_by: { priority: asc }) {
+          id
+          priority
+          required
+          attribute {
+            ...attributeFragment
+          }
+        }
       }
     }
   `,
-  [attributionFormFragment],
+  [attributeFragment],
 );
 
 const { data, error, fetching } = useQuery({
@@ -38,7 +52,7 @@ const { data, error, fetching } = useQuery({
 });
 const attributionForm = computed(
   () =>
-    (data.value?.attribution_forms_by_pk ?? null) as AttributionFormFragment,
+    (data.value?.attribution_forms_by_pk ?? null) as AttributionFormEditInput,
 );
 
 const { t } = useI18n();

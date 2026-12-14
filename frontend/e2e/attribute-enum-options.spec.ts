@@ -16,11 +16,13 @@ import type { Seeder } from './support/seed';
 // still allowing the option set to evolve (add, delete unused, disable).
 
 // An enum attribute whose FIRST option is recorded on a cultivar.
-async function seedRecordedEnum(seed: Seeder) {
-  const attribute = await seed.attribute({
-    dataType: 'ENUM',
-    enumOptions: ['round', 'oblong', 'conical'],
-  });
+async function seedRecordedEnum(
+  seed: Seeder,
+  enumOptions: NonNullable<
+    Parameters<Seeder['attribute']>[0]
+  >['enumOptions'] = ['round', 'oblong', 'conical'],
+) {
+  const attribute = await seed.attribute({ dataType: 'ENUM', enumOptions });
   const form = await seed.attributionForm([{ id: attribute.id }]);
   const cultivar = await seed.cultivar();
   await seed.attribution({
@@ -147,36 +149,20 @@ test('a pre-selected option is only preset while it is enabled', async ({
   const cultivar = await seed.cultivar();
 
   await walkToForm(page, form.name, cultivar.display_name);
-  const presetInput = (attributeName: string) =>
+  const selectInput = (attributeName: string) =>
     formField(page, attributeName).locator('.q-select input').first();
-  await expect(presetInput(enabledDefault.name)).toHaveValue('oblong');
-  await expect(presetInput(disabledDefault.name)).toHaveValue('');
+  await expect(selectInput(enabledDefault.name)).toHaveValue('oblong');
+  await expect(selectInput(disabledDefault.name)).toHaveValue('');
 });
 
 test('editing a recorded value still shows its disabled option', async ({
   page,
   seed,
 }) => {
-  const attribute = await seed.attribute({
-    dataType: 'ENUM',
-    enumOptions: [
-      'spreading',
-      { label: 'columnar', isDefault: true, disabled: true },
-    ],
-  });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-  await seed.attribution({
-    formId: form.id,
-    cultivarId: cultivar.id,
-    values: [
-      {
-        attributeId: attribute.id,
-        dataType: 'ENUM',
-        enumOptionId: attribute.enum_options[1]!.id,
-      },
-    ],
-  });
+  const { attribute } = await seedRecordedEnum(seed, [
+    { label: 'columnar', isDefault: true, disabled: true },
+    'spreading',
+  ]);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   await listRow(page, attribute.name).click();

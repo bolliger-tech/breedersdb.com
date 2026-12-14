@@ -124,17 +124,30 @@ export async function expectRowGone(
   await expect(listRow(page, text)).toHaveCount(0);
 }
 
+// The rows of a sortable list (BaseSortableListItem) in an entity modal. In the
+// attribution form editor: the attribute select, an icon-only delete button,
+// the required checkbox and, for a disabled attribute, a "Disabled" badge,
+// ordered by priority.
+export function sortableRows(page: Page): Locator {
+  return page.locator('.q-dialog .base-sortable-list-item');
+}
+
+// The input of a form field row that shows the name of the picked attribute.
+export function formFieldAttributeInput(row: Locator): Locator {
+  return row.locator('.q-select input');
+}
+
 // One row of the enum options editor (AttributeEnumOptionsInput renders every
 // option as a BaseSortableListItem: the label input, a delete button and the
 // "Pre-selected" / "Disabled" checkboxes in the after-slot). Rows are ordered
 // by the option's position.
 export function optionRow(page: Page, index: number): Locator {
-  return page.locator('.q-dialog .base-sortable-list-item').nth(index);
+  return sortableRows(page).nth(index);
 }
 
-// The icon-only delete button of an enum option row; disabled while the
-// option is used by an attribution.
-export function optionDeleteButton(row: Locator): Locator {
+// The icon-only delete button of an enum option row (disabled while the option
+// is used by an attribution) or of a form field row.
+export function rowDeleteButton(row: Locator): Locator {
   return row.getByRole('button').filter({ hasText: 'delete_outline' });
 }
 

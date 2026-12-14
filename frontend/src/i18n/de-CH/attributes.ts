@@ -57,7 +57,7 @@ export const attributes = {
     duplicateLabel: 'Optionsbezeichnungen müssen eindeutig sein.',
   },
   disableExplainer:
-    'Wenn du dieses Attribut deaktivierst, wird es in bestehenden Formularen versteckt und du kannst es nicht mehr zu neuen Formularen hinzufügen.',
+    'Wenn du dieses Attribut deaktivierst, wird es beim Attributieren versteckt und du kannst es nicht mehr zu Formularen hinzufügen.',
   disableConfirmation: 'Möchtest du es wirklich deaktivieren?',
   deleteConfirmation:
     'Dieses Attribut wurde noch nicht verwendet und wird daher dauerhaft gelöscht. Löschen?',

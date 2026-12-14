@@ -18,6 +18,25 @@ export type AttributionFormFragment = Omit<
   })[];
 };
 
+export const attributionFormFieldFragment = graphql(
+  `
+    fragment attributionFormFieldFragment on attribution_form_fields @_unmask {
+      id
+      priority
+      required
+      attribute {
+        ...attributeFragment
+      }
+    }
+  `,
+  [attributeFragment],
+);
+
+// For the additionalTypenames of queries with the attributionFormFragment: its
+// result contains no attributes if all attributes of the form are disabled, so
+// enabling one wouldn't invalidate the cached result.
+export const attributionFormTypenames = ['attribution_forms', 'attributes'];
+
 export const attributionFormFragment = graphql(
   `
     fragment attributionFormFragment on attribution_forms @_unmask {
@@ -29,16 +48,11 @@ export const attributionFormFragment = graphql(
         where: { attribute: { disabled: { _eq: false } } }
         order_by: { priority: asc }
       ) {
-        id
-        priority
-        required
-        attribute {
-          ...attributeFragment
-        }
+        ...attributionFormFieldFragment
       }
       created
       modified
     }
   `,
-  [attributeFragment],
+  [attributionFormFieldFragment],
 );

@@ -4,8 +4,8 @@ import {
   expectRowGone,
   formField,
   listRow,
-  optionDeleteButton,
   optionRow,
+  rowDeleteButton,
   save,
   selectOption,
 } from './support/locators';
@@ -181,8 +181,8 @@ test('the enum options editor rejects empty, duplicate and missing options', asy
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 
   // no options at all
-  await optionDeleteButton(optionRow(page, 1)).click();
-  await optionDeleteButton(optionRow(page, 0)).click();
+  await rowDeleteButton(optionRow(page, 1)).click();
+  await rowDeleteButton(optionRow(page, 0)).click();
   await expect(page.getByPlaceholder('Option')).toHaveCount(0);
   await save(page);
   await expect(page.getByText('Add at least one option.')).toBeVisible();

@@ -112,10 +112,12 @@ const { t } = useI18n();
 
 const previewAttributionForm = ref({ id: -1, ...props.attributionForm });
 const previewFormFields = computed(() =>
-  previewAttributionForm.value.attribution_form_fields.map((field) => ({
-    ...field,
-    exceptional: false,
-  })),
+  previewAttributionForm.value.attribution_form_fields
+    .filter((field) => !field.attribute.disabled)
+    .map((field) => ({
+      ...field,
+      exceptional: false,
+    })),
 );
 
 function transformInsertData(

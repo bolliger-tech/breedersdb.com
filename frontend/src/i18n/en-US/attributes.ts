@@ -65,7 +65,7 @@ export const attributes = {
   },
 
   disableExplainer:
-    'Disabling will hide this attribute in existing forms and make it impossible to add it to forms.',
+    'Disabling will hide this attribute when attributing and make it impossible to add it to forms.',
   disableConfirmation: 'Do you really want to disable it?',
   deleteConfirmation:
     "This attribute wasn't used yet and will therefore be permanently deleted. Are you sure?",

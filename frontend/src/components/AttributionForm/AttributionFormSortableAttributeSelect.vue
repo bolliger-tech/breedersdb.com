@@ -1,5 +1,6 @@
 <template>
   <BaseSortableListItem
+    :style="{ opacity: isDisabled ? 0.6 : undefined }"
     :drop-zone-active="dropZoneActive"
     :not-draggable="!!notDraggable"
     :no-space-before="!!noSpaceBefore"
@@ -9,12 +10,19 @@
     @dragend="$emit('dragend')"
     @drop="(pos) => $emit('drop', pos)"
   >
+    <template v-if="isDisabled" #before>
+      <q-badge class="q-mb-xs" color="warning" text-color="black">
+        {{ t('entity.commonColumns.disabled') }}
+      </q-badge>
+    </template>
+
     <AttributeSelect
       ref="inputRef"
       v-model="attribute"
       class="col"
       hide-label
       hide-bottom-space
+      :disable="isDisabled"
     />
     <q-btn
       class="col-auto q-ml-xs"
@@ -32,6 +40,7 @@
         v-model="required"
         :label="t('attributionForms.required')"
         size="sm"
+        :disable="isDisabled"
       />
     </template>
   </BaseSortableListItem>
@@ -40,7 +49,7 @@
 <script setup lang="ts">
 import AttributeSelect from 'src/components/Attribute/AttributeSelect.vue';
 import BaseSortableListItem from 'src/components/Base/BaseSortableListItem.vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { type AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import { focusInView } from 'src/utils/focusInView';
 import { useI18n } from 'src/composables/useI18n';
@@ -66,6 +75,7 @@ const attribute = defineModel<AttributeFragment | null | undefined>(
   'attribute',
   { required: true },
 );
+const isDisabled = computed(() => !!attribute.value?.disabled);
 const required = defineModel<boolean>('required', {
   required: true,
 });

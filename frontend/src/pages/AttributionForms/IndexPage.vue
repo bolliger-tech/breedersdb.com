@@ -46,7 +46,10 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQueryArg } from 'src/composables/useQueryArg';
 import EntityContainer from 'src/components/Entity/EntityContainer.vue';
-import { attributionFormFragment } from 'src/components/AttributionForm/attributionFormFragment';
+import {
+  attributionFormFragment,
+  attributionFormTypenames,
+} from 'src/components/AttributionForm/attributionFormFragment';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
 import { useTimestampColumns } from 'src/composables/useTimestampColumns';
 import { useEntityTableColumns } from 'src/components/Entity/List/useEntityTableColumns';
@@ -103,7 +106,7 @@ const { search, pagination, variables } = useEntityIndexHooks<typeof query>({
 const { data, fetching, error } = await useQuery({
   query,
   variables,
-  context: { additionalTypenames: ['attribution_forms'] },
+  context: { additionalTypenames: attributionFormTypenames },
 });
 
 const attributionFormsCount = computed(

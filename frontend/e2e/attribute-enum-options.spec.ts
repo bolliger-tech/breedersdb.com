@@ -7,8 +7,10 @@ import {
   optionRow,
   rowDeleteButton,
   save,
+  selectOption,
 } from './support/locators';
 import { walkToForm } from './support/attribute-flow';
+import { adminGql } from './support/graphql';
 import type { Seeder } from './support/seed';
 
 // Managing the options of an enum attribute that is already in use: the
@@ -170,4 +172,46 @@ test('editing a recorded value still shows its disabled option', async ({
   await expect(page.locator('.q-dialog .q-select input').first()).toHaveValue(
     'columnar',
   );
+});
+
+// The toast's edit action reopens the attribution in the form, which saves by
+// deleting and re-inserting all values.
+test('editing a recorded value in the form keeps its disabled option', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'ENUM',
+    enumOptions: [{ label: 'round', isDefault: true }, 'oblong'],
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  const field = formField(page, attribute.name);
+  await selectOption(page, field, 'oblong');
+  await page.locator('.attribute-form-save-btn .q-btn').click();
+  const toast = page.locator('.q-notification');
+  await expect(toast).toContainText('Attribution saved.');
+
+  await adminGql(
+    `mutation ($id: Int!) {
+      update_attribute_enum_options_by_pk(
+        pk_columns: { id: $id }
+        _set: { disabled: true }
+      ) { id }
+    }`,
+    { id: attribute.enum_options[1]!.id },
+  );
+
+  await toast.getByRole('button', { name: 'Edit' }).click();
+  await expect(toast).toHaveCount(0);
+  await expect(field.locator('.q-select input').first()).toHaveValue('oblong');
+  await page.locator('.attribute-form-save-btn .q-btn').click();
+  await expect(toast).toContainText('Attribution saved.');
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  const row = listRow(page, attribute.name);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('oblong');
 });

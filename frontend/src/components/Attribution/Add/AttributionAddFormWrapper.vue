@@ -144,6 +144,7 @@ const existingAttributionQuery = graphql(
           text_value
           boolean_value
           date_value
+          attribute_enum_option_id
           not_attributable
           text_note
           photo_note
@@ -292,6 +293,7 @@ const attributionValues = computed<{
         const field = fields[idx];
         acc[field.priority] = {
           attribute_id: value.attribute_id,
+          attribute_enum_option_id: value.attribute_enum_option_id,
           boolean_value: value.boolean_value,
           date_value: value.date_value,
           exceptional_attribution: value.exceptional_attribution,

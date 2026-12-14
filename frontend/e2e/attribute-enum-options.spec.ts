@@ -124,3 +124,64 @@ test('disabling an option keeps recorded values but hides it from new attributio
   await expect(options.filter({ hasText: 'oblong' })).toHaveCount(1);
   await expect(options.filter({ hasText: 'round' })).toHaveCount(0);
 });
+
+test('a pre-selected option is only preset while it is enabled', async ({
+  page,
+  seed,
+}) => {
+  const enabledDefault = await seed.attribute({
+    dataType: 'ENUM',
+    enumOptions: ['round', { label: 'oblong', isDefault: true }],
+  });
+  const disabledDefault = await seed.attribute({
+    dataType: 'ENUM',
+    enumOptions: [
+      'spreading',
+      { label: 'columnar', isDefault: true, disabled: true },
+    ],
+  });
+  const form = await seed.attributionForm([
+    { id: enabledDefault.id },
+    { id: disabledDefault.id },
+  ]);
+  const cultivar = await seed.cultivar();
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  const presetInput = (attributeName: string) =>
+    formField(page, attributeName).locator('.q-select input').first();
+  await expect(presetInput(enabledDefault.name)).toHaveValue('oblong');
+  await expect(presetInput(disabledDefault.name)).toHaveValue('');
+});
+
+test('editing a recorded value still shows its disabled option', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'ENUM',
+    enumOptions: [
+      'spreading',
+      { label: 'columnar', isDefault: true, disabled: true },
+    ],
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [
+      {
+        attributeId: attribute.id,
+        dataType: 'ENUM',
+        enumOptionId: attribute.enum_options[1]!.id,
+      },
+    ],
+  });
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  await listRow(page, attribute.name).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.locator('.q-dialog .q-select input').first()).toHaveValue(
+    'columnar',
+  );
+});

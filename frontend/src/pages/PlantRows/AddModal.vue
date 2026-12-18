@@ -24,7 +24,7 @@ const emptyPlantRow: PlantRowInsertInput = {
   name: '',
   disabled: false,
   date_created: null,
-  date_eliminated: null,
+  date_disabled: null,
   note: null,
 };
 

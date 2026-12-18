@@ -5,12 +5,12 @@ export const plantRows = {
   fields: {
     orchard: 'Orchard',
     dateCreated: 'Date created',
-    dateEliminated: 'Date disabled',
+    dateDisabled: 'Date disabled',
   },
 
   hints: {
-    dateEliminatedTrue: 'Adding a disabled date will disable this row',
-    dateEliminatedFalse: 'Removing the disabled date will enable this row',
+    dateDisabledTrue: 'Adding a disabled date will disable this row',
+    dateDisabledFalse: 'Removing the disabled date will enable this row',
   },
 
   disableConfirmation:

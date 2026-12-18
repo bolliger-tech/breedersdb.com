@@ -92,10 +92,10 @@ const {
   ...urqlDisable
 } = useMutation(
   graphql(`
-    mutation DisablePlantRow($id: Int!, $dateEliminated: date!) {
+    mutation DisablePlantRow($id: Int!, $dateDisabled: date!) {
       update_plant_rows_by_pk(
         pk_columns: { id: $id }
-        _set: { date_eliminated: $dateEliminated }
+        _set: { date_disabled: $dateDisabled }
       ) {
         id
       }
@@ -115,7 +115,7 @@ async function deletePlantRow() {
 
 async function disablePlantRow() {
   await urqlDisable
-    .executeMutation({ id: props.plantRowId, dateEliminated: getLocalDate() })
+    .executeMutation({ id: props.plantRowId, dateDisabled: getLocalDate() })
     .then((result) => {
       if (!result.data?.update_plant_rows_by_pk) {
         console.error(`Failed to disable plantRow ${props.plantRowId}`);

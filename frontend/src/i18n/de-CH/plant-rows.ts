@@ -4,12 +4,12 @@ export const plantRows = {
   fields: {
     orchard: 'Standort',
     dateCreated: 'Erstellungsdatum',
-    dateEliminated: 'Deaktivierungsdatum',
+    dateDisabled: 'Deaktivierungsdatum',
   },
   hints: {
-    dateEliminatedTrue:
+    dateDisabledTrue:
       'Das Hinzufügen eines Deaktivierungsdatums wird diese Zeile deaktivieren',
-    dateEliminatedFalse:
+    dateDisabledFalse:
       'Entfernen des Deaktivierungsdatums aktiviert diese Zeile',
   },
   disableConfirmation:

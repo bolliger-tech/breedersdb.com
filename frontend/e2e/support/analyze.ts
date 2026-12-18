@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   INPUT_DEBOUNCE_MS,
   escapeRegExp,
@@ -37,6 +37,23 @@ export async function addFilterRule(
   operator: string | RegExp,
   term?: string,
 ): Promise<void> {
+  await (await searchFilterColumn(page, section, column)).click();
+  await expect(page.locator('.q-menu')).toHaveCount(0);
+
+  await selectFilterOperator(page, operator);
+
+  if (term !== undefined) {
+    await page.getByLabel('Value', { exact: true }).last().fill(term);
+  }
+}
+
+// Add a rule and type `column` into its column picker. Returns the one
+// matching option without picking it, so the spec can inspect it first.
+export async function searchFilterColumn(
+  page: Page,
+  section: 0 | 1,
+  column: string,
+): Promise<Locator> {
   // the data-test attribute sits on the q-fab wrapper, the toggle is inside;
   // only the two root fabs carry the --root class
   const addFab = page
@@ -58,15 +75,9 @@ export async function addFilterRule(
   await columnInput.click();
   await columnInput.fill(column);
   // wait for the (debounced) filter to narrow the list to the one match
-  await expect(page.locator('.q-menu [role="option"]')).toHaveCount(1);
-  await page.locator('.q-menu [role="option"]').click();
-  await expect(page.locator('.q-menu')).toHaveCount(0);
-
-  await selectFilterOperator(page, operator);
-
-  if (term !== undefined) {
-    await page.getByLabel('Value', { exact: true }).last().fill(term);
-  }
+  const option = page.locator('.q-menu [role="option"]');
+  await expect(option).toHaveCount(1);
+  return option;
 }
 
 // Pick the operator of the last filter rule.
@@ -110,6 +121,17 @@ export async function addResultColumn(
   search: string,
   name?: string,
 ): Promise<void> {
+  await searchResultColumn(page, search);
+  await page.getByRole('option', { name: name ?? search, exact: true }).click();
+  await expect(page.locator('.q-menu')).toHaveCount(0);
+}
+
+// Type `search` into the "Add Column" selector. Returns the options that
+// contain it without picking one, so the spec can inspect them first.
+export async function searchResultColumn(
+  page: Page,
+  search: string,
+): Promise<Locator> {
   const input = page
     .getByRole('combobox', { name: 'Add Column', exact: true })
     .first();
@@ -118,8 +140,7 @@ export async function addResultColumn(
   // the sought option is already in the unfiltered list, so picking it would
   // otherwise race the pending @filter - see INPUT_DEBOUNCE_MS
   await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
-  await page.getByRole('option', { name: name ?? search, exact: true }).click();
-  await expect(page.locator('.q-menu')).toHaveCount(0);
+  return page.locator('.q-menu [role="option"]').filter({ hasText: search });
 }
 
 // ENUM columns render the rule's term control as a q-select over the

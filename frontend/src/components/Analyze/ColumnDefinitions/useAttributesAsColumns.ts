@@ -10,9 +10,10 @@ import { ColumnTypes } from 'src/utils/columnTypes';
 
 const query = graphql(`
   query Attributes {
-    attributes(where: { disabled: { _eq: false } }, order_by: { name: asc }) {
+    attributes(order_by: { name: asc }) {
       id
       name
+      disabled
       validation_rule
       data_type
       enum_options(order_by: { position: asc }) {
@@ -79,6 +80,7 @@ function getFilterColumnFromAttribute(
     tableLabel: tableLabel,
     tableColumnLabel: attribute.name,
     schema: getSchemaFromAttribute(attribute),
+    isDisabled: attribute.disabled,
   });
 }
 

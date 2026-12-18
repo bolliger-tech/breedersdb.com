@@ -25,6 +25,7 @@
               :label="opt.label"
               orientation="horizontal"
             />
+            <BaseDisabledBadge v-if="opt.column.isDisabled" class="q-ml-sm" />
           </q-item-label>
         </q-item-section>
       </q-item>
@@ -53,6 +54,7 @@ import { BaseTable } from '../Filter/filterNode';
 import { useRouter } from 'vue-router';
 import type { EntityExportButtonProps } from 'src/components/Entity/EntityExportButton.vue';
 import AnalyzeResultTableAddColumnsFromForm from './AnalyzeResultTableAddColumnsFromForm.vue';
+import BaseDisabledBadge from 'src/components/Base/BaseDisabledBadge.vue';
 
 export interface AnalyzeResultTableProps extends AnalyzeResultTablePropsWithoutModel {
   visibleColumns: string[];

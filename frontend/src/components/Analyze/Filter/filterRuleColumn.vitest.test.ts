@@ -260,6 +260,49 @@ describe('FilterRuleColumn', () => {
     expect(filterRuleColumn.isValid).toBe(false);
   });
 
+  it('should not be disabled by default', () => {
+    const filterRuleColumn = new FilterRuleColumn({
+      tableName: 'table',
+      tableColumnName: 'column',
+      tableLabel: 'Table',
+      tableColumnLabel: 'Column',
+      schema: undefined,
+    });
+    expect(filterRuleColumn.isDisabled).toBe(false);
+  });
+
+  it('should keep isDisabled out of label and toJSON', () => {
+    const filterRuleColumn = new FilterRuleColumn({
+      tableName: 'attributes',
+      tableColumnName: '1',
+      tableLabel: 'Attribute',
+      tableColumnLabel: 'Column',
+      schema: undefined,
+      isDisabled: true,
+    });
+    expect(filterRuleColumn.isDisabled).toBe(true);
+    expect(filterRuleColumn.label).toBe('Attribute > Column');
+    expect(filterRuleColumn.toJSON()).toEqual({
+      tableName: 'attributes',
+      tableColumnName: '1',
+    });
+  });
+
+  it('should deserialize FromJSON: isDisabled from definition', () => {
+    const filterRuleColumn = FilterRuleColumn.FromJSON(
+      { tableName: 'attributes', tableColumnName: '1' },
+      new FilterRuleColumn({
+        tableName: 'attributes',
+        tableColumnName: '1',
+        tableLabel: 'Attribute',
+        tableColumnLabel: 'Column',
+        schema: undefined,
+        isDisabled: true,
+      }),
+    );
+    expect(filterRuleColumn.isDisabled).toBe(true);
+  });
+
   it('should failt to deserialize FromJSON: wrong definition', () => {
     expect(() =>
       FilterRuleColumn.FromJSON(

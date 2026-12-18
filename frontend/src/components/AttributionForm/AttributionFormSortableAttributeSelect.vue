@@ -11,9 +11,7 @@
     @drop="(pos) => $emit('drop', pos)"
   >
     <template v-if="isDisabled" #before>
-      <q-badge class="q-mb-xs" color="warning" text-color="black">
-        {{ t('entity.commonColumns.disabled') }}
-      </q-badge>
+      <BaseDisabledBadge class="q-mb-xs" />
     </template>
 
     <AttributeSelect
@@ -49,6 +47,7 @@
 <script setup lang="ts">
 import AttributeSelect from 'src/components/Attribute/AttributeSelect.vue';
 import BaseSortableListItem from 'src/components/Base/BaseSortableListItem.vue';
+import BaseDisabledBadge from 'src/components/Base/BaseDisabledBadge.vue';
 import { computed, ref } from 'vue';
 import { type AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import { focusInView } from 'src/utils/focusInView';

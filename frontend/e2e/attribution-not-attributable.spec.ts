@@ -55,11 +55,16 @@ test('NA can be recorded for every data type and is shown as NA', async ({
     'Attribution saved.',
   );
 
-  // the attribution list shows NA in the value chip
+  // the attribution list shows NA in the value chip. One load for all
+  // attributes: every goto reloads the app, and one per attribute took the
+  // test past its timeout under load (#405).
+  await page.goto(
+    `/#/attributions?tab=cultivars&s=${encodeURIComponent(cultivar.display_name)}`,
+  );
   for (const attribute of attributes) {
-    await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
-    const row = listRow(page, cultivar.display_name);
+    const row = listRow(page, attribute.name);
     await expect(row).toHaveCount(1);
+    await expect(row).toContainText(cultivar.display_name);
     await expect(row.locator('.props-value-chip')).toHaveText('NA');
   }
 

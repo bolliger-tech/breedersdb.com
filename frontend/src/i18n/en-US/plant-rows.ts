@@ -9,12 +9,12 @@ export const plantRows = {
   },
 
   hints: {
-    dateDisabledTrue: 'Adding a disabled date will disable this row',
-    dateDisabledFalse: 'Removing the disabled date will enable this row',
+    dateDisabledTrue: 'Adding a date will disable this row',
+    dateDisabledFalse: 'Removing the date will enable this row',
   },
 
-  disableConfirmation:
-    'Disabling will make it impossible to add plants to this row. Do you really want to disable it?',
+  disableExplainer:
+    'Disabling this row makes it impossible to add plants to it.',
   deleteConfirmation:
     "This row doesn't have any plants and will therefore be permanently deleted. Are you sure?",
 };

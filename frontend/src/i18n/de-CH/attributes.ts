@@ -48,17 +48,15 @@ export const attributes = {
     addOption: 'Option hinzufügen',
     optionPlaceholder: 'Option',
     preSelected: 'Vorausgewählt',
-    disabled: 'Deaktiviert',
-    disabledExplainer:
-      'Deaktivierte Optionen können für neue Attributionen nicht ausgewählt werden, bleiben aber bei bestehenden erhalten.',
+    disableExplainer:
+      'Wenn du diese Option deaktivierst, kannst du sie für neue Attributierungen nicht mehr auswählen. Bestehende Attributierungen behalten sie.',
     deleteUsedNotAllowed:
       'Diese Option wird verwendet und kann nicht gelöscht werden. Deaktiviere sie stattdessen, um sie für neue Auswahlen auszublenden.',
     noOptions: 'Füge mindestens eine Option hinzu.',
     duplicateLabel: 'Optionsbezeichnungen müssen eindeutig sein.',
   },
   disableExplainer:
-    'Wenn du dieses Attribut deaktivierst, wird es beim Attributieren versteckt und du kannst es nicht mehr zu Formularen hinzufügen.',
-  disableConfirmation: 'Möchtest du es wirklich deaktivieren?',
+    'Wenn du dieses Attribut deaktivierst, kannst du es nicht mehr zu Formularen hinzufügen oder beim Attributieren verwenden.',
   deleteConfirmation:
     'Dieses Attribut wurde noch nicht verwendet und wird daher dauerhaft gelöscht. Löschen?',
   preview: 'Vorschau',

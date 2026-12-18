@@ -12,7 +12,7 @@
       <BaseMessage
         type="warning"
         icon-size="xl"
-        :message="t('orchards.disableConfirmation')"
+        :message="`${t('orchards.disableExplainer')} ${t('base.disableConfirmation')}`"
       />
     </template>
     <template v-else #message>

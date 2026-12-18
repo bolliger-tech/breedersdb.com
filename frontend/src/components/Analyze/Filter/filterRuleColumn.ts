@@ -11,6 +11,7 @@ export class FilterRuleColumn {
   public readonly tableLabel: string;
   public readonly tableColumnLabel: string;
   public readonly schema: FilterRuleSchema | undefined;
+  public readonly isDisabled: boolean;
 
   constructor({
     tableName,
@@ -18,18 +19,21 @@ export class FilterRuleColumn {
     tableLabel,
     tableColumnLabel,
     schema,
+    isDisabled = false,
   }: {
     tableName: string;
     tableColumnName: string;
     tableLabel: string;
     tableColumnLabel: string;
     schema: FilterRuleSchema | undefined;
+    isDisabled?: boolean;
   }) {
     this.tableName = tableName;
     this.tableColumnName = tableColumnName;
     this.tableLabel = tableLabel;
     this.tableColumnLabel = tableColumnLabel;
     this.schema = schema;
+    this.isDisabled = isDisabled;
   }
 
   get name() {
@@ -88,6 +92,7 @@ export class FilterRuleColumn {
         ? definition.tableColumnLabel
         : data.tableColumnName,
       schema: definition ? definition.schema : undefined,
+      isDisabled: definition ? definition.isDisabled : false,
     });
   }
 }

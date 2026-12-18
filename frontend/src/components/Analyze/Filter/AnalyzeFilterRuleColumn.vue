@@ -26,13 +26,17 @@
     </template>
 
     <template #option="{ opt, itemProps }">
-      <q-item v-bind="itemProps">
+      <q-item
+        v-bind="itemProps"
+        :class="{ 'select-option--disabled-entity': opt.isDisabled }"
+      >
         <q-item-section>
           <q-item-label>
             <span class="text-muted"
               >{{ opt.tableLabel }}&nbsp;&nbsp;>&nbsp;&nbsp;</span
-            >{{ opt.tableColumnLabel }}</q-item-label
-          >
+            >{{ opt.tableColumnLabel }}
+            <BaseDisabledBadge v-if="opt.isDisabled" class="q-ml-sm"
+          /></q-item-label>
         </q-item-section>
       </q-item>
     </template>
@@ -46,6 +50,7 @@ import type { FilterSelectOptionsUpdateFn } from 'src/utils/selectOptionFilter';
 import { filterSelectOptions } from 'src/utils/selectOptionFilter';
 import { useInputBackground } from 'src/composables/useInputBackground';
 import type { FilterRuleColumn } from './filterRuleColumn';
+import BaseDisabledBadge from 'src/components/Base/BaseDisabledBadge.vue';
 
 export interface AnalyzeFilterRuleColumnProps {
   modelValue?: FilterRuleColumn | undefined;

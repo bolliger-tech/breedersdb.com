@@ -18,6 +18,7 @@ import { useQuery } from '@urql/vue';
 import { personalAccessTokenFragment } from 'src/components/PersonalAccessToken/personalAccessTokenFragment';
 import { graphql } from 'src/graphql';
 import { computed } from 'vue';
+import { getFileNameDateTime } from 'src/utils/dateUtils';
 
 const props = defineProps<{ templateId?: number; entityId: 'new' }>();
 
@@ -52,12 +53,11 @@ const personalAccessToken = computed(() => {
     if (!data.value?.user_tokens_by_pk) {
       return;
     }
-    const expires = data.value.user_tokens_by_pk.expires
-      ? new Date(data.value.user_tokens_by_pk.expires)
-      : null;
+    const expires = data.value.user_tokens_by_pk.expires;
     return {
       ...emptyPersonalAccessToken,
-      expires: expires?.toISOString().slice(0, 16) || null,
+      // the datetime-local input reads its value as local time
+      expires: expires ? getFileNameDateTime(expires)!.slice(0, 16) : null,
     };
   } else {
     return emptyPersonalAccessToken;

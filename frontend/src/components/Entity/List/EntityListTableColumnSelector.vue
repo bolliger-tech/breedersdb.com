@@ -68,7 +68,7 @@ const possibleOptions = computed(() => {
   return props.allColumns
     .filter((column) => !visibleColumns.value.find((vc) => vc === column.name))
     .map((column) => {
-      return { label: column.label, value: column.name, column };
+      return { label: column.label, value: column.name };
     });
 });
 

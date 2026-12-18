@@ -12,8 +12,8 @@ import { adminGql } from './support/graphql';
 import { listRow } from './support/locators';
 
 // Disabled attributes keep their values, so Analyze must still offer them
-// (#376): as filter and result columns, marked as disabled, and saved
-// analyses that use them must keep working.
+// (#376): as filter and result columns, and saved analyses that use them must
+// keep working. Only the filter picker marks them as disabled.
 
 // Before #376, a saved rule on a disabled attribute lost its column
 // definition: it showed this error and no longer filtered.
@@ -86,7 +86,7 @@ test('a saved analysis keeps working after its attribute is disabled', async ({
   await expectAnalysisUnchanged(page, attribute.name, cultivar.display_name);
 });
 
-test('disabled attributes are offered and marked in both pickers', async ({
+test('disabled attributes are offered, marked only in the filter picker', async ({
   page,
   seed,
 }) => {
@@ -108,9 +108,9 @@ test('disabled attributes are offered and marked in both pickers', async ({
 
   const resultOptions = await searchResultColumn(page, attribute.name);
   await expect(resultOptions).toHaveCount(7); // value + 6 aggregations
-  for (const option of await resultOptions.all()) {
-    await expect(option.getByText('Disabled', { exact: true })).toBeVisible();
-  }
+  await expect(
+    resultOptions.getByText('Disabled', { exact: true }),
+  ).toHaveCount(0);
   await resultOptions.first().click();
   await expect(page.locator('.q-menu')).toHaveCount(0);
   await expect(

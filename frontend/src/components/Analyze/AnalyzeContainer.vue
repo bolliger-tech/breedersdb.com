@@ -65,7 +65,6 @@ import { useExplainFilters } from './useExplainFilters';
 import type { InitialAnalyzeData } from './AnalyzeView.vue';
 
 type ColumnValue = PrimitiveColumnValue | { [key: string]: ColumnValue };
-type ResultColumn = QTableColumn & { isDisabled?: boolean };
 
 export type AnalyzeContainerProps = {
   initialData: InitialAnalyzeData;
@@ -133,7 +132,7 @@ const error = computed(
     attributionViewColumnsError.value,
 );
 
-const resultColumns = computed<ResultColumn[]>(() => {
+const resultColumns = computed<QTableColumn[]>(() => {
   return baseTableColumnsWithAttributes.value.flatMap((column) => {
     const isNum =
       column.type === ColumnTypes.Integer ||
@@ -141,7 +140,7 @@ const resultColumns = computed<ResultColumn[]>(() => {
       column.type === ColumnTypes.Float;
 
     if (column.isAttribute) {
-      const attributions: ResultColumn[] = [
+      const attributions: QTableColumn[] = [
         // individual attribution values (non aggregated)
         {
           name: column.name,
@@ -149,7 +148,6 @@ const resultColumns = computed<ResultColumn[]>(() => {
           field: column.name,
           align: 'center',
           sortable: false,
-          isDisabled: column.isDisabled,
           // only format base table columns because attributions must be treated
           // differently (see AnalyzeResultTableCellAttribution.vue)
         },
@@ -190,7 +188,6 @@ const resultColumns = computed<ResultColumn[]>(() => {
             field: column.name,
             align: 'center',
             sortable: false,
-            isDisabled: column.isDisabled,
           });
         });
       }

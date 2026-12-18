@@ -51,7 +51,7 @@ export const attributes = {
     disableExplainer:
       'Wenn du diese Option deaktivierst, kannst du sie für neue Attributierungen nicht mehr auswählen. Bestehende Attributierungen behalten sie.',
     deleteUsedNotAllowed:
-      'Diese Option wird verwendet und kann nicht gelöscht werden. Deaktiviere sie stattdessen, um sie für neue Auswahlen auszublenden.',
+      'Diese Option wird verwendet und kann nicht gelöscht werden. Deaktiviere sie stattdessen, damit du sie für neue Attributierungen nicht mehr auswählen kannst.',
     noOptions: 'Füge mindestens eine Option hinzu.',
     duplicateLabel: 'Optionsbezeichnungen müssen eindeutig sein.',
   },

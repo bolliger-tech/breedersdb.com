@@ -58,7 +58,7 @@ export const attributes = {
     disableExplainer:
       'Disabling this option makes it impossible to pick it for new attributions. Existing attributions keep it.',
     deleteUsedNotAllowed:
-      "This option is in use and can't be deleted. Disable it instead to hide it from new selections.",
+      "This option is in use and can't be deleted. Disable it instead, so it can't be picked for new attributions.",
     noOptions: 'Add at least one option.',
     duplicateLabel: 'Option labels must be unique.',
   },

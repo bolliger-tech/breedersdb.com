@@ -69,7 +69,7 @@ test('the rows of an orchard have no disabled date column', async ({
 
   await page.goto(`/#/orchards/${orchard.id}`);
   const rowsTable = page
-    .locator('.q-dialog .q-table')
+    .locator('.q-dialog .entity-related-table')
     .filter({ hasText: row.name });
   await expect(rowsTable.getByRole('columnheader')).toContainText([
     'Name',

@@ -153,14 +153,6 @@ const plantRowsColumns = [
     sortable: true,
     format: (v: PlantRow['date_created']) => (v ? d(v, 'Ymd') : ''),
   },
-  {
-    name: 'date_elimitated',
-    label: t('plantRows.fields.dateEliminated'),
-    field: 'date_elimitated',
-    align: 'left' as const,
-    sortable: true,
-    format: (v: PlantRow['date_eliminated']) => (v ? d(v, 'Ymd') : ''),
-  },
 ];
 
 type Lot = NonNullable<

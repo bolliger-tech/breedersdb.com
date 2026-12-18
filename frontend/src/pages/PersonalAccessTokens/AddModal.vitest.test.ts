@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import AddModal from './AddModal.vue';
-import PersonalAccessTokenModalEdit from 'src/components/PersonalAccessToken/PersonalAccessTokenModalEdit.vue';
+import PersonalAccessTokenModalEdit, {
+  type PersonalAccessTokenInsertInput,
+} from 'src/components/PersonalAccessToken/PersonalAccessTokenModalEdit.vue';
 import { addQuasarPlugins, mount, urqlResp } from 'src/utils/testHelpers';
 
 // Node reads TZ on each Date operation, so the user's time zone can be pinned here.
@@ -35,9 +37,10 @@ async function getPrefilledExpires(templateExpires: string) {
   });
   await flushPromises();
 
-  return wrapper
+  const modalEditProps = wrapper
     .getComponent(PersonalAccessTokenModalEdit)
-    .props('personalAccessToken').expires;
+    .props() as { personalAccessToken: PersonalAccessTokenInsertInput };
+  return modalEditProps.personalAccessToken.expires;
 }
 
 describe('AddModal with a template', () => {

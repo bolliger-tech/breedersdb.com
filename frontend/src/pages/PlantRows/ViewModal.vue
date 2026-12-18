@@ -73,7 +73,6 @@ const query = graphql(
     query PlantRow($id: Int!, $PlantWithSegments: Boolean! = true) {
       plant_rows_by_pk(id: $id) {
         ...plantRowFragment
-        note
         plantsActive: plants(where: { disabled: { _eq: false } }) {
           ...plantFragment
         }

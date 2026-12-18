@@ -25,6 +25,7 @@ const emptyPlantRow: PlantRowInsertInput = {
   disabled: false,
   date_created: null,
   date_eliminated: null,
+  note: null,
 };
 
 const query = graphql(

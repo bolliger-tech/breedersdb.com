@@ -53,6 +53,18 @@
         : t('plantRows.hints.dateEliminatedTrue')
     "
   />
+  <EntityInput
+    :ref="(el) => (refs.note = el as InputRef | null)"
+    v-model.trim="data.note"
+    :label="t('entity.commonColumns.note')"
+    type="textarea"
+    :rules="[
+      (val: string | null | undefined) =>
+        !val || val.length <= 2047 || t('base.validation.maxLen', { x: 2047 }),
+    ]"
+    autocomplete="off"
+    autogrow
+  />
 </template>
 
 <script setup lang="ts">
@@ -84,6 +96,7 @@ const initialData = {
   orchard_id: props.plantRow.orchard_id || null,
   date_created: props.plantRow.date_created,
   date_eliminated: props.plantRow.date_eliminated,
+  note: props.plantRow.note,
 };
 
 const data = ref({ ...initialData });
@@ -93,6 +106,7 @@ const refs = ref<{ [key: string]: InputRef | null }>({
   orchardId: null,
   dateEliminated: null,
   dateCreated: null,
+  note: null,
 });
 
 const { isDirty, validate } = useEntityForm({

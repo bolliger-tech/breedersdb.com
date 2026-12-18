@@ -101,3 +101,42 @@ test('a copy of a disabled plant row has no disabled date', async ({
     '',
   );
 });
+
+// The form has a notes field: the note is saved, shown in the view and loaded
+// into the edit form (#419).
+test('plant rows save their note', async ({ page, seed }) => {
+  const orchard = await seed.orchard();
+  const name = `E2E UI Row ${seed.uid()}`;
+  const note = `E2E note ${seed.uid()}`;
+
+  await page.goto('/#/rows/new');
+  await formField(page, 'Name').locator('input').fill(name);
+  await selectOption(page, formField(page, 'Orchard'), orchard.name);
+  await formField(page, 'Notes').locator('textarea').fill(note);
+  await save(page);
+  await expectDialogClosed(page);
+  await seed.trackByName('plant_rows', name);
+
+  await page.goto(`/#/rows?s=${encodeURIComponent(name)}`);
+  await listRow(page, name).click();
+  await expect(page.locator('.q-dialog')).toContainText(note);
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(formField(page, 'Notes').locator('textarea')).toHaveValue(note);
+});
+
+// "Save & new copy" does not copy the note, like the other entities (#419).
+test('a copy of a plant row has no note', async ({ page, seed }) => {
+  const orchard = await seed.orchard();
+  const row = await seed.plantRow({
+    orchardId: orchard.id,
+    note: `E2E note ${seed.uid()}`,
+  });
+
+  await page.goto(`/#/rows/new/${row.id}`);
+  // the template is loaded once its orchard shows up
+  await expect(formField(page, 'Orchard').locator('input')).toHaveValue(
+    orchard.name,
+  );
+  await expect(formField(page, 'Notes').locator('textarea')).toHaveValue('');
+});

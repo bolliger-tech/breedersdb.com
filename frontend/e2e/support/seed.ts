@@ -168,7 +168,7 @@ export class Seeder {
   }
 
   async plantRow(
-    opts: { orchardId?: number; dateEliminated?: string } = {},
+    opts: { orchardId?: number; dateEliminated?: string; note?: string } = {},
   ): Promise<IdRow & { label_id: string; name: string }> {
     const orchardId = opts.orchardId ?? (await this.orchard()).id;
     return this.insertOne(
@@ -178,6 +178,7 @@ export class Seeder {
         name: `E2E Row ${this.uid()}`,
         orchard_id: orchardId,
         date_eliminated: opts.dateEliminated,
+        note: opts.note,
       },
       'id name label_id',
     );

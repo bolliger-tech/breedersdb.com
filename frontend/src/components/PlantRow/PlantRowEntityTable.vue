@@ -17,7 +17,7 @@
     <EntityViewTableRow :label="t('plantRows.fields.dateCreated')">
       {{ plantRow.date_created ? d(plantRow.date_created, 'Ymd') : '' }}
     </EntityViewTableRow>
-    <EntityViewTableRow :label="t('entity.commonColumns.dateDisabled')">
+    <EntityViewTableRow :label="t('plantRows.fields.dateEliminated')">
       {{ plantRow.date_eliminated ? d(plantRow.date_eliminated, 'Ymd') : '' }}
     </EntityViewTableRow>
     <EntityViewTableRow :label="t('entity.commonColumns.note')" multiline>

@@ -19,7 +19,7 @@ insert_permissions:
       check: {}
       columns:
         - date_created
-        - date_eliminated
+        - date_disabled
         - orchard_id
         - name
         - note
@@ -30,7 +30,7 @@ select_permissions:
       columns:
         - created
         - date_created
-        - date_eliminated
+        - date_disabled
         - disabled
         - id
         - label_id
@@ -46,7 +46,7 @@ update_permissions:
     permission:
       columns:
         - date_created
-        - date_eliminated
+        - date_disabled
         - orchard_id
         - name
         - note
@@ -61,6 +61,6 @@ delete_permissions:
 configuration:
   column_config:
     disabled:
-      comment: Derived from date_eliminated.
+      comment: Derived from date_disabled.
     label_id:
       comment: Generated.

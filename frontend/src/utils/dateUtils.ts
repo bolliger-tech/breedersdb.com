@@ -93,3 +93,15 @@ export function getLocalDate() {
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+// value for a datetime-local input, which reads it as local time
+// 2024-09-26T19:07:05.532Z -> 2024-09-26T21:07 (in UTC+2)
+export function getLocalDateTime(input: Date | string) {
+  const date = new Date(input);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}

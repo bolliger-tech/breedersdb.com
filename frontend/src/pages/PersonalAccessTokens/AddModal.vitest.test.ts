@@ -57,4 +57,11 @@ describe('AddModal with a template', () => {
       '2027-07-01T12:30',
     );
   });
+
+  it('prefills the expiry in local time shortly before the switch to winter time', async () => {
+    // 2027-10-31 01:30 in Zurich, still UTC+2
+    expect(await getPrefilledExpires('2027-10-30T23:30:00+00:00')).toBe(
+      '2027-10-31T01:30',
+    );
+  });
 });

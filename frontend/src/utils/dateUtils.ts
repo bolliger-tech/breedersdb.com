@@ -77,19 +77,25 @@ export function getRelativeTimeInterval(
   return ONE_YEAR;
 }
 
-// 2024-09-26T19_07_05.532Z -> 2024-09-26T21:07:05
+// 2024-09-26T19:07:05.532Z -> 2024-09-26T21:07:05 (in UTC+2)
 export function getFileNameDateTime(input?: Date | string) {
-  // toISOString is always UTC, create a date that has local time but utc timezone
-  // then convert to iso string and shorten
   const date = input ? new Date(input) : new Date();
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().split('.')[0];
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${getLocalDateTime(date)}:${seconds}`;
 }
 
-export function getLocalDate() {
-  const date = new Date();
+export function getLocalDate(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+// value for a datetime-local input, which reads it as local time
+// 2024-09-26T19:07:05.532Z -> 2024-09-26T21:07 (in UTC+2)
+export function getLocalDateTime(input: Date | string) {
+  const date = new Date(input);
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${getLocalDate(date)}T${hours}:${minutes}`;
 }

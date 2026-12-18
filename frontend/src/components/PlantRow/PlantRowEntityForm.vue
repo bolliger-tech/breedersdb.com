@@ -38,9 +38,9 @@
     autocomplete="off"
   />
   <EntityInput
-    :ref="(el) => (refs.dateEliminated = el as InputRef | null)"
-    v-model="data.date_eliminated"
-    :label="t('plantRows.fields.dateEliminated')"
+    :ref="(el) => (refs.dateDisabled = el as InputRef | null)"
+    v-model="data.date_disabled"
+    :label="t('plantRows.fields.dateDisabled')"
     type="date"
     :rules="[
       (v: string | null | undefined | Date) =>
@@ -48,9 +48,9 @@
     ]"
     autocomplete="off"
     :hint="
-      data.date_eliminated
-        ? t('plantRows.hints.dateEliminatedFalse')
-        : t('plantRows.hints.dateEliminatedTrue')
+      data.date_disabled
+        ? t('plantRows.hints.dateDisabledFalse')
+        : t('plantRows.hints.dateDisabledTrue')
     "
   />
   <EntityInput
@@ -95,7 +95,7 @@ const initialData = {
   name: props.plantRow.name,
   orchard_id: props.plantRow.orchard_id || null,
   date_created: props.plantRow.date_created,
-  date_eliminated: props.plantRow.date_eliminated,
+  date_disabled: props.plantRow.date_disabled,
   note: props.plantRow.note,
 };
 
@@ -104,7 +104,7 @@ const data = ref({ ...initialData });
 const refs = ref<{ [key: string]: InputRef | null }>({
   name: null,
   orchardId: null,
-  dateEliminated: null,
+  dateDisabled: null,
   dateCreated: null,
   note: null,
 });

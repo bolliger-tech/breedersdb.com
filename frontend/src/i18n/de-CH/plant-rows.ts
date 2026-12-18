@@ -4,16 +4,16 @@ export const plantRows = {
   fields: {
     orchard: 'Standort',
     dateCreated: 'Erstellungsdatum',
-    dateEliminated: 'Deaktivierungsdatum',
+    dateDisabled: 'Deaktivierungsdatum',
   },
   hints: {
-    dateEliminatedTrue:
-      'Das Hinzufügen eines Deaktivierungsdatums wird diese Zeile deaktivieren',
-    dateEliminatedFalse:
-      'Entfernen des Deaktivierungsdatums aktiviert diese Zeile',
+    dateDisabledTrue:
+      'Wenn du ein Datum einträgst, wird diese Zeile deaktiviert',
+    dateDisabledFalse:
+      'Wenn du das Datum entfernst, wird diese Zeile wieder aktiviert',
   },
-  disableConfirmation:
-    'Wenn du diese Zeile deaktivierst, kannst du keine Pflanzen mehr zu dieser Zeile hinzufügen. Wirklich deaktivieren?',
+  disableExplainer:
+    'Wenn du diese Zeile deaktivierst, kannst du keine Pflanzen mehr zu dieser Zeile hinzufügen.',
   deleteConfirmation:
     'Diese Zeile hat keine Pflanzen und wird daher dauerhaft gelöscht. Löschen?',
 };

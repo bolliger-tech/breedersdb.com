@@ -11,12 +11,10 @@ export const plantGroups = {
 
   searchPlaceholderName: 'Search by name or label ID',
 
-  disableConfirmation:
-    'Disabling will make it impossible to add further plants or attributions to this group. Do you really want to disable it?',
   deleteConfirmation:
     "This group doesn't have any plants and will therefore be permanently deleted. Are you sure?",
   disableExplainer:
-    'Disabling will make it impossible to add further plants or attributions to this group. Do you really want to disable it?',
+    'Disabling this group makes it impossible to add plants or attributions to it.',
 
   labelIdHint: 'Automatically generated. Cannot be changed.',
 

@@ -15,8 +15,7 @@ export const attributionForms = {
     'This form has no fields. Add some with the input above to see the preview.',
 
   disableExplainer:
-    'Disabling will hide this form and thus make it impossible to add attributions with it.',
-  disableConfirmation: 'Do you really want to disable it?',
+    'Disabling this form makes it impossible to add attributions with it.',
 
   fieldsExplainer:
     'Add as many form fields as you wish. You can reorder them by dragging and dropping.',

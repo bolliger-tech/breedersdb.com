@@ -13,7 +13,7 @@
       <BaseMessage
         type="warning"
         icon-size="xl"
-        :message="`${t('attributionForms.disableExplainer')} ${t('attributionForms.disableConfirmation')}`"
+        :message="`${t('attributionForms.disableExplainer')} ${t('base.disableConfirmation')}`"
       />
     </template>
     <template v-else #message>

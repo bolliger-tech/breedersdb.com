@@ -17,7 +17,7 @@
       <BaseMessage
         type="warning"
         icon-size="xl"
-        :message="t('plantGroups.disableConfirmation')"
+        :message="`${t('plantGroups.disableExplainer')} ${t('base.disableConfirmation')}`"
       />
     </template>
     <template v-else #message>

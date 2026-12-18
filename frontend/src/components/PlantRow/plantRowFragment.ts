@@ -11,7 +11,7 @@ export const plantRowFragment = graphql(
       name
       disabled
       date_created
-      date_eliminated
+      date_disabled
       note
       orchard_id
       orchard {

@@ -57,3 +57,25 @@ test('orchards can be created, viewed, edited and deleted', async ({
     renamed,
   );
 });
+
+// The orchard view lists only the active rows, so a disabled date column
+// would always be empty (#420).
+test('the rows of an orchard have no disabled date column', async ({
+  page,
+  seed,
+}) => {
+  const orchard = await seed.orchard();
+  const row = await seed.plantRow({ orchardId: orchard.id });
+
+  await page.goto(`/#/orchards/${orchard.id}`);
+  const rowsTable = page
+    .locator('.q-dialog .entity-related-table')
+    .filter({ hasText: row.name });
+  await expect(rowsTable.getByRole('columnheader')).toContainText([
+    'Name',
+    'Date created',
+  ]);
+  await expect(
+    rowsTable.getByRole('columnheader', { name: 'Date disabled' }),
+  ).toHaveCount(0);
+});

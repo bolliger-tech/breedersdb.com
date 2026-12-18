@@ -106,7 +106,7 @@ const query = graphql(
     query Crossing(
       $id: Int!
       $CultivarWithLot: Boolean = false
-      $LotWithOrchard: Boolean = false
+      $LotWithOrchard: Boolean = true
       $LotWithCrossing: Boolean = false
       $MotherPlantWithPlant: Boolean = true
       $MotherPlantWithPollen: Boolean = false
@@ -210,8 +210,10 @@ const lotsColumns = [
     align: 'left' as const,
     field: (row: Lot) => row.orchard?.name,
     sortable: true,
-    sort: (a: Lot['display_name'], b: Lot['display_name']) =>
-      localizedSortPredicate(a, b),
+    sort: (
+      a: NonNullable<Lot['orchard']>['name'] | undefined,
+      b: NonNullable<Lot['orchard']>['name'] | undefined,
+    ) => localizedSortPredicate(a || '', b || ''),
   },
 ];
 

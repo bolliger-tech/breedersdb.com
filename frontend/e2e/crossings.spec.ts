@@ -114,3 +114,20 @@ test('crossings show their label id, are found by it and offer printing', async 
     crossing.label_id,
   );
 });
+
+// The crossing query must load the orchard of its lots, else the column
+// stays empty (#413).
+test('the lots of a crossing show their orchard', async ({ page, seed }) => {
+  const crossing = await seed.crossing();
+  const orchard = await seed.orchard();
+  const lot = await seed.lot({
+    crossingId: crossing.id,
+    orchardId: orchard.id,
+  });
+
+  await page.goto(`/#/crossings/${crossing.id}`);
+  const lotRow = page
+    .locator('.q-dialog tr')
+    .filter({ hasText: lot.full_name });
+  await expect(lotRow).toContainText(orchard.name);
+});

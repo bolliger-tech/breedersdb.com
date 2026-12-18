@@ -282,8 +282,8 @@ entity "**plant_rows**" #0000ff12 ##000088 {
   *""orchard_id"": //integer [FK]//
   ""note"": //character varying(2047) //
   ""date_created"": //date //
-  ""date_eliminated"": //date //
-  *""disabled"": //boolean  : Derived from date_eliminated.//
+  ""date_disabled"": //date //
+  *""disabled"": //boolean  : Derived from date_disabled.//
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
   ""label_id"": //citext  : Generated.//

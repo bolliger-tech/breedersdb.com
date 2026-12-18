@@ -39,9 +39,7 @@ import EntityViewTableRow from 'src/components/Entity/View/EntityViewTableRow.vu
 import EntityViewTableMetaData from 'src/components/Entity/View/EntityViewTableMetaData.vue';
 
 export interface PlantRowEntityTableProps {
-  plantRow: PlantRowFragment & {
-    note: string | null;
-  };
+  plantRow: PlantRowFragment;
   dense?: boolean | undefined;
 }
 

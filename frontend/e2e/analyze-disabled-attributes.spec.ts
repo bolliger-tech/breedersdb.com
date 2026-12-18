@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   addBaseFilterRule,
@@ -6,14 +6,15 @@ import {
   openAnalyzePage,
   saveNameDialog,
   searchFilterColumn,
+  searchFilterColumns,
   searchResultColumn,
 } from './support/analyze';
 import { adminGql } from './support/graphql';
 import { listRow } from './support/locators';
 
 // Disabled attributes keep their values, so Analyze must still offer them
-// (#376): as filter and result columns, and saved analyses that use them must
-// keep working. Only the filter picker marks them as disabled.
+// (#376): as filter and result columns, marked as disabled, and saved
+// analyses that use them must keep working.
 
 // Before #376, a saved rule on a disabled attribute lost its column
 // definition: it showed this error and no longer filtered.
@@ -86,7 +87,7 @@ test('a saved analysis keeps working after its attribute is disabled', async ({
   await expectAnalysisUnchanged(page, attribute.name, cultivar.display_name);
 });
 
-test('disabled attributes are offered, marked only in the filter picker', async ({
+test('disabled attributes are offered and marked in both pickers', async ({
   page,
   seed,
 }) => {
@@ -108,12 +109,52 @@ test('disabled attributes are offered, marked only in the filter picker', async 
 
   const resultOptions = await searchResultColumn(page, attribute.name);
   await expect(resultOptions).toHaveCount(7); // value + 6 aggregations
-  await expect(
-    resultOptions.getByText('Disabled', { exact: true }),
-  ).toHaveCount(0);
+  for (const option of await resultOptions.all()) {
+    await expect(option.getByText('Disabled', { exact: true })).toBeVisible();
+  }
   await resultOptions.first().click();
   await expect(page.locator('.q-menu')).toHaveCount(0);
   await expect(
     page.locator('.entity-list-table th').filter({ hasText: attribute.name }),
   ).toHaveCount(1);
+});
+
+// Lists each option as [disabled, has the separator line above it].
+async function disabledAndSeparator(options: Locator) {
+  return options.evaluateAll((elements) =>
+    elements.map((element) => [
+      element.textContent?.includes('Disabled') ?? false,
+      getComputedStyle(element).borderTopStyle === 'solid',
+    ]),
+  );
+}
+
+// Other specs seed `E2E TEXT …` attributes in parallel, so check the shape of
+// the whole list: active first, then disabled, with one line between them.
+function expectDisabledLastBelowSeparator(rows: boolean[][]) {
+  const firstDisabled = rows.findIndex(([disabled]) => disabled);
+  expect(firstDisabled).toBeGreaterThan(0);
+  expect(rows).toEqual(
+    rows.map((_, i) => [i >= firstDisabled, i === firstDisabled]),
+  );
+}
+
+test('disabled attributes are listed last, below a line', async ({
+  page,
+  seed,
+}) => {
+  await seed.attribute({ dataType: 'TEXT', disabled: true });
+  await seed.attribute({ dataType: 'TEXT' });
+  await seed.attribute({ dataType: 'TEXT', disabled: true });
+  await seed.attribute({ dataType: 'TEXT' });
+
+  await openAnalyzePage(page, '/#/cultivars/analyze/new');
+
+  const filterOptions = await searchFilterColumns(page, 0, 'E2E TEXT');
+  expectDisabledLastBelowSeparator(await disabledAndSeparator(filterOptions));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.q-menu')).toHaveCount(0);
+
+  const resultOptions = await searchResultColumn(page, 'E2E TEXT');
+  expectDisabledLastBelowSeparator(await disabledAndSeparator(resultOptions));
 });

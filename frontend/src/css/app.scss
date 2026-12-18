@@ -30,6 +30,17 @@ COLOR-MAGIC-PLACEHOLDER
   background-color: var(--q-shade);
 }
 
+// select options of disabled entities are sorted last: separate them from
+// the active ones above
+.q-item:not(.select-option--disabled-entity)
+  + .q-item.select-option--disabled-entity {
+  border-top: 1px solid $separator-color;
+
+  .body--dark & {
+    border-top-color: $separator-dark-color;
+  }
+}
+
 @each $type in primary secondary accent {
   @for $i from 1 through 9 {
     .text-#{$type}-#{$i}00 {

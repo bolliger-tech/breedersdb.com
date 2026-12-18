@@ -65,6 +65,7 @@ import { useExplainFilters } from './useExplainFilters';
 import type { InitialAnalyzeData } from './AnalyzeView.vue';
 
 type ColumnValue = PrimitiveColumnValue | { [key: string]: ColumnValue };
+type ResultColumn = QTableColumn & { isDisabled?: boolean };
 
 export type AnalyzeContainerProps = {
   initialData: InitialAnalyzeData;
@@ -105,8 +106,11 @@ const {
 onMounted(() => fetchBaseTableColumns());
 
 const baseTableColumnsWithAttributes = computed(() => {
+  // disabled attributes last, so the ones in use come first
   const sortedAttributesAsColumns = [...attributesAsColumns.value].sort(
-    (a, b) => localizedSortPredicate(a.label, b.label),
+    (a, b) =>
+      Number(a.isDisabled) - Number(b.isDisabled) ||
+      localizedSortPredicate(a.label, b.label),
   );
   return [...baseTableColumns.value, ...sortedAttributesAsColumns];
 });
@@ -132,7 +136,7 @@ const error = computed(
     attributionViewColumnsError.value,
 );
 
-const resultColumns = computed<QTableColumn[]>(() => {
+const resultColumns = computed<ResultColumn[]>(() => {
   return baseTableColumnsWithAttributes.value.flatMap((column) => {
     const isNum =
       column.type === ColumnTypes.Integer ||
@@ -140,7 +144,7 @@ const resultColumns = computed<QTableColumn[]>(() => {
       column.type === ColumnTypes.Float;
 
     if (column.isAttribute) {
-      const attributions: QTableColumn[] = [
+      const attributions: ResultColumn[] = [
         // individual attribution values (non aggregated)
         {
           name: column.name,
@@ -148,6 +152,7 @@ const resultColumns = computed<QTableColumn[]>(() => {
           field: column.name,
           align: 'center',
           sortable: false,
+          isDisabled: column.isDisabled,
           // only format base table columns because attributions must be treated
           // differently (see AnalyzeResultTableCellAttribution.vue)
         },
@@ -188,6 +193,7 @@ const resultColumns = computed<QTableColumn[]>(() => {
             field: column.name,
             align: 'center',
             sortable: false,
+            isDisabled: column.isDisabled,
           });
         });
       }

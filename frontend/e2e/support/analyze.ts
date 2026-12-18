@@ -54,6 +54,18 @@ export async function searchFilterColumn(
   section: 0 | 1,
   column: string,
 ): Promise<Locator> {
+  const options = await searchFilterColumns(page, section, column);
+  await expect(options).toHaveCount(1);
+  return options;
+}
+
+// Add a rule and type `search` into its column picker. Returns all options
+// once the (debounced) filter has narrowed the list to them.
+export async function searchFilterColumns(
+  page: Page,
+  section: 0 | 1,
+  search: string,
+): Promise<Locator> {
   // the data-test attribute sits on the q-fab wrapper, the toggle is inside;
   // only the two root fabs carry the --root class
   const addFab = page
@@ -73,11 +85,16 @@ export async function searchFilterColumn(
     .getByRole('combobox', { name: 'Column', exact: true })
     .last();
   await columnInput.click();
-  await columnInput.fill(column);
-  // wait for the (debounced) filter to narrow the list to the one match
-  const option = page.locator('.q-menu [role="option"]');
-  await expect(option).toHaveCount(1);
-  return option;
+  await columnInput.fill(search);
+  const options = page.locator('.q-menu [role="option"]');
+  await expect(async () => {
+    const texts = await options.allTextContents();
+    expect(texts.length).toBeGreaterThan(0);
+    // the option renders the ` > ` with non-breaking spaces
+    for (const text of texts)
+      expect(text.replace(/\s+/g, ' ')).toContain(search);
+  }).toPass();
+  return options;
 }
 
 // Pick the operator of the last filter rule.

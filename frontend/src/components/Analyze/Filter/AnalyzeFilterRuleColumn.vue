@@ -26,7 +26,10 @@
     </template>
 
     <template #option="{ opt, itemProps }">
-      <q-item v-bind="itemProps">
+      <q-item
+        v-bind="itemProps"
+        :class="{ 'select-option--disabled-entity': opt.isDisabled }"
+      >
         <q-item-section>
           <q-item-label>
             <span class="text-muted"

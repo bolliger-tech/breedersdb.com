@@ -117,7 +117,7 @@ import {
 } from 'src/utils/attributeUtils';
 import { ColumnTypes } from 'src/utils/columnTypes';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
-import { captureException } from '@sentry/browser';
+import { captureException } from '@sentry/vue';
 import {
   getAttributionDownloadFileName,
   getImageUrlRelative,

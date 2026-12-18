@@ -12,7 +12,7 @@ import {
   toLocaleRelativeTimeString,
 } from 'src/utils/dateUtils';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { captureException } from '@sentry/browser';
+import { captureException } from '@sentry/vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useInterval } from 'quasar';
 

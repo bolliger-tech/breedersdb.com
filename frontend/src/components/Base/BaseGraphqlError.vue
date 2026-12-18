@@ -33,7 +33,7 @@
 <script lang="ts" setup>
 import type { CombinedError } from '@urql/core';
 import { computed, onMounted } from 'vue';
-import { captureException } from '@sentry/browser';
+import { captureException } from '@sentry/vue';
 import { useI18n } from 'src/composables/useI18n';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
 import { isOfflineError as isOffline } from 'src/utils/graphqlErrorUtils';

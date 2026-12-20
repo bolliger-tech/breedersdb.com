@@ -50,6 +50,10 @@ bun format       # Prettier across the whole repo
 
 A husky pre-commit hook runs lint-staged (Prettier). Per-service install/build/test/lint commands are in each service's CLAUDE.md. CI workflows live in [.github/workflows/](.github/workflows/) (frontend check/test, backend test, DB UML, l10n).
 
+## Git
+
+- Commit each verified step. On `main`, branch first (`fix/<topic>`, `feat/<topic>`, …).
+
 ## Setup order
 
 Bring up the the **cloud-function** first, then the **backend** (Docker + `hasura metadata/migrate apply`), then the **frontend**. Details in each service's CLAUDE.md.

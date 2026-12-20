@@ -52,7 +52,7 @@ computed_fields:
       function:
         name: attributes_values_not_matching_validation_rule_count
         schema: public
-    comment: Number of attribution_values of this attribute that don't match the given validation_rule (min, max, step). Not attributable values are not counted. The validation_rule can only be changed to a rule with 0.
+    comment: Number of attribution_values of this attribute that don't match the given validation_rule (min, max, step). Not attributable values are not counted. The validation_rule can only be changed to a rule for which this is 0.
 insert_permissions:
   - role: user
     permission:

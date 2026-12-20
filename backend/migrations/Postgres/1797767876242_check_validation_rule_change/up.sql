@@ -7,8 +7,8 @@
 ------------------------------------------------------------------------------------------------------------------------
 
 -- Number of values of the given attribute that don't match the given validation rule. The rule can only be changed to
--- one with 0. Exposed as the computed field attributes.values_not_matching_validation_rule_count, so clients can check
--- before they save.
+-- a rule for which this is 0. Exposed as the computed field attributes.values_not_matching_validation_rule_count, so
+-- clients can check before they save.
 create function attributes_values_not_matching_validation_rule_count(attributes_row attributes,
                                                                      validation_rule jsonb) returns integer as
 $$
@@ -32,7 +32,8 @@ begin
 
     -- The update holds the lock on this attribute row since before the before-row triggers ran. Writes of values take a
     -- share lock on it (see sanitize_and_validate_attribution_value), so they either committed before this count or
-    -- wait and then check against the new rule.
+    -- wait and then check against the new rule. This relies on read committed (Hasura's default): the count takes a new
+    -- snapshot after the lock wait.
     _values_not_matching := attributes_values_not_matching_validation_rule_count(new, new.validation_rule);
 
     if _values_not_matching > 0 then

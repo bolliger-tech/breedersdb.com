@@ -51,7 +51,7 @@ export default defineConfig((ctx) => {
     build: {
       target: {
         browser: ['es2022', 'firefox115', 'chrome115', 'safari15'],
-        node: 'node22',
+        node: 'node26',
       },
 
       // Quasar only provides the `@/` alias since app-vite v3

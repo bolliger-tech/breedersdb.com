@@ -64,15 +64,19 @@ describe('useValidationRuleChangeRule', () => {
   it.each<ValidationRuleInput>([
     { min: 0, max: undefined, step: 1 },
     { min: 0, max: 1, step: undefined },
-  ])('leaves an incomplete rule to the other rules: %o', async (rule) => {
-    const { validationRuleChangeRule, executeQuery } = mountRule({
-      attributeId: 1,
-      valuesNotMatchingCount: 3,
-    });
+    { min: 0, max: 1, step: 0 },
+  ])(
+    'leaves an incomplete or invalid rule to the other rules: %o',
+    async (rule) => {
+      const { validationRuleChangeRule, executeQuery } = mountRule({
+        attributeId: 1,
+        valuesNotMatchingCount: 3,
+      });
 
-    expect(await validationRuleChangeRule('max', rule)).toBe(true);
-    expect(executeQuery).not.toHaveBeenCalled();
-  });
+      expect(await validationRuleChangeRule('max', rule)).toBe(true);
+      expect(executeQuery).not.toHaveBeenCalled();
+    },
+  );
 
   it('accepts a change that all values match', async () => {
     const { validationRuleChangeRule } = mountRule({

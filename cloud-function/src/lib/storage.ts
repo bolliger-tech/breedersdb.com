@@ -34,14 +34,12 @@ function createGCS() {
 
   const storage = new Storage({
     projectId: GOOGLE_STORAGE_PROJECT_ID,
-    // the fake-gcs-server needs a custom apiEndpoint
+    // the fake-gcs-server needs a custom apiEndpoint, and an apiKey, because
+    // storage 9 authenticates custom endpoints too (googleapis/google-cloud-node#9873)
     // real GCS needs credentials
     ...(GOOGLE_STORAGE_API_ENDPOINT
-      ? { apiEndpoint: GOOGLE_STORAGE_API_ENDPOINT }
+      ? { apiEndpoint: GOOGLE_STORAGE_API_ENDPOINT, apiKey: 'emulator' }
       : { credentials }),
-    // storage 9 authenticates custom endpoints too, and an API key needs no
-    // credentials (googleapis/google-cloud-node#9873)
-    ...(GOOGLE_STORAGE_API_ENDPOINT ? { apiKey: 'emulator' } : {}),
   });
 
   return {

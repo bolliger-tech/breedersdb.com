@@ -39,6 +39,9 @@ function createGCS() {
     ...(GOOGLE_STORAGE_API_ENDPOINT
       ? { apiEndpoint: GOOGLE_STORAGE_API_ENDPOINT }
       : { credentials }),
+    // storage 9 authenticates custom endpoints too, and an API key needs no
+    // credentials (googleapis/google-cloud-node#9873)
+    ...(GOOGLE_STORAGE_API_ENDPOINT ? { apiKey: 'emulator' } : {}),
   });
 
   return {

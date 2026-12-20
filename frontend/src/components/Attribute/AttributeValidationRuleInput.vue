@@ -23,11 +23,7 @@
           t('base.validation.max', { x: max })
         );
       },
-      (val: string | number) =>
-        validationRuleChangeRule('min', {
-          ...validationRule,
-          min: parseFloat(val.toString()),
-        }),
+      validationRuleChangeRuleFor('min'),
     ]"
     type="number"
     autocomplete="off"
@@ -66,11 +62,7 @@
           t('base.validation.max', { x: maxForType })
         );
       },
-      (val: string | number) =>
-        validationRuleChangeRule('max', {
-          ...validationRule,
-          max: parseFloat(val.toString()),
-        }),
+      validationRuleChangeRuleFor('max'),
     ]"
     type="number"
     autocomplete="off"
@@ -105,11 +97,7 @@
           x: t('attributes.step'),
         }),
       integerUnlessTypeFloatRule,
-      (val: string | number) =>
-        validationRuleChangeRule('step', {
-          ...validationRule,
-          step: parseFloat(val.toString()),
-        }),
+      validationRuleChangeRuleFor('step'),
     ]"
     type="number"
     autocomplete="off"
@@ -222,6 +210,15 @@ const { validationRuleChangeRule, fetching: fetchingValidationRuleChange } =
     attributeId: props.attributeId,
     initialValidationRule: props.initialValidationRule,
   });
+
+// the rule of a field checks the rule with the field's value being entered
+function validationRuleChangeRuleFor(field: keyof ValidationRuleInput) {
+  return (val: string | number) =>
+    validationRuleChangeRule(field, {
+      ...validationRule.value,
+      [field]: parseFloat(val.toString()),
+    });
+}
 
 const { t } = useI18n();
 </script>

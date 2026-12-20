@@ -9,7 +9,7 @@ const migrationsDir = `${backendDir}/migrations/Postgres`;
 const migration = '1797760853922_check_float_step';
 const database = 'float_step_data_fix';
 
-function run(command: string[], stdin?: string) {
+function runInPostgres(command: string[], stdin?: string) {
   const proc = Bun.spawnSync(
     ['docker', 'compose', 'exec', '-T', 'postgres', ...command],
     {
@@ -27,7 +27,7 @@ function run(command: string[], stdin?: string) {
 
 // like hasura migrate apply: each file in one transaction, stop at the first error
 function psql(sql: string) {
-  return run(
+  return runInPostgres(
     [
       'psql',
       '-U',
@@ -82,8 +82,8 @@ const seed = /* SQL */ `
 `;
 
 beforeAll(async () => {
-  run(['dropdb', '-U', 'postgres', '--if-exists', database]);
-  run(['createdb', '-U', 'postgres', database]);
+  runInPostgres(['dropdb', '-U', 'postgres', '--if-exists', database]);
+  runInPostgres(['createdb', '-U', 'postgres', database]);
 
   const previousMigrations = readdirSync(migrationsDir)
     .filter((name) => name < migration)
@@ -97,7 +97,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  run(['dropdb', '-U', 'postgres', '--if-exists', database]);
+  runInPostgres(['dropdb', '-U', 'postgres', '--if-exists', database]);
 });
 
 test('rounds the off-step FLOAT values to the nearest step, also in cached_attributions', () => {

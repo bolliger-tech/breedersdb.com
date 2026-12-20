@@ -17,7 +17,8 @@ $$ language sql immutable;
 
 
 -- One-time data fix, before the check: round the FLOAT values that don't match their step to the nearest step from min,
--- halves away from zero. The cached_attributions trigger copies the rounded values.
+-- halves away from zero. The cached_attributions trigger copies the rounded values. Selected by the step alone, not by
+-- value_matches_validation_rule: rounding can't fix a value outside min and max.
 update attribution_values
 set float_value = round((float_value::numeric - (attributes.validation_rule ->> 'min')::numeric) /
                         (attributes.validation_rule ->> 'step')::numeric) *

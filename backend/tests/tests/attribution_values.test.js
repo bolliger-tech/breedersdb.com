@@ -630,6 +630,70 @@ test('insert FLOAT wrong column', async () => {
   );
 });
 
+describe('FLOAT step', () => {
+  const validation_rule = { min: 3, max: 20, step: 0.2 };
+
+  async function insertFloatValue(float_value) {
+    const attribution = await postOrFail({
+      query: insertAttributionMutation,
+      variables: {
+        author: 'Attribution Author',
+        date_attributed: '2021-01-01',
+        attribution_form_name: 'Attribution Form 1',
+        lot_name_segment: '24A',
+        crossing_name: 'Cross1',
+      },
+    });
+
+    return post({
+      query: insertMutation,
+      variables: {
+        exceptional_attribution: false,
+        attribution_id: attribution.data.insert_attributions_one.id,
+        attribute_name: 'Attribution Attribute 1',
+        attribute_type: 'OBSERVATION',
+        attribute_data_type: 'FLOAT',
+        attribute_validation_rule: validation_rule,
+        float_value,
+      },
+    });
+  }
+
+  test('insert a value that does not match the step is refused', async () => {
+    const resp = await insertFloatValue(12.345);
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'The value does not match the validation rule.',
+    );
+  });
+
+  // 12.2 - 3 is 9.199999999999999 in binary floating point
+  test.each([3, 12.2, 20])(
+    'insert %p, which matches the step, is accepted',
+    async (float_value) => {
+      const resp = await insertFloatValue(float_value);
+
+      expect(resp.errors).toBeUndefined();
+      expect(resp.data.insert_attribution_values_one.float_value).toBe(
+        float_value,
+      );
+    },
+  );
+
+  test('update to a value that does not match the step is refused', async () => {
+    const inserted = await insertFloatValue(12.2);
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { float_value: 12.345 },
+    );
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'The value does not match the validation rule.',
+    );
+  });
+});
+
 test('insert TEXT valid', async () => {
   const attribution = await postOrFail({
     query: insertAttributionMutation,

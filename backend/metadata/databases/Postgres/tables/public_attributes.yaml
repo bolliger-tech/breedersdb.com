@@ -47,6 +47,12 @@ computed_fields:
         name: attributes_duplicated_entities_count
         schema: public
     comment: Number of attributed entities (the exact plant, plant_group, cultivar or lot of the attribution) that have more than one value of this attribute. The cardinality can only be changed from REPEATABLE to unique if this is 0.
+  - name: values_not_matching_validation_rule_count
+    definition:
+      function:
+        name: attributes_values_not_matching_validation_rule_count
+        schema: public
+    comment: Number of attribution_values of this attribute that don't match the given validation_rule (min, max, step). Not attributable values are not counted. The validation_rule can only be changed to a rule for which this is 0.
 insert_permissions:
   - role: user
     permission:
@@ -80,6 +86,7 @@ select_permissions:
         - validation_rule
       computed_fields:
         - duplicated_entities_count
+        - values_not_matching_validation_rule_count
       filter: {}
       allow_aggregations: true
     comment: ""

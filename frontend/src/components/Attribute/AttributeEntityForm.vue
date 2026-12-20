@@ -41,6 +41,8 @@
     v-model:min-ref="refs.min"
     v-model:max-ref="refs.max"
     :data-type="data.data_type"
+    :attribute-id="'id' in attribute ? attribute.id : undefined"
+    :initial-validation-rule="initialData.validation_rule"
   />
   <AttributeLegendInput
     :ref="(el) => (refs.legend = el as InputRef | null)"

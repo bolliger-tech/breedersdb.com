@@ -90,6 +90,9 @@ export const attributes = {
   cardinalityChangeNotAllowed:
     "Can't limit this attribute to once only: {count} entity has more than one value of it. Remove the duplicates first. | Can't limit this attribute to once only: {count} entities have more than one value of it. Remove the duplicates first.",
 
+  validationRuleChangeNotAllowed:
+    "Can't change this: {count} existing value doesn't match the new minimum value, maximum value and step. Change or delete it first. | Can't change this: {count} existing values don't match the new minimum value, maximum value and step. Change or delete them first.",
+
   invalidRatingConfig:
     'Invalid rating configuration. Please check the attributes minimum and maximum value.',
 };

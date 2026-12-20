@@ -23,10 +23,12 @@
           t('base.validation.max', { x: max })
         );
       },
+      validationRuleChangeRuleFor('min'),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="inputMin"
     :max="inputMax"
@@ -60,10 +62,12 @@
           t('base.validation.max', { x: maxForType })
         );
       },
+      validationRuleChangeRuleFor('max'),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="inputMin"
     :max="inputMax"
@@ -93,10 +97,12 @@
           x: t('attributes.step'),
         }),
       integerUnlessTypeFloatRule,
+      validationRuleChangeRuleFor('step'),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="'FLOAT' === dataType ? 0.001 : 1"
     :max="inputMax"
@@ -116,9 +122,15 @@ import type { InputRef } from 'src/composables/useEntityForm';
 import type { AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import EntityInput from '../Entity/Edit/EntityInput.vue';
 import { MAX_INT_PG, MIN_INT_PG } from 'src/utils/constants';
+import {
+  useValidationRuleChangeRule,
+  type ValidationRuleInput,
+} from './useValidationRuleChangeRule';
 
 export interface AttributeEntityFormValidationRuleProps {
   dataType: AttributeDataTypes;
+  attributeId?: number | undefined;
+  initialValidationRule: ValidationRuleInput | null;
 }
 
 const props = defineProps<AttributeEntityFormValidationRuleProps>();
@@ -192,6 +204,21 @@ watch(
   },
   { deep: true },
 );
+
+const { validationRuleChangeRule, fetching: fetchingValidationRuleChange } =
+  useValidationRuleChangeRule({
+    attributeId: props.attributeId,
+    initialValidationRule: props.initialValidationRule,
+  });
+
+// the rule of a field checks the rule with the field's value being entered
+function validationRuleChangeRuleFor(field: keyof ValidationRuleInput) {
+  return (val: string | number) =>
+    validationRuleChangeRule(field, {
+      ...validationRule.value,
+      [field]: parseFloat(val.toString()),
+    });
+}
 
 const { t } = useI18n();
 </script>

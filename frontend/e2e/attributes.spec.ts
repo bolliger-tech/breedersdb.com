@@ -195,3 +195,46 @@ test('the enum options editor rejects empty, duplicate and missing options', asy
     name,
   );
 });
+
+// The form counts the values that don't match the rule before saving: in
+// production Hasura hides the database's own rejection message (ADR 0006).
+test('a rule that existing values do not match cannot be saved', async ({
+  page,
+  seed,
+}) => {
+  const attribute = await seed.attribute({
+    dataType: 'INTEGER',
+    validationRule: { min: 0, max: 100, step: 1 },
+  });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [{ attributeId: attribute.id, dataType: 'INTEGER', value: 50 }],
+  });
+
+  await page.goto(`/#/attributes?s=${encodeURIComponent(attribute.name)}`);
+  await listRow(page, attribute.name).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const max = formField(page, 'Maximum value');
+  await max.locator('input').fill('10');
+  const message =
+    "Can't change this: 1 existing value doesn't match the new minimum value, maximum value and step. Change or delete it first.";
+  await expect(max).toContainText(message);
+  await expect(formField(page, 'Minimum value')).not.toContainText(message);
+
+  // saving is blocked: the modal stays open
+  await save(page);
+  await expect(max).toContainText(message);
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
+
+  // widening passes
+  await max.locator('input').fill('200');
+  await expect(max).not.toContainText(message);
+  await save(page);
+  await expectDialogClosed(page);
+  await page.goto(`/#/attributes?s=${encodeURIComponent(attribute.name)}`);
+  await listRow(page, attribute.name).click();
+  await expect(page.locator('.q-dialog')).toContainText('200');
+});

@@ -881,6 +881,39 @@ test('default value must respect the max for FLOAT', async () => {
   );
 });
 
+test('default value must respect the step for FLOAT', async () => {
+  const resp = await post({
+    query: insertMutation,
+    variables: {
+      name: 'Attribution Attribute 1',
+      data_type: 'FLOAT',
+      attribute_type: 'OBSERVATION',
+      default_value: 12.345,
+      validation_rule: { max: 20, min: 3, step: 0.2 },
+    },
+  });
+
+  expect(resp.errors[0].extensions.internal.error.message).toBe(
+    'The default value does not match the validation rule.',
+  );
+});
+
+// 12.2 - 3 is 9.199999999999999 in binary floating point
+test('12.2 is a valid default value for FLOAT with min 3 and step 0.2', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      name: 'Attribution Attribute 1',
+      data_type: 'FLOAT',
+      attribute_type: 'OBSERVATION',
+      default_value: 12.2,
+      validation_rule: { max: 20, min: 3, step: 0.2 },
+    },
+  });
+
+  expect(resp.data.insert_attributes_one.id).toBeGreaterThan(0);
+});
+
 test('2024-07-09 is a valid default value for DATE', async () => {
   const resp = await postOrFail({
     query: insertMutation,

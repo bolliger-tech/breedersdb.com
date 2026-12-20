@@ -414,6 +414,25 @@ test('validation rule contains numbers for FLOAT', async () => {
   expect(resp.data.insert_attributes_one.id).toBeGreaterThan(0);
 });
 
+test.each([0, -0.5])(
+  'validation rule step %p is refused for FLOAT',
+  async (step) => {
+    const resp = await post({
+      query: insertMutation,
+      variables: {
+        name: 'Attribution Attribute 1',
+        validation_rule: { max: 10, min: 0, step },
+        data_type: 'FLOAT',
+        attribute_type: 'OBSERVATION',
+      },
+    });
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(
+      'The step value must be greater than 0.',
+    );
+  },
+);
+
 test('validation rule contains only numbers for FLOAT', async () => {
   const resp = await post({
     query: insertMutation,

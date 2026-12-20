@@ -250,6 +250,18 @@ describe('changing the validation rule', () => {
     expect(resp.errors).toBeUndefined();
   });
 
+  test('of a FLOAT attribute: a step of 0 is refused before the values are checked', async () => {
+    const attributeId = await createAttributeWithValues(
+      'FLOAT',
+      { min: 0, max: 20, step: 0.1 },
+      [12.3],
+    );
+
+    const resp = await updateRule(attributeId, { min: 0, max: 20, step: 0 });
+
+    expect(errorMessage(resp)).toBe('The step value must be greater than 0.');
+  });
+
   test('a not attributable value does not block a change', async () => {
     const attributeId = await createAttributeWithValues(
       'INTEGER',

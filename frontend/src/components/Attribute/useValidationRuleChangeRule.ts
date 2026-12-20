@@ -49,8 +49,14 @@ export function useValidationRuleChangeRule({
     }
 
     const { min, max, step } = validationRule;
-    // the other rules of the fields report an incomplete rule
-    if (min === undefined || max === undefined || step === undefined) {
+    // the other rules of the fields report an incomplete rule or a step of 0
+    // or less, for which the database can't count the values
+    if (
+      min === undefined ||
+      max === undefined ||
+      step === undefined ||
+      step <= 0
+    ) {
       return true;
     }
 

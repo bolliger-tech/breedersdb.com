@@ -3,7 +3,7 @@
   "type": "module",
   "devDependencies": {
     "@types/bun": "latest",
-    "@types/node": "^20.14.6",
+    "@types/node": "^26.6.12",
     "prettier": "^3.10.3"
   },
   "peerDependencies": {

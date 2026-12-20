@@ -76,6 +76,8 @@ export const attributes = {
     'Da dieses Attribut bereits verwendet wurde, ist eine Änderung des Datentyps nicht mehr möglich. Lösche zuerst die Attributionen oder erstelle ein neues Attribut mit dem gewünschten Datentyp.',
   cardinalityChangeNotAllowed:
     'Dieses Attribut kann nicht auf nur einmal beschränkt werden: {count} Objekt hat mehr als einen Wert davon. Entferne zuerst die Duplikate. | Dieses Attribut kann nicht auf nur einmal beschränkt werden: {count} Objekte haben mehr als einen Wert davon. Entferne zuerst die Duplikate.',
+  validationRuleChangeNotAllowed:
+    'Änderung nicht möglich: {count} bestehender Wert passt nicht zum neuen Minimalwert, Maximalwert und Schritt. Ändere oder lösche ihn zuerst. | Änderung nicht möglich: {count} bestehende Werte passen nicht zum neuen Minimalwert, Maximalwert und Schritt. Ändere oder lösche sie zuerst.',
   invalidRatingConfig:
     'Ungültige Konfiguration. Bitte überprüfe die Minimal- und Maximalwerte.',
 };

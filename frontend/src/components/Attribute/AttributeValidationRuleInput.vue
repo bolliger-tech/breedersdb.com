@@ -23,10 +23,16 @@
           t('base.validation.max', { x: max })
         );
       },
+      (val: string | number) =>
+        validationRuleChangeRule('min', {
+          ...validationRule,
+          min: parseFloat(val.toString()),
+        }),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="inputMin"
     :max="inputMax"
@@ -60,10 +66,16 @@
           t('base.validation.max', { x: maxForType })
         );
       },
+      (val: string | number) =>
+        validationRuleChangeRule('max', {
+          ...validationRule,
+          max: parseFloat(val.toString()),
+        }),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="inputMin"
     :max="inputMax"
@@ -93,10 +105,16 @@
           x: t('attributes.step'),
         }),
       integerUnlessTypeFloatRule,
+      (val: string | number) =>
+        validationRuleChangeRule('step', {
+          ...validationRule,
+          step: parseFloat(val.toString()),
+        }),
     ]"
     type="number"
     autocomplete="off"
     required
+    :loading="fetchingValidationRuleChange"
     :step="inputStep"
     :min="'FLOAT' === dataType ? 0.001 : 1"
     :max="inputMax"
@@ -116,9 +134,15 @@ import type { InputRef } from 'src/composables/useEntityForm';
 import type { AttributeFragment } from 'src/components/Attribute/attributeFragment';
 import EntityInput from '../Entity/Edit/EntityInput.vue';
 import { MAX_INT_PG, MIN_INT_PG } from 'src/utils/constants';
+import {
+  useValidationRuleChangeRule,
+  type ValidationRuleInput,
+} from './useValidationRuleChangeRule';
 
 export interface AttributeEntityFormValidationRuleProps {
   dataType: AttributeDataTypes;
+  attributeId?: number | undefined;
+  initialValidationRule: ValidationRuleInput | null;
 }
 
 const props = defineProps<AttributeEntityFormValidationRuleProps>();
@@ -192,6 +216,12 @@ watch(
   },
   { deep: true },
 );
+
+const { validationRuleChangeRule, fetching: fetchingValidationRuleChange } =
+  useValidationRuleChangeRule({
+    attributeId: props.attributeId,
+    initialValidationRule: props.initialValidationRule,
+  });
 
 const { t } = useI18n();
 </script>

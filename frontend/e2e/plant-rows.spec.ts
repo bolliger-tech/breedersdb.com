@@ -89,7 +89,7 @@ test('a copy of a disabled plant row has no disabled date', async ({
   const orchard = await seed.orchard();
   const row = await seed.plantRow({
     orchardId: orchard.id,
-    dateEliminated: '2024-05-01',
+    dateDisabled: '2024-05-01',
   });
 
   await page.goto(`/#/rows/new/${row.id}`);

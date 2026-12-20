@@ -62,14 +62,14 @@
           />
           <q-checkbox
             :model-value="option.disabled"
-            :label="t('attributes.enumOptions.disabled')"
+            :label="t('entity.commonColumns.disabled')"
             size="sm"
             @update:model-value="
               (v: boolean) => updateOption(idx, { disabled: v })
             "
           >
             <q-tooltip>{{
-              t('attributes.enumOptions.disabledExplainer')
+              t('attributes.enumOptions.disableExplainer')
             }}</q-tooltip>
           </q-checkbox>
         </div>

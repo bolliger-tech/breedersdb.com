@@ -55,18 +55,16 @@ export const attributes = {
     addOption: 'Add option',
     optionPlaceholder: 'Option',
     preSelected: 'Pre-selected',
-    disabled: 'Disabled',
-    disabledExplainer:
-      "Disabled options can't be picked for new attributions but stay on existing ones.",
+    disableExplainer:
+      "Disabled options can't be selected for new attributions. Existing attributions stay as they are.",
     deleteUsedNotAllowed:
-      "This option is in use and can't be deleted. Disable it instead to hide it from new selections.",
+      "This option is in use and can't be deleted. Disable it instead, so it can't be used in new attributions.",
     noOptions: 'Add at least one option.',
     duplicateLabel: 'Option labels must be unique.',
   },
 
   disableExplainer:
-    'Disabling will hide this attribute when attributing and make it impossible to add it to forms.',
-  disableConfirmation: 'Do you really want to disable it?',
+    'Disabling this attribute hides it when attributing and makes it impossible to add it to forms.',
   deleteConfirmation:
     "This attribute wasn't used yet and will therefore be permanently deleted. Are you sure?",
 

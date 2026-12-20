@@ -11,8 +11,7 @@ export const attributionForms = {
   noFieldsMsg:
     'Dieses Formular hat keine Felder. Füge mittels obiger Eingabe einige Felder hinzu, um die Vorschau zu sehen.',
   disableExplainer:
-    'Wenn du dieses Formular deaktivierst, wird dieses Formular nicht mehr angezeigt und du kannst damit keine Attributionen mehr hinzufügen.',
-  disableConfirmation: 'Möchtest du es wirklich deaktivieren?',
+    'Wenn du dieses Formular deaktivierst, kannst du damit keine Attributierungen mehr hinzufügen.',
   fieldsExplainer:
     'Füge beliebig viele Formularfelder hinzu. Du kannst sie durch Ziehen und Ablegen anders anordnen.',
   required: 'Warnen, wenn nicht ausgefüllt',

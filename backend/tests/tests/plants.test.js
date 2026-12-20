@@ -42,7 +42,7 @@ lots {
           name
           note
           date_created
-          date_eliminated
+          date_disabled
           orchard {
             id
             name

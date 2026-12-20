@@ -8,7 +8,7 @@ const insertMutation = /* GraphQL */ `
     $orchard_name: citext
     $note: String
     $date_created: date
-    $date_eliminated: date
+    $date_disabled: date
   ) {
     insert_plant_rows_one(
       object: {
@@ -16,7 +16,7 @@ const insertMutation = /* GraphQL */ `
         orchard: { data: { name: $orchard_name } }
         note: $note
         date_created: $date_created
-        date_eliminated: $date_eliminated
+        date_disabled: $date_disabled
       }
     ) {
       id
@@ -27,7 +27,7 @@ const insertMutation = /* GraphQL */ `
       }
       note
       date_created
-      date_eliminated
+      date_disabled
       disabled
       created
       modified
@@ -65,7 +65,7 @@ test('insert', async () => {
       orchard_name: 'Orchard 1',
       note: 'Note 1',
       date_created: '2021-01-01',
-      date_eliminated: '2021-01-02',
+      date_disabled: '2021-01-02',
     },
   });
 
@@ -75,7 +75,7 @@ test('insert', async () => {
   expect(resp.data.insert_plant_rows_one.orchard.name).toBe('Orchard 1');
   expect(resp.data.insert_plant_rows_one.note).toBe('Note 1');
   expect(resp.data.insert_plant_rows_one.date_created).toBe('2021-01-01');
-  expect(resp.data.insert_plant_rows_one.date_eliminated).toBe('2021-01-02');
+  expect(resp.data.insert_plant_rows_one.date_disabled).toBe('2021-01-02');
   expect(resp.data.insert_plant_rows_one.disabled).toBe(true);
   expect(resp.data.insert_plant_rows_one.created).toMatch(iso8601dateRegex);
   expect(resp.data.insert_plant_rows_one.modified).toEqual(
@@ -227,35 +227,35 @@ test('name is required', async () => {
   expect(resp.errors[0].message).toMatch(/Check constraint violation/);
 });
 
-test('date_eliminated sets disabled', async () => {
+test('date_disabled sets disabled', async () => {
   const resp = await post({
     query: insertMutation,
     variables: {
       name: 'Row 1',
       orchard_name: 'Orchard 1',
-      date_eliminated: '2021-01-02',
+      date_disabled: '2021-01-02',
     },
   });
 
   expect(resp.data.insert_plant_rows_one.disabled).toBe(true);
 });
 
-test('removal of date_eliminated unsets disabled', async () => {
+test('removal of date_disabled unsets disabled', async () => {
   const resp = await post({
     query: insertMutation,
     variables: {
       name: 'Row 1',
       orchard_name: 'Orchard 1',
-      date_eliminated: '2021-01-02',
+      date_disabled: '2021-01-02',
     },
   });
 
   const updated = await post({
     query: /* GraphQL */ `
-      mutation UpdatePlantRow($id: Int!, $date_eliminated: date) {
+      mutation UpdatePlantRow($id: Int!, $date_disabled: date) {
         update_plant_rows_by_pk(
           pk_columns: { id: $id }
-          _set: { date_eliminated: $date_eliminated }
+          _set: { date_disabled: $date_disabled }
         ) {
           id
           disabled
@@ -264,7 +264,7 @@ test('removal of date_eliminated unsets disabled', async () => {
     `,
     variables: {
       id: resp.data.insert_plant_rows_one.id,
-      date_eliminated: null,
+      date_disabled: null,
     },
   });
 

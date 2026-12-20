@@ -135,12 +135,12 @@ const columns = computed(() => [
   ...(subset.value === 'disabled'
     ? [
         {
-          name: 'date_eliminated',
-          label: t('plantRows.fields.dateEliminated'),
+          name: 'date_disabled',
+          label: t('plantRows.fields.dateDisabled'),
           align: 'left' as const,
-          field: 'date_eliminated',
+          field: 'date_disabled',
           sortable: true,
-          format: (v: PlantRow['date_eliminated']) => (v ? d(v, 'Ymd') : ''),
+          format: (v: PlantRow['date_disabled']) => (v ? d(v, 'Ymd') : ''),
         },
       ]
     : []),

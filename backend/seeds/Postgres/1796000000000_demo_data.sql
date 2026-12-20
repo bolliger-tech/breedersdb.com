@@ -185,7 +185,7 @@ INSERT INTO public.plant_groups (id, cultivar_id, cultivar_name, name_segment, n
 
 -- Data for Name: plant_rows; Type: TABLE DATA; Schema: public; Owner: -
 
-INSERT INTO public.plant_rows (id, name, orchard_id, note, date_created, date_eliminated, created, modified) OVERRIDING SYSTEM VALUE VALUES
+INSERT INTO public.plant_rows (id, name, orchard_id, note, date_created, date_disabled, created, modified) OVERRIDING SYSTEM VALUE VALUES
 	(1, 'Row_1', 1, NULL, '2017-11-01', NULL, '2024-11-01 07:50:55.426367+00', '2026-04-22 13:54:24.649061+00'),
 	(2, 'Row_2', 1, NULL, '2017-11-01', NULL, '2024-11-01 07:51:07.609301+00', '2026-04-22 13:54:44.113673+00'),
 	(3, 'Row_3', 1, NULL, '2017-11-01', NULL, '2024-11-01 07:51:17.584152+00', '2026-04-22 13:54:54.271216+00'),

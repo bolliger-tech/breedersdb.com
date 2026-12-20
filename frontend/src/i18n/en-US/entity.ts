@@ -11,7 +11,6 @@ export const entity = {
     nameSegment: 'Name segment',
     fullName: 'Breeding name',
     disabled: 'Disabled',
-    dateDisabled: 'Date disabled',
   },
 
   add: 'Add new',

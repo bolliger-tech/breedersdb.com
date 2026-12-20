@@ -65,8 +65,9 @@ describe('useValidationRuleChangeRule', () => {
     { min: 0, max: undefined, step: 1 },
     { min: 0, max: 1, step: undefined },
     { min: 0, max: 1, step: 0 },
+    { min: 0, max: 1, step: -0.5 },
   ])(
-    'leaves an incomplete or invalid rule to the other rules: %o',
+    'leaves an incomplete rule or a step of 0 or less to the other rules: %o',
     async (rule) => {
       const { validationRuleChangeRule, executeQuery } = mountRule({
         attributeId: 1,

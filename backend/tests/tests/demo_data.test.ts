@@ -76,7 +76,8 @@ async function expectDemoData() {
   expect(resp.data.cached_attributions_aggregate.aggregate.count).toBe(498);
   // the demo shows not attributable values on several attributes and entities,
   // with and without a reason
-  const naValues = resp.data.not_attributable_values;
+  const naValues: { attribute_id: number; text_note: string | null }[] =
+    resp.data.not_attributable_values;
   expect(naValues.length).toBe(6);
   expect(new Set(naValues.map((v) => v.attribute_id)).size).toBe(6);
   expect(naValues.filter((v) => v.text_note).length).toBe(4);

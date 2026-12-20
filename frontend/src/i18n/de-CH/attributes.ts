@@ -49,14 +49,14 @@ export const attributes = {
     optionPlaceholder: 'Option',
     preSelected: 'Vorausgewählt',
     disableExplainer:
-      'Wenn du diese Option deaktivierst, kannst du sie für neue Attributierungen nicht mehr auswählen. Bestehende Attributierungen behalten sie.',
+      'Wenn du diese Option deaktivierst, kannst du sie bei neuen Attributierungen nicht mehr auswählen. Bestehende Attributierungen bleiben erhalten.',
     deleteUsedNotAllowed:
-      'Diese Option wird verwendet und kann nicht gelöscht werden. Deaktiviere sie stattdessen, damit du sie für neue Attributierungen nicht mehr auswählen kannst.',
+      'Diese Option wird verwendet und kann nicht gelöscht werden. Deaktiviere sie stattdessen, um sie für neue Attributierungen zu sperren.',
     noOptions: 'Füge mindestens eine Option hinzu.',
     duplicateLabel: 'Optionsbezeichnungen müssen eindeutig sein.',
   },
   disableExplainer:
-    'Wenn du dieses Attribut deaktivierst, kannst du es nicht mehr zu Formularen hinzufügen oder beim Attributieren verwenden.',
+    'Wenn du dieses Attribut deaktivierst, wird es beim Attributieren versteckt und du kannst es nicht mehr zu Formularen hinzufügen.',
   deleteConfirmation:
     'Dieses Attribut wurde noch nicht verwendet und wird daher dauerhaft gelöscht. Löschen?',
   preview: 'Vorschau',

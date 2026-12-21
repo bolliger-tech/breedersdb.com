@@ -18,6 +18,8 @@ const foreignKeyError = new CombinedError({
 const blockedMessage =
   'This orchard cannot be deleted because some rows depend on it. Delete the rows first.';
 
+const customConfirmation = 'Custom confirmation?';
+
 async function openDialog(options: {
   error?: CombinedError;
   slotMessage?: string;
@@ -39,11 +41,11 @@ describe('EntityButtonDelete', () => {
   it('shows the foreign key error in place of a filled message slot', async () => {
     const { card, buttonLabels } = await openDialog({
       error: foreignKeyError,
-      slotMessage: 'Custom confirmation?',
+      slotMessage: customConfirmation,
     });
 
     expect(card.text()).toContain(blockedMessage);
-    expect(card.text()).not.toContain('Custom confirmation?');
+    expect(card.text()).not.toContain(customConfirmation);
     expect(buttonLabels).toEqual(['OK']);
   });
 
@@ -51,25 +53,26 @@ describe('EntityButtonDelete', () => {
     const { card, buttonLabels } = await openDialog({ error: foreignKeyError });
 
     expect(card.text()).toContain(blockedMessage);
+    expect(card.text()).not.toContain('Are you sure');
     expect(buttonLabels).toEqual(['OK']);
   });
 
   it('shows a filled message slot and the delete button without error', async () => {
     const { card, buttonLabels } = await openDialog({
-      slotMessage: 'Custom confirmation?',
+      slotMessage: customConfirmation,
     });
 
-    expect(card.text()).toContain('Custom confirmation?');
+    expect(card.text()).toContain(customConfirmation);
     expect(buttonLabels).toEqual(['Cancel', 'Delete']);
   });
 
   it('shows a filled message slot and the generic error for other errors', async () => {
     const { card, buttonLabels } = await openDialog({
       error: new CombinedError({ graphQLErrors: ['Something else failed'] }),
-      slotMessage: 'Custom confirmation?',
+      slotMessage: customConfirmation,
     });
 
-    expect(card.text()).toContain('Custom confirmation?');
+    expect(card.text()).toContain(customConfirmation);
     expect(card.text()).not.toContain(blockedMessage);
     expect(card.findComponent(BaseGraphqlError).text()).toContain(
       'Something else failed',

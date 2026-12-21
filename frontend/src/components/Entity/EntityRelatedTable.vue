@@ -9,7 +9,7 @@
       :class="{ 'fade-out': rows.length > ROW_SHOW_ALWAYS && !expanded }"
       flat
       dense
-      :rows="visibleRows"
+      :rows="rows"
       :columns="columns"
       :visible-columns="visibleColumns"
       :row-key="rowKey"
@@ -70,23 +70,34 @@ defineEmits<{
 }>();
 
 const paginationKey = `breedersdb-entity-related-table-pagination__${props.entityKey}`;
-const defaultPagination = {
+const defaultSort = {
   sortBy: props.defaultSortBy || (props.columns?.[0]?.name ?? null),
   descending: props.defaultDescending,
 };
-type Pagination = typeof defaultPagination;
+type Sort = typeof defaultSort;
 const $q = useQuasar();
-const pagination = ref(
-  $q.localStorage.getItem<Pagination>(paginationKey) || defaultPagination,
+// pick the sort only, older versions saved the whole pagination
+const savedSort = $q.localStorage.getItem<Sort>(paginationKey);
+const sort = ref<Sort>(
+  savedSort
+    ? { sortBy: savedSort.sortBy, descending: savedSort.descending }
+    : defaultSort,
 );
-watch(pagination, (value: Pagination) => {
+watch(sort, (value: Sort) => {
   $q.localStorage.set(paginationKey, value);
 });
 
 const expanded = ref(props.rows.length <= ROW_HIDE_LIMIT);
-const visibleRows = computed(() =>
-  expanded.value ? props.rows : props.rows.slice(0, ROW_SHOW_ALWAYS),
-);
+// let QTable limit the rows, so it sorts all rows before it limits them
+const pagination = computed({
+  get: () => ({
+    ...sort.value,
+    rowsPerPage: expanded.value ? 0 : ROW_SHOW_ALWAYS,
+  }),
+  set: ({ sortBy, descending }: Sort) => {
+    sort.value = { sortBy, descending };
+  },
+});
 
 const { t } = useI18n();
 </script>

@@ -86,6 +86,19 @@ const columnData: FilterColumnConstructorData[] = [
     },
   },
   {
+    table: 'plants.plant_rows.orchards',
+    column: 'name',
+    labelKey: 'plantRows.fields.orchard',
+    schema: {
+      type: ColumnTypes.Citext,
+      allowEmpty: true,
+      validation: {
+        maxLen: 45,
+        pattern: null,
+      },
+    },
+  },
+  {
     table: 'plants',
     column: 'serial_in_plant_row',
     labelKey: 'plants.fields.serialInPlantRow',

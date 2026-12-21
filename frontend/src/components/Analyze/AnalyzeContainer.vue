@@ -54,7 +54,6 @@ import { useFilterColumns } from './ColumnDefinitions/useFilterColumns';
 import type { QTableColumn } from 'quasar';
 import { ColumnTypes } from 'src/utils/columnTypes';
 import { useI18n } from 'src/composables/useI18n';
-import type { PrimitiveColumnValue } from 'src/utils/attributeUtils';
 import {
   formatResultColumnValue,
   isFileColumnType,
@@ -62,9 +61,10 @@ import {
 import { useLocalizedSort } from 'src/composables/useLocalizedSort';
 import { AttributionAggregation } from './Result/attributionAggregationTypes';
 import { useExplainFilters } from './useExplainFilters';
+import type { NestedColumnValue } from './Result/filterToQuery';
+import { getNestedColumnValue } from './Result/filterToQuery';
 import type { InitialAnalyzeData } from './AnalyzeView.vue';
 
-type ColumnValue = PrimitiveColumnValue | { [key: string]: ColumnValue };
 type ResultColumn = QTableColumn & { isDisabled?: boolean };
 
 export type AnalyzeContainerProps = {
@@ -208,7 +208,7 @@ const resultColumns = computed<ResultColumn[]>(() => {
         : column.tableColumnName,
       align: isNum ? 'right' : 'left',
       sortable: true,
-      format: (value: ColumnValue) => {
+      format: (value: NestedColumnValue) => {
         if (column.type && isFileColumnType(column.type)) {
           // this should never happen
           throw new Error('Photo and attachment columns are not supported');
@@ -216,7 +216,7 @@ const resultColumns = computed<ResultColumn[]>(() => {
 
         const unnestedValue =
           value instanceof Object && !(value instanceof Date)
-            ? (value[column.tableColumnName] as PrimitiveColumnValue)
+            ? getNestedColumnValue(column.name, value)
             : value;
 
         return formatResultColumnValue({

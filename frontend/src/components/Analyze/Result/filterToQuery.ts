@@ -14,6 +14,7 @@ import type { FilterRuleTerm } from '../Filter/filterRuleTerm';
 import { toPascalCase, toSnakeCase } from 'src/utils/stringUtils';
 import type { AttributeDataTypes } from 'src/graphql';
 import { singularize } from 'src/utils/stringUtils';
+import type { PrimitiveColumnValue } from 'src/utils/attributeUtils';
 
 export type AnalyzeResultEntityField = null | number | string;
 
@@ -683,6 +684,31 @@ ${indentation}}
     });
 
   return fields;
+}
+
+export type NestedColumnValue =
+  PrimitiveColumnValue | { [key: string]: NestedColumnValue };
+
+// reads a nested column's value from the object its alias holds in the result
+// e.g. `plants.plant_rows.orchards.name` from `{ id, orchard: { id, name } }`
+export function getNestedColumnValue(
+  column: string,
+  value: NestedColumnValue,
+): PrimitiveColumnValue {
+  // the alias already points to the first nested table
+  const segments = column.split('.').slice(2);
+  const field = segments.pop();
+  if (!field) throw new Error(`Invalid column. Missing segment: ${column}`);
+
+  const keys = [
+    ...segments.map((table) => singularize(toSnakeCase(table))),
+    toSnakeCase(field),
+  ];
+  return keys.reduce<NestedColumnValue>(
+    (acc, key) =>
+      acc instanceof Object && !(acc instanceof Date) ? acc[key] : null,
+    value,
+  ) as PrimitiveColumnValue;
 }
 
 // IMPORTANT: adapt type `AnalyzeCachedAttributionsFields` if changing fragment

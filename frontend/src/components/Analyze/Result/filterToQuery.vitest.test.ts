@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterToQuery } from './filterToQuery';
+import { filterToQuery, getNestedColumnValue } from './filterToQuery';
 import { BaseTable, FilterConjunction, FilterNode } from '../Filter/filterNode';
 import { FilterRule } from '../Filter/filterRule';
 import { FilterRuleColumn } from '../Filter/filterRuleColumn';
@@ -1434,6 +1434,48 @@ cultivars(where: { _and: [ { id: { _eq: $v000 } } ] }`).replaceAll(
           expect(Object.values(variables)[0]).toBe(10);
         });
 
+        it('should nest a field two levels deep', () => {
+          const filter = FilterNode.FilterRoot(filterRootArgs);
+          FilterNode.FilterLeaf({
+            parent: filter,
+            filterRule: new FilterRule({
+              column: new FilterRuleColumn({
+                tableName: 'cultivars.lots.crossings',
+                tableColumnName: 'name',
+                tableLabel: 'Crossings',
+                tableColumnLabel: 'Name',
+                schema: {
+                  allowEmpty: false,
+                  type: ColumnTypes.Citext,
+                  validation: { maxLen: 8, pattern: null },
+                },
+              }),
+              operator: new FilterRuleOperator({
+                value: FilterOperatorValue.Equal,
+              }),
+              term: new FilterRuleTerm({ value: 'Abc' }),
+            }),
+          });
+
+          const { query, variables } = filterToQuery({
+            baseFilter: filter,
+            attributionFilter: emptyAttributionFilter,
+            columns: [],
+            pagination: basicPagination,
+          });
+
+          expect(query).toMatch(
+            new RegExp(
+              prepareForRegex(`
+  cultivars(where: { _and: [ { lot: { crossing: { name: { _eq: $v000 } } } } ] }`).replaceAll(
+                '$v000',
+                '$v\\d+',
+              ),
+            ),
+          );
+          expect(Object.values(variables)[0]).toBe('Abc');
+        });
+
         describe('nested, with negation', () => {
           it('should return: Equal', () => {
             const filter = FilterNode.FilterRoot(filterRootArgs);
@@ -2717,6 +2759,28 @@ lots(where: { _and: [
         ),
       );
     });
+
+    it('should return orderBy field nested two levels deep', () => {
+      const filter = FilterNode.FilterRoot(filterRootArgs);
+      const pagination = Object.assign({}, basicPagination, {
+        sortBy: 'cultivars.lots.crossings.name',
+      });
+
+      const { query } = filterToQuery({
+        baseFilter: filter,
+        attributionFilter: emptyAttributionFilter,
+        columns: ['cultivars.id', 'cultivars.lots.crossings.name'],
+        pagination,
+      });
+
+      expect(query).toMatch(
+        new RegExp(
+          prepareForRegex(
+            'order_by: [ { lot: { crossing: { name: asc } } }, { id: asc } ]',
+          ),
+        ),
+      );
+    });
   });
 
   describe('fields', () => {
@@ -2792,6 +2856,25 @@ lots(where: { _and: [
 
       expect(query).toMatch(
         new RegExp(prepareForRegex('cultivars__lots__name: lot { id name }')),
+      );
+    });
+
+    it('should return fields nested two levels deep', () => {
+      const filter = FilterNode.FilterRoot(filterRootArgs);
+
+      const { query } = filterToQuery({
+        baseFilter: filter,
+        attributionFilter: emptyAttributionFilter,
+        columns: ['cultivars.id', 'cultivars.lots.crossings.name'],
+        pagination: basicPagination,
+      });
+
+      expect(query).toMatch(
+        new RegExp(
+          prepareForRegex(
+            'cultivars__lots__crossings__name: lot { id crossing { id name } }',
+          ),
+        ),
       );
     });
 
@@ -3150,4 +3233,30 @@ describe('not attributable', () => {
       );
     },
   );
+});
+
+describe('getNestedColumnValue', () => {
+  it('should read a field one level deep', () => {
+    expect(
+      getNestedColumnValue('plants.plant_rows.name', { id: 1, name: 'Row_1' }),
+    ).toBe('Row_1');
+  });
+
+  it('should read a field two levels deep', () => {
+    expect(
+      getNestedColumnValue('plants.plant_rows.orchards.name', {
+        id: 1,
+        orchard: { id: 2, name: 'Orchard_1' },
+      }),
+    ).toBe('Orchard_1');
+  });
+
+  it('should return null if a relation in between is null', () => {
+    expect(
+      getNestedColumnValue('cultivars.lots.crossings.name', {
+        id: 1,
+        crossing: null,
+      }),
+    ).toBeNull();
+  });
 });

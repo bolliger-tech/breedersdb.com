@@ -65,6 +65,7 @@ import PlantList from 'src/components/Plant/PlantList.vue';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import PlantRowEntityTable from 'src/components/PlantRow/PlantRowEntityTable.vue';
 import { makeQrLabel } from 'src/utils/labelUtils';
+import { makePlantRowName } from 'src/components/PlantRow/plantRowName';
 
 const props = defineProps<{ entityId: number | string }>();
 
@@ -101,7 +102,7 @@ const print = computed(
     plantRow.value.label_id &&
     makeQrLabel({
       code: plantRow.value.label_id,
-      desc: plantRow.value.name,
+      desc: makePlantRowName(plantRow.value),
     }),
 );
 

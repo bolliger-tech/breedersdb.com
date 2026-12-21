@@ -28,7 +28,7 @@
 
       <template v-if="error && !foreignKeyError">
         <q-separator />
-        <q-card-section v-if="error">
+        <q-card-section>
           <BaseGraphqlError :error="error" />
         </q-card-section>
         <q-separator />

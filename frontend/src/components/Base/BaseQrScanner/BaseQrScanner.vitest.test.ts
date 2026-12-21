@@ -20,7 +20,7 @@ function createStream() {
 
 let resolveGetUserMedia: (stream: unknown) => void;
 let video: HTMLVideoElement;
-let play: ReturnType<typeof vi.fn<() => Promise<void>>>;
+let playMock: ReturnType<typeof vi.fn<() => Promise<void>>>;
 
 async function mountScanner() {
   const errorHandler = vi.fn();
@@ -38,11 +38,19 @@ async function mountScanner() {
   };
 }
 
-async function startCamera(stream: unknown) {
+async function deliverStream(stream: unknown) {
   resolveGetUserMedia(stream);
   await flushPromises();
+}
+
+async function loadMetadata() {
   video.onloadedmetadata?.(new Event('loadedmetadata'));
   await flushPromises();
+}
+
+async function startCamera(stream: unknown) {
+  await deliverStream(stream);
+  await loadMetadata();
 }
 
 beforeEach(() => {
@@ -58,8 +66,8 @@ beforeEach(() => {
         Object.defineProperty(video, 'HAVE_ENOUGH_DATA', { value: 4 });
         Object.defineProperty(video, 'readyState', { value: 4 });
         Object.defineProperty(video, 'srcObject', { writable: true });
-        play = vi.fn(() => Promise.resolve());
-        video.play = play;
+        playMock = vi.fn(() => Promise.resolve());
+        video.play = playMock;
         video.requestVideoFrameCallback = vi.fn().mockReturnValue(1);
         video.cancelVideoFrameCallback = vi.fn();
       }
@@ -119,7 +127,7 @@ describe('BaseQrScanner', () => {
     await startCamera(createStream().stream);
     await vi.advanceTimersByTimeAsync(20_000);
 
-    expect(play).not.toHaveBeenCalled();
+    expect(playMock).not.toHaveBeenCalled();
     expect(scanner.emitted('ready')).toBeUndefined();
     expect(errorHandler).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
@@ -129,14 +137,13 @@ describe('BaseQrScanner', () => {
     const { wrapper, scanner } = await mountScanner();
     const { tracks, stream } = createStream();
 
-    resolveGetUserMedia(stream);
-    await flushPromises();
+    await deliverStream(stream);
     wrapper.unmount();
-    await startCamera(stream);
+    await loadMetadata();
     await vi.advanceTimersByTimeAsync(20_000);
 
     tracks.forEach((track) => expect(track.stop).toHaveBeenCalled());
-    expect(play).not.toHaveBeenCalled();
+    expect(playMock).not.toHaveBeenCalled();
     expect(scanner.emitted('ready')).toBeUndefined();
   });
 
@@ -145,7 +152,7 @@ describe('BaseQrScanner', () => {
     const { wrapper, errorHandler } = await mountScanner();
     const { tracks, stream } = createStream();
     let rejectPlay: (e: Error) => void = () => {};
-    play.mockImplementation(
+    playMock.mockImplementation(
       () => new Promise<void>((_, reject) => (rejectPlay = reject)),
     );
 

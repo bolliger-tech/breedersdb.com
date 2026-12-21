@@ -45,7 +45,6 @@ import EntityModalEdit from 'src/components/Entity/EntityModalEdit.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { makeQrLabelOrThrow, hasQrTemplate } from 'src/utils/labelUtils';
 import { useGetEntityById } from 'src/composables/useGetEntityById';
-import { makePlantRowName } from './plantRowName';
 
 export type PlantRowEditInput = Omit<
   PlantRowFragment,
@@ -90,10 +89,6 @@ const labelQuery = graphql(`
       id
       label_id
       name
-      orchard {
-        id
-        name
-      }
     }
   }
 `);
@@ -105,9 +100,6 @@ const { getEntity } = useGetEntityById({
 
 async function getLabel(id: number) {
   const entity = (await getEntity(id)).value?.plant_rows_by_pk;
-  return makeQrLabelOrThrow(
-    entity?.label_id,
-    entity && makePlantRowName(entity),
-  );
+  return makeQrLabelOrThrow(entity?.label_id, entity?.name);
 }
 </script>

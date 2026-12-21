@@ -140,3 +140,49 @@ test('a copy of a plant row has no note', async ({ page, seed }) => {
   );
   await expect(formField(page, 'Notes').locator('textarea')).toHaveValue('');
 });
+
+// Row names are unique only within their orchard, case ignored (#418). The
+// form checks the name again when the orchard changes.
+test('plant row names are unique per orchard', async ({ page, seed }) => {
+  const orchard = await seed.orchard();
+  const otherOrchard = await seed.orchard();
+  const row = await seed.plantRow({ orchardId: orchard.id });
+  const name = row.name.toLowerCase();
+  const nameField = formField(page, 'Name');
+  const notUnique = nameField.getByText('This name is already in use.');
+
+  await page.goto('/#/rows/new');
+  await selectOption(page, formField(page, 'Orchard'), orchard.name);
+  await nameField.locator('input').fill(name);
+  await expect(notUnique).toBeVisible();
+
+  await selectOption(page, formField(page, 'Orchard'), otherOrchard.name);
+  await expect(notUnique).toHaveCount(0);
+
+  await selectOption(page, formField(page, 'Orchard'), orchard.name);
+  await expect(notUnique).toBeVisible();
+
+  await selectOption(page, formField(page, 'Orchard'), otherOrchard.name);
+  await expect(notUnique).toHaveCount(0);
+  await save(page);
+  await expectDialogClosed(page);
+  await seed.trackByName('plant_rows', name);
+
+  await page.goto(`/#/rows?s=${encodeURIComponent(row.name)}`);
+  await expect(listRow(page, otherOrchard.name)).toHaveCount(1);
+});
+
+// The name check excludes the row itself (#418).
+test('a plant row saves with its own name unchanged', async ({
+  page,
+  seed,
+}) => {
+  const row = await seed.plantRow();
+
+  await page.goto(`/#/rows/${row.id}/edit`);
+  await formField(page, 'Notes')
+    .locator('textarea')
+    .fill(`E2E note ${seed.uid()}`);
+  await save(page);
+  await expectDialogClosed(page);
+});

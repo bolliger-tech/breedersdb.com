@@ -14,6 +14,7 @@ import type { FilterRuleTerm } from '../Filter/filterRuleTerm';
 import { toPascalCase, toSnakeCase } from 'src/utils/stringUtils';
 import type { AttributeDataTypes } from 'src/graphql';
 import { singularize } from 'src/utils/stringUtils';
+import type { PrimitiveColumnValue } from 'src/utils/attributeUtils';
 
 export type AnalyzeResultEntityField = null | number | string;
 
@@ -143,7 +144,7 @@ function toPaginationString({
     .replace(`${baseTable}.`, '') // remove base table
     .split('.')
     .slice(0, -1) // remove column
-    .map((table) => singularize(toSnakeCase(table)))
+    .map(toRelationName)
     .reduceRight(
       (acc, column) => `{ ${column}: ${acc} }`,
       `{ ${orderByColumn}: ${order} }`,
@@ -263,7 +264,7 @@ function ruleToCriterion(rule: FilterRule): GraphQLWhereArgs | undefined {
     const tables = table.split('.');
     tables.shift(); // remove base table
     criterion.conditions = tables.reduceRight(
-      (acc, t) => `{ ${singularize(t)}: ${acc} }`,
+      (acc, t) => `{ ${toRelationName(t)}: ${acc} }`,
       criterion.conditions,
     );
   }
@@ -660,7 +661,7 @@ function columnsToFields({
       const alias = column.replaceAll('.', '__');
 
       const query = tables.reduceRight(
-        (acc, table) => `${singularize(toSnakeCase(table))} { id ${acc} }`,
+        (acc, table) => `${toRelationName(table)} { id ${acc} }`,
         toSnakeCase(field),
       );
 
@@ -683,6 +684,34 @@ ${indentation}}
     });
 
   return fields;
+}
+
+// the relation name of a nested table in a column path
+// e.g. `plant_rows` in `plants.plant_rows.name` -> `plant_row`
+function toRelationName(table: string) {
+  return singularize(toSnakeCase(table));
+}
+
+export type NestedColumnValue =
+  PrimitiveColumnValue | { [key: string]: NestedColumnValue };
+
+// reads a nested column's value from the object its alias holds in the result
+// e.g. `plants.plant_rows.orchards.name` from `{ id, orchard: { id, name } }`
+export function getNestedColumnValue(
+  column: string,
+  value: NestedColumnValue,
+): PrimitiveColumnValue {
+  // the alias already points to the first nested table
+  const segments = column.split('.').slice(2);
+  const field = segments.pop();
+  if (!field) throw new Error(`Invalid column. Missing segment: ${column}`);
+
+  const keys = [...segments.map(toRelationName), toSnakeCase(field)];
+  return keys.reduce<NestedColumnValue>(
+    (acc, key) =>
+      acc instanceof Object && !(acc instanceof Date) ? acc[key] : null,
+    value,
+  ) as PrimitiveColumnValue;
 }
 
 // IMPORTANT: adapt type `AnalyzeCachedAttributionsFields` if changing fragment

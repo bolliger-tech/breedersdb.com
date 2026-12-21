@@ -25,6 +25,7 @@
     v-model="data.orchard_id"
     :include-id="props.plantRow.orchard_id"
     required
+    @update:model-value="() => data.name && refs.name?.validate()"
   />
   <EntityInput
     :ref="(el) => (refs.dateCreated = el as InputRef | null)"
@@ -69,7 +70,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import EntityInput from '../Entity/Edit/EntityInput.vue';
 import { watch } from 'vue';
 import { makeModalPersistentSymbol } from '../Entity/modalProvideSymbols';
@@ -122,9 +123,14 @@ watch(isDirty, () => makeModalPersistent(isDirty.value));
 
 watch(data, (newData) => emits('change', newData), { deep: true });
 
+// row names are unique only within their orchard
+const additionalWhere = computed(() => ({
+  orchard_id: { _eq: data.value.orchard_id ?? -1 },
+}));
 const { isUnique: isNameUnique, fetching: fetchingNameUnique } = useIsUnique({
   tableName: 'plant_rows',
   existingId: ('id' in props.plantRow && props.plantRow.id) || undefined,
+  additionalWhere,
 });
 
 const { t } = useI18n();

@@ -1,4 +1,6 @@
 import { ref, type MaybeRef, toValue } from 'vue';
+// xlsx 0.18.5 (last npm release) only writes here. Its advisories are in the
+// parser: don't parse user files with it, see #342.
 import * as XLSX from 'xlsx';
 import {
   useClientHandle,

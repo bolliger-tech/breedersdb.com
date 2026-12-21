@@ -144,7 +144,7 @@ function toPaginationString({
     .replace(`${baseTable}.`, '') // remove base table
     .split('.')
     .slice(0, -1) // remove column
-    .map((table) => singularize(toSnakeCase(table)))
+    .map(toRelationName)
     .reduceRight(
       (acc, column) => `{ ${column}: ${acc} }`,
       `{ ${orderByColumn}: ${order} }`,
@@ -264,7 +264,7 @@ function ruleToCriterion(rule: FilterRule): GraphQLWhereArgs | undefined {
     const tables = table.split('.');
     tables.shift(); // remove base table
     criterion.conditions = tables.reduceRight(
-      (acc, t) => `{ ${singularize(t)}: ${acc} }`,
+      (acc, t) => `{ ${toRelationName(t)}: ${acc} }`,
       criterion.conditions,
     );
   }
@@ -661,7 +661,7 @@ function columnsToFields({
       const alias = column.replaceAll('.', '__');
 
       const query = tables.reduceRight(
-        (acc, table) => `${singularize(toSnakeCase(table))} { id ${acc} }`,
+        (acc, table) => `${toRelationName(table)} { id ${acc} }`,
         toSnakeCase(field),
       );
 
@@ -686,6 +686,12 @@ ${indentation}}
   return fields;
 }
 
+// the relation name of a nested table in a column path
+// e.g. `plant_rows` in `plants.plant_rows.name` -> `plant_row`
+function toRelationName(table: string) {
+  return singularize(toSnakeCase(table));
+}
+
 export type NestedColumnValue =
   PrimitiveColumnValue | { [key: string]: NestedColumnValue };
 
@@ -700,10 +706,7 @@ export function getNestedColumnValue(
   const field = segments.pop();
   if (!field) throw new Error(`Invalid column. Missing segment: ${column}`);
 
-  const keys = [
-    ...segments.map((table) => singularize(toSnakeCase(table))),
-    toSnakeCase(field),
-  ];
+  const keys = [...segments.map(toRelationName), toSnakeCase(field)];
   return keys.reduce<NestedColumnValue>(
     (acc, key) =>
       acc instanceof Object && !(acc instanceof Date) ? acc[key] : null,

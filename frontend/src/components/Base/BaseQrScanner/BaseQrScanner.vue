@@ -108,6 +108,7 @@ const videoAccess = ref(false);
 const loading = ref(true);
 let videoStream: MediaStream;
 let videoFrame: number | null = null;
+let isUnmounted = false;
 
 let renderingContext: CanvasRenderingContext2D;
 
@@ -126,8 +127,9 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  isUnmounted = true;
   if (videoStream) {
-    videoStream.getTracks().forEach((track) => track.stop());
+    stopTracks(videoStream);
   }
   if (videoFrame) {
     video.cancelVideoFrameCallback(videoFrame);
@@ -137,7 +139,7 @@ onBeforeUnmount(() => {
 
 async function initVideo() {
   try {
-    videoStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: 'environment',
         width: { ideal: 640 },
@@ -146,12 +148,20 @@ async function initVideo() {
         frameRate: { ideal: 15 }, // Reduce frame rate to save battery
       },
     });
+    if (isUnmounted) {
+      stopTracks(stream);
+      return;
+    }
+    videoStream = stream;
 
     videoAccess.value = true;
 
     video.srcObject = videoStream;
 
     await videoMetadataLoaded();
+    if (isUnmounted) {
+      return;
+    }
     await video.play();
 
     await canvasAndVideoAreReady();
@@ -159,6 +169,10 @@ async function initVideo() {
 
     videoFrame = video.requestVideoFrameCallback(processVideoFrame);
   } catch (e) {
+    if (isUnmounted) {
+      // e.g. play() aborts because the tracks were stopped on unmount
+      return;
+    }
     if (
       e instanceof DOMException &&
       ['NotAllowedError', 'NotFoundError'].includes(e.name)
@@ -182,6 +196,10 @@ async function initVideo() {
   } finally {
     loading.value = false;
   }
+}
+
+function stopTracks(stream: MediaStream) {
+  stream.getTracks().forEach((track) => track.stop());
 }
 
 async function videoMetadataLoaded() {

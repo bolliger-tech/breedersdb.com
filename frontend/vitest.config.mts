@@ -4,6 +4,12 @@ import { quasarViteTestingConfig } from '@quasar/quasar-app-extension-testing-un
 // https://vitest.dev/config/
 export default defineConfig(async () =>
   mergeConfig(await quasarViteTestingConfig(), {
+    resolve: {
+      alias: [
+        // quircs-wasm declares only "module", which the test resolver ignores
+        { find: /^quircs-wasm$/, replacement: 'quircs-wasm/quircs_wasm.js' },
+      ],
+    },
     test: {
       environment: 'happy-dom',
       include: [

@@ -5,11 +5,23 @@
     :label="t('plants.fields.plantRow')"
     :options="plantRowOptions"
     option-value="id"
-    option-label="name"
+    option-label="label"
     :loading="fetching"
     :error="error"
     :required="required"
-  />
+  >
+    <template #option="{ opt, itemProps }">
+      <q-item v-bind="itemProps">
+        <q-item-section>
+          <q-item-label>
+            <span class="text-muted"
+              >{{ opt.orchard.name }}&nbsp;&nbsp;>&nbsp;&nbsp;</span
+            >{{ opt.name }}
+          </q-item-label>
+        </q-item-section>
+      </q-item>
+    </template>
+  </EntitySelect>
 </template>
 
 <script setup lang="ts">
@@ -20,6 +32,7 @@ import { useQuery } from '@urql/vue';
 import EntitySelect from '../Entity/Edit/EntitySelect.vue';
 import { focusInView } from 'src/utils/focusInView';
 import type { ComponentExposed } from 'vue-component-type-helpers';
+import { makePlantRowName } from './plantRowName';
 
 export interface PlantRowSelectProps {
   required?: boolean;
@@ -50,6 +63,10 @@ const query = graphql(`
     plant_rows(where: $where, order_by: { name: asc }) {
       id
       name
+      orchard {
+        id
+        name
+      }
     }
   }
 `);
@@ -61,9 +78,15 @@ const { data, error, fetching } = useQuery({
   context: { additionalTypenames: ['plant_rows'] },
 });
 
-const plantRowOptions = computed(() => data.value?.plant_rows ?? []);
+const plantRowOptions = computed(
+  () =>
+    data.value?.plant_rows.map((plantRow) => ({
+      ...plantRow,
+      label: makePlantRowName(plantRow),
+    })) ?? [],
+);
 
-const plantRow = computed<{ id: number; name: string } | undefined>({
+const plantRow = computed<(typeof plantRowOptions.value)[0] | undefined>({
   get: () => plantRowOptions.value.find((o) => o.id === modelValue.value),
   set: (plantRow) => (modelValue.value = plantRow?.id ?? null),
 });

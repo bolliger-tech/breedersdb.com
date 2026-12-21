@@ -11,12 +11,16 @@
   <q-dialog v-model="confirm" @hide="$emit('resetErrors')">
     <q-card>
       <q-card-section class="row items-center q-gutter-md">
-        <slot name="message">
+        <BaseMessage
+          v-if="foreignKeyError"
+          type="error"
+          :message="foreignKeyError"
+          icon-size="xl"
+        />
+        <slot v-else name="message">
           <BaseMessage
             :type="error ? 'error' : 'warning'"
-            :message="
-              foreignKeyError || message || t('base.deleteConfirmation')
-            "
+            :message="message || t('base.deleteConfirmation')"
             icon-size="xl"
           />
         </slot>

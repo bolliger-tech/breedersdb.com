@@ -4,6 +4,11 @@ description: Create the frontend .env file and install its dependencies.
 runs:
   using: composite
   steps:
+    - name: Install node
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: frontend/.nvmrc
+
     - name: Create .env file
       shell: bash
       working-directory: frontend

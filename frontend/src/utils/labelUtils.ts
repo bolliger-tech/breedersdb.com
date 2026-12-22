@@ -10,7 +10,22 @@ function getQrTemplate() {
 }
 
 export function makeQrLabel({ code, desc }: { code: string; desc: string }) {
-  return getQrTemplate()?.replaceAll('{code}', code).replaceAll('{desc}', desc);
+  return (
+    getQrTemplate()
+      ?.replaceAll('{code}', code)
+      // replacer function, because `$` is special in a replacement string
+      .replaceAll('{desc}', () => escapeZplFieldData(desc))
+  );
+}
+
+/**
+ * Requires `^FH` (with the default hex marker `_`) before the `^FD` of the field.
+ */
+function escapeZplFieldData(str: string) {
+  return str
+    .replaceAll('_', '_5F') // first, because the other escapes contain `_`
+    .replaceAll('^', '_5E')
+    .replaceAll('~', '_7E');
 }
 
 export function makeQrLabelOrThrow(

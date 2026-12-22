@@ -44,9 +44,19 @@ describe('makeQrLabel', () => {
     );
   });
 
-  it('replaces characters that code page 850 does not contain', () => {
-    expect(makeQrLabel({ code: 'C001', desc: 'Červená ő 苹' })).toBe(
-      '^XA^CI13^FDC001^FS^FO23,168^FH^FDCerven_A0 o ?^XZ',
-    );
-  });
+  it.each([
+    ['Červená ő', 'Cerven_A0 o'],
+    ['Cox’s ‘Orange’', "Cox's 'Orange'"],
+    ['„Gala“ ”x”', '"Gala" "x"'],
+    ['1 – 2 — 3…', '1 - 2 - 3...'],
+    ['łŁ đĐ œŒ', 'lL dD oeOE'],
+    ['苹 €', '? ?'],
+  ])(
+    'replaces characters that code page 850 does not contain: %s',
+    (desc, field) => {
+      expect(makeQrLabel({ code: 'C001', desc })).toBe(
+        `^XA^CI13^FDC001^FS^FO23,168^FH^FD${field}^XZ`,
+      );
+    },
+  );
 });

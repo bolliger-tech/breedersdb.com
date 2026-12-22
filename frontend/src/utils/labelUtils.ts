@@ -11,6 +11,24 @@ const CODE_PAGE_850_UPPER_HALF =
   'ÓßÔÒõÕµþÞÚÛÙýÝ¯´' +
   '\u00AD±‗¾¶§÷¸°¨·¹³²■\u00A0';
 
+// characters that code page 850 does not contain and that have no base letter
+const ASCII_REPLACEMENTS: Record<string, string> = {
+  '‘': "'",
+  '’': "'",
+  '“': '"',
+  '”': '"',
+  '„': '"',
+  '–': '-',
+  '—': '-',
+  '…': '...',
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  œ: 'oe',
+  Œ: 'OE',
+};
+
 function getQrTemplate() {
   if (!qrTemplate) return;
   if (typeof qrTemplate !== 'string') {
@@ -46,7 +64,9 @@ function escapeZplCharacter(char: string) {
 
   // print the letter without its diacritic, e.g. `c` for `č`
   const baseChar = char.normalize('NFD').charAt(0);
-  return /[a-z]/i.test(baseChar) ? baseChar : '?';
+  if (/[a-z]/i.test(baseChar)) return baseChar;
+
+  return ASCII_REPLACEMENTS[char] ?? '?';
 }
 
 function toZplHex(byte: number) {

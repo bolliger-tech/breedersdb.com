@@ -14,14 +14,10 @@
     v-model="data.father_cultivar_id"
     :label="t('crossings.fields.fatherCultivar')"
     :loading="fetchingMotherPlants || fetchingFatherAncestryCycle"
-    :rules="[fatherAncestryCycleRule]"
-    :disable="hasMotherPlantsWithPollen"
-    :readonly="hasMotherPlantsWithPollen"
-    :hint="
-      hasMotherPlantsWithPollen
-        ? t('crossings.hints.readonlyCultivar')
-        : undefined
-    "
+    :rules="[fatherMatchesPollenRule, fatherAncestryCycleRule]"
+    :disable="isFatherLocked"
+    :readonly="isFatherLocked"
+    :hint="isFatherLocked ? t('crossings.hints.readonlyCultivar') : undefined"
   />
   <EntityInput
     :ref="(el) => (refs.name = el as InputRef | null)"
@@ -149,7 +145,13 @@ const motherPlantsQuery = graphql(`
     mother_plants(where: { crossing_id: { _eq: $crossingId } }) {
       id
       plant_id
-      pollen_id
+      pollen {
+        id
+        cultivar {
+          id
+          display_name
+        }
+      }
     }
   }
 `);
@@ -166,11 +168,46 @@ const hasMotherPlants = computed(
   () => !!motherPlantsData.value?.mother_plants?.length,
 );
 
-const hasMotherPlantsWithPollen = computed(
+// the distinct cultivars of the mother plants' pollen, by id
+const pollenCultivarNames = computed(
   () =>
-    !!motherPlantsData.value?.mother_plants?.filter((mp) => mp.pollen_id)
-      .length,
+    new Map(
+      motherPlantsData.value?.mother_plants.flatMap(({ pollen }) =>
+        pollen ? [[pollen.cultivar.id, pollen.cultivar.display_name]] : [],
+      ),
+    ),
 );
+
+// The pollen can be recorded before the father. So lock only a saved father,
+// an empty one can still be set.
+const isFatherLocked = computed(
+  () => !!initialData.father_cultivar_id && pollenCultivarNames.value.size > 0,
+);
+
+// The database enforces this too, but its message doesn't reach the user in
+// production, so check it upfront.
+function fatherMatchesPollenRule(
+  father: { id: number; display_name: string } | null | undefined,
+) {
+  // a locked father can't be corrected here, so don't block saving other fields
+  if (!father || isFatherLocked.value) return true;
+
+  const names = pollenCultivarNames.value;
+  if (names.size > 1) {
+    return t('crossings.validation.severalPollenCultivars', {
+      pollenCultivars: [...names.values()].join(', '),
+    });
+  }
+
+  return (
+    names.size === 0 ||
+    names.has(father.id) ||
+    t('crossings.validation.fatherPollenCultivarMismatch', {
+      fatherCultivar: father.display_name,
+      pollenCultivar: [...names.values()].join(),
+    })
+  );
+}
 
 const cultivarAcronymsQuery = graphql(`
   query CrossingCultivarAcronyms($ids: [Int!]!) {

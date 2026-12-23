@@ -31,7 +31,7 @@ export function useSystemPrint(): UsePrintResultCommon & {
       ) +
       '%3C%2Fscript%3E' + // /script tag. vue parser fails if not encoded here
       encodeURIComponent('</head><body>') +
-      encodeURIComponent(wrapPassthroughMarker(str)) +
+      encodeURIComponent(escapeHtml(wrapPassthroughMarker(str))) +
       encodeURIComponent('</body></html>');
     frame = document.body.appendChild(document.createElement('iframe'));
     frame.style.display = 'none';
@@ -53,5 +53,13 @@ export function useSystemPrint(): UsePrintResultCommon & {
 }
 
 function wrapPassthroughMarker(str: string) {
-  return PASSTHROUGH_MARKER_TEMPLATE.replace('%s', str);
+  // replacer function, because `$` is special in a replacement string
+  return PASSTHROUGH_MARKER_TEMPLATE.replace('%s', () => str);
+}
+
+function escapeHtml(str: string) {
+  return str
+    .replaceAll('&', '&amp;') // first, because the other escapes contain `&`
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
 }

@@ -90,7 +90,7 @@ const insertMotherPlantMutation = /* GraphQL */ `
   }
 `;
 
-async function insertCrossingWithTwoMotherPlants() {
+async function insertCrossingWithTwoMotherPlants({ setFather = true } = {}) {
   const motherCultivar = await postOrFail({
     query: insertCultivarMutation,
     variables: {
@@ -117,7 +117,7 @@ async function insertCrossingWithTwoMotherPlants() {
     variables: {
       name: 'cross1',
       mother_cultivar_id: motherCultivarId,
-      father_cultivar_id: fatherCultivarId,
+      father_cultivar_id: setFather ? fatherCultivarId : null,
     },
   });
   const crossingId = crossing.data.insert_crossings_one.id;
@@ -710,26 +710,31 @@ test('father cultivar can not be changed to a cultivar different from multiple l
   );
 });
 
-test('father cultivar can not be changed to a cultivar that matches only one of multiple linked pollen cultivars', async () => {
-  const { crossingId, motherCultivarId, fatherCultivarId } =
-    await insertCrossingWithTwoMotherPlants();
-
-  const updateFatherCultivarMutation = /* GraphQL */ `
-    mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
-      update_crossings_by_pk(
-        pk_columns: { id: $id }
-        _set: { father_cultivar_id: $cultivar_id }
-      ) {
-        id
-      }
+const updateFatherCultivarMutation = /* GraphQL */ `
+  mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
+    update_crossings_by_pk(
+      pk_columns: { id: $id }
+      _set: { father_cultivar_id: $cultivar_id }
+    ) {
+      id
+      father_cultivar_id
     }
-  `;
+  }
+`;
 
+const removePollenOfMotherPlantsMutation = /* GraphQL */ `
+  mutation RemovePollenOfMotherPlants {
+    update_mother_plants(where: {}, _set: { pollen_id: null }) {
+      affected_rows
+    }
+  }
+`;
+
+test('father cultivar can not be changed to a cultivar that matches only one of multiple linked pollen cultivars', async () => {
   // as long as the crossing has no father cultivar, its mother plants accept pollen of any cultivar
-  await postOrFail({
-    query: updateFatherCultivarMutation,
-    variables: { id: crossingId, cultivar_id: null },
-  });
+  const { crossingId, motherCultivarId, fatherCultivarId } =
+    await insertCrossingWithTwoMotherPlants({ setFather: false });
+
   const pollen = await postOrFail({
     query: /* GraphQL */ `
       mutation InsertPollen($cultivar_id: Int!) {
@@ -764,6 +769,77 @@ test('father cultivar can not be changed to a cultivar that matches only one of 
   expect(updated.errors[0].extensions.internal.error.message).toEqual(
     'Failed to change father cultivar: Mother plants for this crossing exist, but their pollen has a different cultivar.',
   );
+});
+
+test('father cultivar can not be removed if a linked mother plant has pollen', async () => {
+  const { crossingId } = await insertCrossingWithTwoMotherPlants();
+
+  const updated = await post({
+    query: updateFatherCultivarMutation,
+    variables: { id: crossingId, cultivar_id: null },
+  });
+
+  expect(updated.errors[0].extensions.internal.error.message).toEqual(
+    'Failed to change father cultivar: Mother plants for this crossing exist, but their pollen has a different cultivar.',
+  );
+});
+
+test('father cultivar can be removed if the linked mother plants have no pollen', async () => {
+  const { crossingId } = await insertCrossingWithTwoMotherPlants();
+  await postOrFail({ query: removePollenOfMotherPlantsMutation });
+
+  const updated = await postOrFail({
+    query: updateFatherCultivarMutation,
+    variables: { id: crossingId, cultivar_id: null },
+  });
+
+  expect(updated.data.update_crossings_by_pk.father_cultivar_id).toBeNull();
+});
+
+test('father cultivar can be set to the cultivar of the linked pollen', async () => {
+  const { crossingId, fatherCultivarId } =
+    await insertCrossingWithTwoMotherPlants({ setFather: false });
+
+  const updated = await postOrFail({
+    query: updateFatherCultivarMutation,
+    variables: { id: crossingId, cultivar_id: fatherCultivarId },
+  });
+
+  expect(updated.data.update_crossings_by_pk.father_cultivar_id).toBe(
+    fatherCultivarId,
+  );
+});
+
+test('deleting the father cultivar of a crossing without pollen removes it from the crossing', async () => {
+  const { crossingId, fatherCultivarId } =
+    await insertCrossingWithTwoMotherPlants();
+  await postOrFail({ query: removePollenOfMotherPlantsMutation });
+
+  await postOrFail({
+    query: /* GraphQL */ `
+      mutation DeleteFatherCultivar($id: Int!) {
+        delete_pollen(where: { cultivar_id: { _eq: $id } }) {
+          affected_rows
+        }
+        delete_cultivars_by_pk(id: $id) {
+          id
+        }
+      }
+    `,
+    variables: { id: fatherCultivarId },
+  });
+
+  const crossing = await postOrFail({
+    query: /* GraphQL */ `
+      query Crossing($id: Int!) {
+        crossings_by_pk(id: $id) {
+          father_cultivar_id
+        }
+      }
+    `,
+    variables: { id: crossingId },
+  });
+  expect(crossing.data.crossings_by_pk.father_cultivar_id).toBeNull();
 });
 
 const updateMotherCultivarMutation = /* GraphQL */ `

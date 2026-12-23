@@ -129,8 +129,15 @@ const foreignKeyError = computed(() => {
     return null;
   }
 
+  const entity = t(`base.entityName.${currentEntity}`, 1);
+
+  // Plants can only be deleted through the API. In the UI, they can only be eliminated.
+  if (foreignEntity === 'plant') {
+    return t('base.deleteBlockedByPlants', { entity });
+  }
+
   return t('base.deleteBlockedByDependants', {
-    entity: t(`base.entityName.${currentEntity}`, 1),
+    entity,
     dependants: t(`base.entityName.${foreignEntity}`, 2),
   });
 });

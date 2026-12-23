@@ -102,6 +102,8 @@ export const base = {
   deleteConfirmation: 'Are you sure you want to delete this {entity}?',
   deleteBlockedByDependants:
     'This {entity} cannot be deleted because some {dependants} depend on it. Delete the {dependants} first.',
+  deleteBlockedByPlants:
+    'This {entity} cannot be deleted because some plants still use it. Change the {entity} of these plants first.',
   disableConfirmation: 'Do you really want to disable it?',
 
   locales: {

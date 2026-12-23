@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { QBtn, QCard } from 'quasar';
 import { CombinedError } from '@urql/core';
@@ -17,6 +17,14 @@ const foreignKeyError = new CombinedError({
 
 const blockedMessage =
   'This orchard cannot be deleted because some rows depend on it. Delete the rows first.';
+
+function plantsForeignKeyError(table: string, constraint: string) {
+  return new CombinedError({
+    graphQLErrors: [
+      `Foreign key violation. update or delete on table "${table}" violates foreign key constraint "${constraint}" on table "plants"`,
+    ],
+  });
+}
 
 const customConfirmation = 'Custom confirmation?';
 
@@ -38,6 +46,10 @@ async function openDialog(options: {
 }
 
 describe('EntityButtonDelete', () => {
+  afterEach(() => {
+    i18n.global.locale.value = 'en-US';
+  });
+
   it('shows the foreign key error in place of a filled message slot', async () => {
     const { card, buttonLabels } = await openDialog({
       error: foreignKeyError,
@@ -79,4 +91,47 @@ describe('EntityButtonDelete', () => {
     );
     expect(buttonLabels).toEqual(['Cancel']);
   });
+
+  it.each([
+    {
+      locale: 'en-US',
+      table: 'rootstocks',
+      constraint: 'plants_rootstock_id_fkey',
+      message:
+        'This rootstock cannot be deleted because some plants still use it. Change the rootstock of these plants first.',
+    },
+    {
+      locale: 'en-US',
+      table: 'graftings',
+      constraint: 'plants_grafting_id_fkey',
+      message:
+        'This grafting cannot be deleted because some plants still use it. Change the grafting of these plants first.',
+    },
+    {
+      locale: 'de-CH',
+      table: 'rootstocks',
+      constraint: 'plants_rootstock_id_fkey',
+      message:
+        'Du kannst diese/n Unterlage nicht löschen, weil noch Pflanzen davon abhängen. Ändere zuerst die Unterlage dieser Pflanzen.',
+    },
+    {
+      locale: 'de-CH',
+      table: 'graftings',
+      constraint: 'plants_grafting_id_fkey',
+      message:
+        'Du kannst diese/n Veredelung nicht löschen, weil noch Pflanzen davon abhängen. Ändere zuerst die Veredelung dieser Pflanzen.',
+    },
+  ] as const)(
+    'asks to change the plants if they block deleting $table ($locale)',
+    async ({ locale, table, constraint, message }) => {
+      i18n.global.locale.value = locale;
+
+      const { card, buttonLabels } = await openDialog({
+        error: plantsForeignKeyError(table, constraint),
+      });
+
+      expect(card.text()).toContain(message);
+      expect(buttonLabels).toEqual(['OK']);
+    },
+  );
 });

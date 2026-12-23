@@ -36,12 +36,15 @@ create or replace function check_crossing_pollen_cultivar() returns trigger as
 $$
 declare
     crossing_father_cultivar_id int;
+    pollen_cultivar_id          int;
 begin
     if new.pollen_id is not null then
         select father_cultivar_id into crossing_father_cultivar_id from crossings where id = new.crossing_id for share;
+        -- Lock the pollen, so that its cultivar can not be changed concurrently.
+        select cultivar_id into pollen_cultivar_id from pollen where id = new.pollen_id for share;
         if crossing_father_cultivar_id is null then
             raise exception 'The crossing of a mother plant with pollen must have a father cultivar.';
-        elsif (select cultivar_id from pollen where id = new.pollen_id) != crossing_father_cultivar_id then
+        elsif pollen_cultivar_id != crossing_father_cultivar_id then
             raise exception 'The cultivar of the pollen must match the father cultivar of the crossing.';
         end if;
     end if;

@@ -68,36 +68,40 @@ const term = computed(() => {
 });
 
 const { getEntityName } = useEntityName();
-const entityName = computed(() => {
+
+const messageKey = computed(() => {
   if (props.rule?.tableName === 'cached_attributions') {
-    return t('base.entityName.attribution', 2);
+    return 'analyze.filter.explainer.attributionValue';
   }
-  return getEntityName({ table: props.baseTable, plural: true });
+  if (!props.rule?.isAttribute) {
+    return 'analyze.filter.explainer.entity';
+  }
+
+  const withNoAttributions = props.rule.includeEntitiesWithoutAttributions;
+  switch (props.baseTable) {
+    // attributions of cultivars and plant groups include those of their
+    // subentities
+    case BaseTable.Cultivars:
+      return withNoAttributions
+        ? 'analyze.filter.explainer.cultivarAttributeWithNoAttributions'
+        : 'analyze.filter.explainer.cultivarAttribute';
+    case BaseTable.PlantGroups:
+      return withNoAttributions
+        ? 'analyze.filter.explainer.plantGroupAttributeWithNoAttributions'
+        : 'analyze.filter.explainer.plantGroupAttribute';
+    default:
+      return withNoAttributions
+        ? 'analyze.filter.explainer.attributeWithNoAttributions'
+        : 'analyze.filter.explainer.attribute';
+  }
 });
 
-const explainer = computed(() => {
-  const args = {
-    entity: entityName.value,
+const explainer = computed(() =>
+  t(messageKey.value, {
+    entity: getEntityName({ table: props.baseTable, plural: true }),
     column: column.value,
     operator: operator.value,
     term: term.value,
-  };
-
-  if (props.rule?.isAttribute) {
-    if (props.baseTable === BaseTable.Cultivars) {
-      args.entity = t('analyze.filter.entities.cultivarAndSubentities');
-    } else if (props.baseTable === BaseTable.PlantGroups) {
-      args.entity = t('analyze.filter.entities.groupAndSubentities');
-    }
-  }
-
-  if (props.rule?.isAttribute) {
-    if (props.rule.includeEntitiesWithoutAttributions) {
-      return t('analyze.filter.explainer.attributeWithNoAttributions', args);
-    } else {
-      return t('analyze.filter.explainer.attribute', args);
-    }
-  }
-  return t('analyze.filter.explainer.entity', args);
-});
+  }),
+);
 </script>

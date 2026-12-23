@@ -73,7 +73,7 @@ export const attributes = {
     'Der Abstand zwischen den Werten. Zum Beispiel erlaubt 2 die Werte 2, 4, 6, etc. (angenommen der Minimalwert sei 0).',
   noDefaultValue: '(kein Standardwert)',
   dataTypeChangeNotAllowed:
-    'Da dieses Attribut bereits verwendet wurde, ist eine Änderung des Datentyps nicht mehr möglich. Lösche zuerst die Attributionen oder erstelle ein neues Attribut mit dem gewünschten Datentyp.',
+    'Da dieses Attribut bereits verwendet wurde, ist eine Änderung des Datentyps nicht mehr möglich. Lösche zuerst die Attributierungen oder erstelle ein neues Attribut mit dem gewünschten Datentyp.',
   cardinalityChangeNotAllowed:
     'Dieses Attribut kann nicht auf nur einmal beschränkt werden: {count} Objekt hat mehr als einen Wert davon. Entferne zuerst die Duplikate. | Dieses Attribut kann nicht auf nur einmal beschränkt werden: {count} Objekte haben mehr als einen Wert davon. Entferne zuerst die Duplikate.',
   validationRuleChangeNotAllowed:

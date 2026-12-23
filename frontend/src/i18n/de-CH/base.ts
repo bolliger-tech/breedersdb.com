@@ -18,7 +18,7 @@ export const base = {
     pollen: 'Pollen | Pollen',
     motherPlant: 'Mutterpflanze | Mutterpflanzen',
     attribute: 'Attribut | Attribute',
-    attributionForm: 'Attributionsformular | Attributionsformulare',
+    attributionForm: 'Attributierungsformular | Attributierungsformulare',
   },
   timespan: {
     second: 'Sekunde | Sekunden',

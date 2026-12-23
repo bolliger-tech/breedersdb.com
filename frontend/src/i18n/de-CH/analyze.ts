@@ -47,7 +47,7 @@ export const analyze = {
     operator: 'Operator',
     term: 'Wert',
     withNoAttributions:
-      'Inklusive {entities} ohne {attributeName} Attributionen.',
+      'Inklusive {entities} ohne {attributeName}-Attributierungen.',
     operators: {
       equals: 'gleich',
       notEquals: 'nicht gleich',

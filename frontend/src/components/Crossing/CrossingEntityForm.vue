@@ -14,10 +14,10 @@
     v-model="data.father_cultivar_id"
     :label="t('crossings.fields.fatherCultivar')"
     :loading="fetchingMotherPlants || fetchingFatherAncestryCycle"
-    :rules="[fatherMatchesPollenRule, fatherAncestryCycleRule]"
-    :disable="isFatherLocked || isFatherLockPending"
-    :readonly="isFatherLocked || isFatherLockPending"
-    :hint="isFatherLocked ? t('crossings.hints.readonlyCultivar') : undefined"
+    :rules="[fatherAncestryCycleRule]"
+    :disable="hasMotherPlantsWithPollen || isFatherLockUnknown"
+    :readonly="hasMotherPlantsWithPollen || isFatherLockUnknown"
+    :hint="fatherHint"
   />
   <EntityInput
     :ref="(el) => (refs.name = el as InputRef | null)"
@@ -145,18 +145,16 @@ const motherPlantsQuery = graphql(`
     mother_plants(where: { crossing_id: { _eq: $crossingId } }) {
       id
       plant_id
-      pollen {
-        id
-        cultivar {
-          id
-          display_name
-        }
-      }
+      pollen_id
     }
   }
 `);
 
-const { data: motherPlantsData, fetching: fetchingMotherPlants } = useQuery({
+const {
+  data: motherPlantsData,
+  fetching: fetchingMotherPlants,
+  error: motherPlantsError,
+} = useQuery({
   query: motherPlantsQuery,
   variables: { crossingId: 'id' in props.crossing ? props.crossing.id : -1 },
   pause: !('id' in props.crossing),
@@ -168,55 +166,30 @@ const hasMotherPlants = computed(
   () => !!motherPlantsData.value?.mother_plants?.length,
 );
 
-// the distinct cultivars of the mother plants' pollen, by id
-const pollenCultivarNames = computed(
+const hasMotherPlantsWithPollen = computed(
   () =>
-    new Map(
-      motherPlantsData.value?.mother_plants.flatMap(({ pollen }) =>
-        pollen ? [[pollen.cultivar.id, pollen.cultivar.display_name]] : [],
-      ),
-    ),
-);
-
-// The pollen can be recorded before the father. So lock only a saved father,
-// an empty one can still be set.
-const isFatherLocked = computed(
-  () => !!initialData.father_cultivar_id && pollenCultivarNames.value.size > 0,
+    !!motherPlantsData.value?.mother_plants?.filter((mp) => mp.pollen_id)
+      .length,
 );
 
 // Until the mother plants are loaded, a saved father could be changed and then
-// get locked with the changed value.
-const isFatherLockPending = computed(
+// get locked with the changed value. Without a saved father there is no pollen.
+const isFatherLockUnknown = computed(
   () =>
+    'id' in props.crossing &&
     !!initialData.father_cultivar_id &&
-    fetchingMotherPlants.value &&
     !motherPlantsData.value,
 );
 
-// The database enforces this too, but its message doesn't reach the user in
-// production, so check it upfront.
-function fatherMatchesPollenRule(
-  father: { id: number; display_name: string } | null | undefined,
-) {
-  // a locked father can't be corrected here, so don't block saving other fields
-  if (!father || isFatherLocked.value) return true;
-
-  const names = pollenCultivarNames.value;
-  if (names.size > 1) {
-    return t('crossings.validation.severalPollenCultivars', {
-      pollenCultivars: [...names.values()].join(', '),
-    });
+const fatherHint = computed(() => {
+  if (hasMotherPlantsWithPollen.value) {
+    return t('crossings.hints.readonlyCultivar');
   }
-
-  return (
-    names.size === 0 ||
-    names.has(father.id) ||
-    t('crossings.validation.fatherPollenCultivarMismatch', {
-      fatherCultivar: father.display_name,
-      pollenCultivar: [...names.values()].join(),
-    })
-  );
-}
+  if (isFatherLockUnknown.value && motherPlantsError.value) {
+    return t('crossings.hints.motherPlantsLoadError');
+  }
+  return undefined;
+});
 
 const cultivarAcronymsQuery = graphql(`
   query CrossingCultivarAcronyms($ids: [Int!]!) {

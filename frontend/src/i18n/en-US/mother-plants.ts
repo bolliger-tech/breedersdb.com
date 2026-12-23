@@ -26,6 +26,8 @@ export const motherPlants = {
     'The crossing must have a mother cultivar before it can be assigned to a mother plant.',
   crossingPlantCultivarMismatch:
     'The cultivar of the selected plant ({plantCultivar}) does not match the mother cultivar of the crossing ({crossingMotherPlantCultivar}).',
+  crossingMissingFatherCultivar:
+    'The crossing must have a father cultivar before pollen can be assigned to its mother plants.',
   crossingPollenCultivarMismatch:
     'The cultivar of the selected pollen ({pollenCultivar}) does not match the father cultivar of the crossing ({crossingFatherPlantCultivar}).',
 };

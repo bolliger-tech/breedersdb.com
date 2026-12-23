@@ -98,59 +98,35 @@ test('a cultivar of the crossing cannot become its parent', async ({
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 });
 
-// The pollen of a mother plant must be of its crossing's father cultivar. If
-// the pollen was recorded first, the father can still be set, but only to the
-// pollen's cultivar (#412).
-test('an empty father can only be set to the cultivar of the pollen', async ({
+test('a father is locked once a mother plant has pollen', async ({
   page,
   seed,
 }) => {
   const { cultivar: mother, plants } = await seed.hierarchy();
   const father = await seed.cultivar();
-  const other = await seed.cultivar();
   const pollen = await seed.pollen({ cultivarId: father.id });
-  const crossing = await seed.crossing({ motherCultivarId: mother.id });
+  const crossing = await seed.crossing({
+    motherCultivarId: mother.id,
+    fatherCultivarId: father.id,
+  });
   await seed.motherPlant({
     plantId: plants[0]!.id,
     crossingId: crossing.id,
     pollenId: pollen.id,
   });
-  let updateRequests = 0;
-  page.on('request', (request) => {
-    if (request.postData()?.includes('UpdateCrossing')) updateRequests++;
-  });
 
   await page.goto(`/#/crossings/${crossing.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const field = formField(page, 'Father Cultivar');
-  const message = `The selected cultivar (${other.display_name}) does not match the cultivar of the pollen of the crossing's mother plants (${father.display_name}).`;
-  await selectOption(page, field, other.display_name);
-  await expect(field).toContainText(message);
-
-  // saving is blocked: the modal stays open and nothing is sent
-  await save(page);
-  await expect(page.getByText('Invalid form fields')).toBeVisible();
-  await expect(field).toContainText(message);
-  expect(updateRequests).toBe(0);
-
-  await selectOption(page, field, father.display_name);
-  await expect(field).not.toContainText(message);
-  await save(page);
-  await expectDialogClosed(page);
-  expect(updateRequests).toBe(1);
-
-  // once saved, the father is locked
-  await page.goto(`/#/crossings/${crossing.id}`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(field.locator('input')).toHaveValue(father.display_name);
-  await expect(field.locator('input')).toBeDisabled();
   await expect(field).toContainText(
     "Mother plants rely on this crossing, therefore the value can't be changed.",
   );
+  await expect(field.locator('input')).toHaveValue(father.display_name);
+  await expect(field.locator('input')).toBeDisabled();
 });
 
-// Else the father could be cleared before the pollen that locks it is known,
-// and the field would lock while empty.
+// Else the father could be changed before the pollen that locks it is known,
+// and the field would lock with the changed value.
 test('a saved father is not editable while the mother plants load', async ({
   page,
   seed,
@@ -181,43 +157,28 @@ test('a saved father is not editable while the mother plants load', async ({
   await expect(input).toBeEnabled();
 });
 
-test('no father can be set if the pollen is of several cultivars', async ({
+test('a saved father stays locked if the mother plants fail to load', async ({
   page,
   seed,
 }) => {
-  const { cultivar: mother, plants } = await seed.hierarchy({
-    plantsPerGroup: 2,
+  const father = await seed.cultivar();
+  const crossing = await seed.crossing({ fatherCultivarId: father.id });
+  await page.route('**/v1/graphql', async (route) => {
+    if (route.request().postData()?.includes('query MotherPlants(')) {
+      await route.fulfill({ json: { errors: [{ message: 'failed' }] } });
+    } else {
+      await route.continue();
+    }
   });
-  const crossing = await seed.crossing({ motherCultivarId: mother.id });
-  const fathers = [await seed.cultivar(), await seed.cultivar()];
-  for (const [i, father] of fathers.entries()) {
-    const pollen = await seed.pollen({ cultivarId: father.id });
-    await seed.motherPlant({
-      plantId: plants[i]!.id,
-      crossingId: crossing.id,
-      pollenId: pollen.id,
-    });
-  }
-  const renamed = `R${crossing.name.slice(1)}`;
 
   await page.goto(`/#/crossings/${crossing.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const field = formField(page, 'Father Cultivar');
-  const message = "so the father cultivar can't be set";
-  await selectOption(page, field, fathers[0]!.display_name);
-  await expect(field).toContainText(message);
-  for (const father of fathers) {
-    await expect(field).toContainText(father.display_name);
-  }
-
-  // an empty father is valid
-  await field.getByRole('button', { name: 'Clear' }).click();
-  await expect(field).not.toContainText(message);
-  await formField(page, 'Name').locator('input').fill(renamed);
-  await save(page);
-  await expectDialogClosed(page);
-  await page.goto(`/#/crossings?s=${encodeURIComponent(renamed)}`);
-  await expect(listRow(page, renamed)).toHaveCount(1);
+  await expect(field).toContainText(
+    "Failed to load the crossing's mother plants, therefore the value can't be changed.",
+  );
+  await expect(field.locator('input')).toHaveValue(father.display_name);
+  await expect(field.locator('input')).toBeDisabled();
 });
 
 // Crossings get a generated label ID (X + id zero-filled to 8 digits), shown

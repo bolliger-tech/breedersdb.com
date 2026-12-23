@@ -13,13 +13,11 @@ export const crossings = {
   validation: {
     parentDescendsFromCrossing:
       'Dieses Cultivar stammt von dieser Kreuzung ab und kann darum nicht ihr Elternteil sein.',
-    fatherPollenCultivarMismatch:
-      'Das ausgewählte Cultivar ({fatherCultivar}) entspricht nicht dem Cultivar der Pollen der Mutterpflanzen dieser Kreuzung ({pollenCultivar}).',
-    severalPollenCultivars:
-      'Die Mutterpflanzen dieser Kreuzung haben Pollen von mehreren Cultivaren ({pollenCultivars}), das Vater-Cultivar kann darum nicht gesetzt werden.',
   },
   hints: {
     readonlyCultivar:
       'Es beziehen sich Mutterpflanzen auf diese Kreuzung, dieser Wert kann darum nicht geändert werden.',
+    motherPlantsLoadError:
+      'Die Mutterpflanzen dieser Kreuzung konnten nicht geladen werden, dieser Wert kann darum nicht geändert werden.',
   },
 };

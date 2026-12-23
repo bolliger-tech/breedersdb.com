@@ -16,14 +16,12 @@ export const crossings = {
   validation: {
     parentDescendsFromCrossing:
       "This cultivar descends from this crossing, so it can't be its parent.",
-    fatherPollenCultivarMismatch:
-      "The selected cultivar ({fatherCultivar}) does not match the cultivar of the pollen of the crossing's mother plants ({pollenCultivar}).",
-    severalPollenCultivars:
-      "The crossing's mother plants have pollen of several cultivars ({pollenCultivars}), so the father cultivar can't be set.",
   },
 
   hints: {
     readonlyCultivar:
       "Mother plants rely on this crossing, therefore the value can't be changed.",
+    motherPlantsLoadError:
+      "Failed to load the crossing's mother plants, therefore the value can't be changed.",
   },
 };

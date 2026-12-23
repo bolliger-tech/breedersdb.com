@@ -149,6 +149,38 @@ test('an empty father can only be set to the cultivar of the pollen', async ({
   );
 });
 
+// Else the father could be cleared before the pollen that locks it is known,
+// and the field would lock while empty.
+test('a saved father is not editable while the mother plants load', async ({
+  page,
+  seed,
+}) => {
+  const father = await seed.cultivar();
+  const crossing = await seed.crossing({ fatherCultivarId: father.id });
+  let respond = () => {};
+  const released = new Promise<void>((resolve) => (respond = resolve));
+  await page.route('**/v1/graphql', async (route) => {
+    if (route.request().postData()?.includes('query MotherPlants(')) {
+      await released;
+    }
+    await route.continue();
+  });
+
+  await page.goto(`/#/crossings/${crossing.id}`);
+  const mothersRequested = page.waitForRequest((request) =>
+    Boolean(request.postData()?.includes('query MotherPlants(')),
+  );
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await mothersRequested;
+  const input = formField(page, 'Father Cultivar').locator('input');
+  await expect(input).toHaveValue(father.display_name);
+  await expect(input).toBeDisabled();
+
+  // no mother plant has pollen, so the father becomes editable
+  respond();
+  await expect(input).toBeEnabled();
+});
+
 test('no father can be set if the pollen is of several cultivars', async ({
   page,
   seed,

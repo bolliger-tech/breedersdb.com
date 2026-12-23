@@ -15,8 +15,8 @@
     :label="t('crossings.fields.fatherCultivar')"
     :loading="fetchingMotherPlants || fetchingFatherAncestryCycle"
     :rules="[fatherMatchesPollenRule, fatherAncestryCycleRule]"
-    :disable="isFatherLocked"
-    :readonly="isFatherLocked"
+    :disable="isFatherLocked || isFatherLockPending"
+    :readonly="isFatherLocked || isFatherLockPending"
     :hint="isFatherLocked ? t('crossings.hints.readonlyCultivar') : undefined"
   />
   <EntityInput
@@ -182,6 +182,15 @@ const pollenCultivarNames = computed(
 // an empty one can still be set.
 const isFatherLocked = computed(
   () => !!initialData.father_cultivar_id && pollenCultivarNames.value.size > 0,
+);
+
+// Until the mother plants are loaded, a saved father could be changed and then
+// get locked with the changed value.
+const isFatherLockPending = computed(
+  () =>
+    !!initialData.father_cultivar_id &&
+    fetchingMotherPlants.value &&
+    !motherPlantsData.value,
 );
 
 // The database enforces this too, but its message doesn't reach the user in

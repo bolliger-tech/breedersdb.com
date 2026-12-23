@@ -554,25 +554,10 @@ test('insert with pollen but without a father cultivar', async () => {
 
 test('pollen can not be set if the crossing has no father cultivar', async () => {
   const motherPlant = await insertMotherPlant();
-  const { id, plant } = motherPlant.data.insert_mother_plants_one;
-  const cultivar = await postOrFail({
-    query: /* GraphQL */ `
-      query Plant($id: Int!) {
-        plants_by_pk(id: $id) {
-          plant_group {
-            cultivar_id
-          }
-        }
-      }
-    `,
-    variables: { id: plant.id },
-  });
+  const { id, crossing } = motherPlant.data.insert_mother_plants_one;
   const pollen = await postOrFail({
     query: insertPollenMutation,
-    variables: {
-      name: 'Pollen 1',
-      cultivar_id: cultivar.data.plants_by_pk.plant_group.cultivar_id,
-    },
+    variables: { name: 'Pollen 1', cultivar_id: crossing.mother_cultivar.id },
   });
 
   const updated = await post({

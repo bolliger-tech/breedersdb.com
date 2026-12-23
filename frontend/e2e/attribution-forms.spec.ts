@@ -6,6 +6,7 @@ import {
   formField,
   formFieldAttributeInput,
   listRow,
+  navigateInApp,
   rowDeleteButton,
   save,
   selectOption,
@@ -95,14 +96,6 @@ async function switchDisabledAndSave(page: Page): Promise<void> {
   await formField(page, 'Disabled').locator('.q-toggle').click();
   await save(page);
   await expectDialogClosed(page);
-}
-
-// page.goto loads a fresh document (see fixtures.ts), which empties the query
-// cache. A hash change keeps it.
-async function navigateInApp(page: Page, path: string): Promise<void> {
-  await page.evaluate((hash) => {
-    window.location.hash = hash;
-  }, path);
 }
 
 async function expectFieldRows(

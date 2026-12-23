@@ -55,6 +55,18 @@ const insertCultivarMutation = /* GraphQL */ `
   }
 `;
 
+const updateFatherCultivarMutation = /* GraphQL */ `
+  mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
+    update_crossings_by_pk(
+      pk_columns: { id: $id }
+      _set: { father_cultivar_id: $cultivar_id }
+    ) {
+      id
+      father_cultivar_id
+    }
+  }
+`;
+
 const insertMotherPlantMutation = /* GraphQL */ `
   mutation InsertMotherPlant(
     $name: citext!
@@ -457,16 +469,7 @@ test('father cultivar can not be changed to a cultivar different from linked pol
   });
 
   const updated = await post({
-    query: /* GraphQL */ `
-      mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
-        update_crossings_by_pk(
-          pk_columns: { id: $id }
-          _set: { father_cultivar_id: $cultivar_id }
-        ) {
-          id
-        }
-      }
-    `,
+    query: updateFatherCultivarMutation,
     variables: {
       id: crossing.data.insert_crossings_one.id,
       cultivar_id: newCultivar.data.insert_cultivars_one.id,
@@ -585,16 +588,7 @@ test('father cultivar can not be changed to a cultivar different from multiple l
     await insertCrossingWithTwoMotherPlants();
 
   const updated = await post({
-    query: /* GraphQL */ `
-      mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
-        update_crossings_by_pk(
-          pk_columns: { id: $id }
-          _set: { father_cultivar_id: $cultivar_id }
-        ) {
-          id
-        }
-      }
-    `,
+    query: updateFatherCultivarMutation,
     variables: { id: crossingId, cultivar_id: motherCultivarId },
   });
 
@@ -602,18 +596,6 @@ test('father cultivar can not be changed to a cultivar different from multiple l
     'Failed to change father cultivar: Mother plants for this crossing exist, but their pollen has a different cultivar.',
   );
 });
-
-const updateFatherCultivarMutation = /* GraphQL */ `
-  mutation UpdateCrossing($id: Int!, $cultivar_id: Int) {
-    update_crossings_by_pk(
-      pk_columns: { id: $id }
-      _set: { father_cultivar_id: $cultivar_id }
-    ) {
-      id
-      father_cultivar_id
-    }
-  }
-`;
 
 const removePollenOfMotherPlantsMutation = /* GraphQL */ `
   mutation RemovePollenOfMotherPlants {

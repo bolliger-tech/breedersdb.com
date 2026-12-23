@@ -105,6 +105,14 @@ export async function expectDialogClosed(page: Page): Promise<void> {
   await expect(page.locator('.q-dialog')).toHaveCount(0, { timeout: 15_000 });
 }
 
+// page.goto loads a fresh document (see fixtures.ts), which empties the query
+// cache. A hash change keeps it.
+export async function navigateInApp(page: Page, path: string): Promise<void> {
+  await page.evaluate((hash) => {
+    window.location.hash = hash;
+  }, path);
+}
+
 // A row of the entity list table containing the given text.
 export function listRow(page: Page, text: string | RegExp): Locator {
   return page.locator('.entity-list-table tbody tr').filter({ hasText: text });

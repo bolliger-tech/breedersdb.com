@@ -5,10 +5,11 @@ import {
   expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
+  navigateInApp,
   save,
   selectOption,
 } from './support/locators';
-import type { Page, Request } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 
 function isMotherPlantsQuery(request: Request) {
   return Boolean(request.postData()?.includes('query MotherPlants('));
@@ -23,6 +24,11 @@ async function holdMotherPlantsQuery(page: Page) {
     await route.continue();
   });
   return release;
+}
+
+async function expectLocked(input: Locator, value: string) {
+  await expect(input).toHaveValue(value);
+  await expect(input).toBeDisabled();
 }
 
 // Full CRUD through the UI: mother/father cultivar selects plus a name
@@ -137,8 +143,7 @@ test('a father is locked once a mother plant has pollen', async ({
   await expect(field).toContainText(
     "Mother plants rely on this crossing, therefore the value can't be changed.",
   );
-  await expect(field.locator('input')).toHaveValue(father.display_name);
-  await expect(field.locator('input')).toBeDisabled();
+  await expectLocked(field.locator('input'), father.display_name);
 });
 
 // Else a parent could be changed before the mother plants that lock it are
@@ -161,10 +166,8 @@ test('saved parents are not editable while the mother plants load', async ({
   await mothersRequested;
   const motherInput = formField(page, 'Mother Cultivar').locator('input');
   const fatherInput = formField(page, 'Father Cultivar').locator('input');
-  await expect(motherInput).toHaveValue(mother.display_name);
-  await expect(motherInput).toBeDisabled();
-  await expect(fatherInput).toHaveValue(father.display_name);
-  await expect(fatherInput).toBeDisabled();
+  await expectLocked(motherInput, mother.display_name);
+  await expectLocked(fatherInput, father.display_name);
 
   // there are no mother plants, so the parents become editable
   release();
@@ -191,8 +194,7 @@ test('saved parents are not editable while cached mother plants are refreshed', 
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(motherInput).toBeEnabled();
   await expect(fatherInput).toBeEnabled();
-  // page.goto() would reload the page, which empties the cache
-  await page.evaluate(() => (location.hash = '#/crossings'));
+  await navigateInApp(page, '/crossings');
   await expectDialogClosed(page);
 
   // someone else adds one
@@ -203,17 +205,12 @@ test('saved parents are not editable while cached mother plants are refreshed', 
   });
 
   const release = await holdMotherPlantsQuery(page);
-  await page.evaluate(
-    (id) => (location.hash = `#/crossings/${id}`),
-    crossing.id,
-  );
+  await navigateInApp(page, `/crossings/${crossing.id}`);
   const mothersRequested = page.waitForRequest(isMotherPlantsQuery);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await mothersRequested;
-  await expect(motherInput).toHaveValue(mother.display_name);
-  await expect(motherInput).toBeDisabled();
-  await expect(fatherInput).toHaveValue(father.display_name);
-  await expect(fatherInput).toBeDisabled();
+  await expectLocked(motherInput, mother.display_name);
+  await expectLocked(fatherInput, father.display_name);
 
   release();
   const message =
@@ -252,8 +249,7 @@ test('saved parents stay locked if the mother plants fail to load', async ({
     await expect(field).toContainText(
       "Failed to load the crossing's mother plants, therefore the value can't be changed.",
     );
-    await expect(field.locator('input')).toHaveValue(parent.display_name);
-    await expect(field.locator('input')).toBeDisabled();
+    await expectLocked(field.locator('input'), parent.display_name);
   }
 });
 

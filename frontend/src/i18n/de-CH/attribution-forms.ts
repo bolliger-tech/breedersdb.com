@@ -1,5 +1,5 @@
 export const attributionForms = {
-  title: 'Attributionsformular | Attributionsformulare',
+  title: 'Attributierungsformular | Attributierungsformulare',
   columns: {
     description: 'Beschreibung',
     fields: 'Eingabefelder für Attributierungen',

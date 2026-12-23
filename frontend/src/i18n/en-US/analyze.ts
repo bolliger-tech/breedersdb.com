@@ -28,18 +28,23 @@ export const analyze = {
     invalid: 'Invalid filter rules. Rectify or delete them.',
     valid: 'Congrats, all rules are valid.',
 
-    entities: {
-      cultivarAndSubentities: 'cultivar, its groups or plants',
-      groupAndSubentities: 'group or its plants',
-    },
-
     explainer: {
       title: 'Explanation:',
-      attributeWithNoAttributions:
-        'The {entity} that have either no {column} attribution or at least one which satisfies: {column} {operator} {term}',
+      entity: 'The {entity} where {column} {operator} {term}',
       attribute:
         'The {entity} that have at least one attribution which satisfies: {column} {operator} {term}',
-      entity: 'The {entity} where {column} {operator} {term}',
+      attributeWithNoAttributions:
+        'The {entity} that have either no {column} attribution or at least one which satisfies: {column} {operator} {term}',
+      cultivarAttribute:
+        'The cultivars that themselves or whose groups or plants have at least one attribution which satisfies: {column} {operator} {term}',
+      cultivarAttributeWithNoAttributions:
+        'The cultivars that, including their groups and plants, have either no {column} attribution or at least one which satisfies: {column} {operator} {term}',
+      plantGroupAttribute:
+        'The groups that themselves or whose plants have at least one attribution which satisfies: {column} {operator} {term}',
+      plantGroupAttributeWithNoAttributions:
+        'The groups that, including their plants, have either no {column} attribution or at least one which satisfies: {column} {operator} {term}',
+      attributionValue:
+        'The cell values whose attribution satisfies: {column} {operator} {term}',
       invalidRule: 'Invalid rule. Either complete, correct or delete it.',
     },
 

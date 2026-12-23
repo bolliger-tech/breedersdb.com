@@ -24,17 +24,23 @@ export const analyze = {
     simplify: 'Filter vereinfachen',
     invalid: 'Ungültige Filterregeln. Korrigiere oder lösche sie.',
     valid: 'Glückwunsch, alle Regeln sind gültig.',
-    entities: {
-      cultivarAndSubentities: 'Cultivar, dessen Gruppen oder Pflanzen',
-      groupAndSubentities: 'Gruppe oder dessen Pflanzen',
-    },
     explainer: {
       title: 'Erklärung:',
-      attributeWithNoAttributions:
-        'Die/das {entity} hat entweder keine {column} Attributierung oder mindestens eine, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      entity: '{entity}, bei denen gilt: {column} {operator} {term}',
       attribute:
-        'Die/das {entity} hat mindestens eine Attributierung, die folgende Bedingung erfüllt: {column} {operator} {term}',
-      entity: 'Die/das {entity} erfüllt: {column} {operator} {term}',
+        '{entity} mit mindestens einer Attributierung, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      attributeWithNoAttributions:
+        '{entity} ohne {column}-Attributierung oder mit mindestens einer, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      cultivarAttribute:
+        'Cultivare, die selbst oder deren Gruppen oder Pflanzen mindestens eine Attributierung haben, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      cultivarAttributeWithNoAttributions:
+        'Cultivare, die inklusive ihrer Gruppen und Pflanzen entweder keine {column}-Attributierung haben oder mindestens eine, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      plantGroupAttribute:
+        'Gruppen, die selbst oder deren Pflanzen mindestens eine Attributierung haben, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      plantGroupAttributeWithNoAttributions:
+        'Gruppen, die inklusive ihrer Pflanzen entweder keine {column}-Attributierung haben oder mindestens eine, die folgende Bedingung erfüllt: {column} {operator} {term}',
+      attributionValue:
+        'Zellenwerte, deren Attributierung folgende Bedingung erfüllt: {column} {operator} {term}',
       invalidRule:
         'Ungültige Regel. Bitte vervollständige, korrigiere oder lösche sie.',
     },
@@ -47,7 +53,7 @@ export const analyze = {
     operator: 'Operator',
     term: 'Wert',
     withNoAttributions:
-      'Inklusive {entities} ohne {attributeName} Attributionen.',
+      'Inklusive {entities} ohne {attributeName}-Attributierungen.',
     operators: {
       equals: 'gleich',
       notEquals: 'nicht gleich',

@@ -10,6 +10,10 @@ Extract the third copy of the same logic into one shared unit used by every copy
 
 A comment explains a reason the code cannot show: a constraint, a gotcha, a choice against the obvious alternative. Flag comments that restate the name, signature or code they sit on.
 
+Describe the current state; the history belongs in the commit message. Describe only the service the file is in: a comment about another service drifts from it.
+
+Flag breaches in new code even if older files, such as earlier migrations, contain them. Delete a comment that breaks this rule unless a reason remains.
+
 ## One migration per feature
 
 A feature branch adds at most one migration per database. When a later commit on the branch changes the schema again, change that migration instead of adding a new one.

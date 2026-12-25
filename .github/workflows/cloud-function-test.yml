@@ -1,0 +1,49 @@
+name: Cloud Function Test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'cloud-function/**'
+      - '.github/workflows/cloud-function-test.yml'
+      - '.github/actions/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'cloud-function/**'
+      - '.github/workflows/cloud-function-test.yml'
+      - '.github/actions/**'
+
+# A push to a PR branch fires the pull_request event only; superseding pushes
+# cancel the run they replaced. Runs on main always complete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # the config module throws on import if a required variable is missing
+      - name: Create .env files
+        uses: ./.github/actions/create-env-files
+
+      - name: Install node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26 # keep in sync with cloud-function/Dockerfile
+
+      - name: Install dependencies
+        working-directory: cloud-function
+        run: npm ci
+
+      - name: Run cloud-function tests
+        working-directory: cloud-function
+        run: npm test

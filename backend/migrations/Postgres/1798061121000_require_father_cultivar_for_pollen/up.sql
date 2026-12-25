@@ -5,9 +5,6 @@
 -- 1. stop if there is pollen without a father cultivar
 ------------------------------------------------------------------------------------------------------------------------
 
--- The checks below reject such mother plants, and the frontend locks the empty father cultivar of their crossing. This
--- migration can not repair them, because only a breeder knows the right father cultivar.
-
 do
 $$
 declare
@@ -55,15 +52,12 @@ $$ language plpgsql;
 -- 3. keep the father cultivar while a mother plant has pollen
 ------------------------------------------------------------------------------------------------------------------------
 
--- "is distinct from" treats null as a value that differs from the cultivar of every pollen.
-
 create or replace function check_father_cultivar_consistency() returns trigger as
 $$
 begin
     if new.father_cultivar_id is distinct from old.father_cultivar_id
         -- If the father cultivar gets deleted, the foreign key sets father_cultivar_id to null. Don't check then:
-        -- as long as a mother plant's pollen has this cultivar, the foreign key of the pollen rejects the deletion,
-        -- and the frontend relies on that error.
+        -- as long as a mother plant's pollen has this cultivar, the foreign key of the pollen rejects the deletion.
         and (new.father_cultivar_id is not null or exists (select 1 from cultivars where id = old.father_cultivar_id))
         and exists (select 1
                     from mother_plants

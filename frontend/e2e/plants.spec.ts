@@ -4,9 +4,16 @@ import {
   expectRowGone,
   formField,
   listRow,
+  navigateInApp,
   save,
+  saveButton,
   selectOption,
 } from './support/locators';
+import { failQuery, holdQuery, isQuery } from './support/queries';
+
+const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsWithPlantCount';
+const IMMUTABLE_CULTIVAR_MESSAGE =
+  'The plant is used as a mother plant. It can only be moved to a group of the same cultivar.';
 
 // CRUD through the UI: 8-digit label id with uniqueness check, required
 // group select plus row/rootstock/grafting selects, and elimination (plants
@@ -101,5 +108,121 @@ test('a copy of an eliminated plant has no elimination date', async ({
   );
   await expect(formField(page, 'Date eliminated').locator('input')).toHaveValue(
     '',
+  );
+});
+
+// Saving waits for the number of mother plants, else the user would get the raw
+// error of the database.
+test('moving a plant to another cultivar is validated once the mother plants are loaded', async ({
+  page,
+  seed,
+}) => {
+  const plant = await seed.plant();
+  const otherGroup = await seed.plantGroup();
+  await seed.motherPlant({ plantId: plant.id });
+  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  const countRequested = page.waitForRequest((request) =>
+    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
+  );
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await countRequested;
+  const field = formField(page, 'Group');
+  await selectOption(page, field, otherGroup.display_name);
+  await saveButton(page).click();
+
+  release();
+  await expect(field).toContainText(IMMUTABLE_CULTIVAR_MESSAGE);
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
+test('a plant without mother plants is moved to another cultivar once they are loaded', async ({
+  page,
+  seed,
+}) => {
+  const plant = await seed.plant();
+  const otherGroup = await seed.plantGroup();
+  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await selectOption(page, formField(page, 'Group'), otherGroup.display_name);
+  await saveButton(page).click();
+  release();
+  await expectDialogClosed(page);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await expect(page.locator('.q-dialog')).toContainText(
+    otherGroup.display_name,
+  );
+});
+
+test('moving a plant to another cultivar is validated with the refreshed instead of the cached number of mother plants', async ({
+  page,
+  seed,
+}) => {
+  const plant = await seed.plant();
+  const otherGroup = await seed.plantGroup();
+  const field = formField(page, 'Group');
+
+  // cache that there are no mother plants
+  await page.goto(`/#/plants/${plant.id}`);
+  const countLoaded = page.waitForResponse((response) =>
+    isQuery(response.request(), MOTHER_PLANTS_COUNT_QUERY),
+  );
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await countLoaded;
+  await expect(field.locator('.q-spinner')).toHaveCount(0);
+  await navigateInApp(page, '/plants');
+  await expectDialogClosed(page);
+
+  // someone else adds one
+  await seed.motherPlant({ plantId: plant.id });
+
+  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
+  await navigateInApp(page, `/plants/${plant.id}`);
+  const countRequested = page.waitForRequest((request) =>
+    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
+  );
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await countRequested;
+  await selectOption(page, field, otherGroup.display_name);
+  await saveButton(page).click();
+
+  release();
+  await expect(field).toContainText(IMMUTABLE_CULTIVAR_MESSAGE);
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
+test('a mother plant can only be moved within its cultivar if the mother plants fail to load', async ({
+  page,
+  seed,
+}) => {
+  const { groups, plants } = await seed.hierarchy({ groups: 2 });
+  const plant = plants[0]!;
+  const sameCultivarGroup = groups[1]!;
+  const otherGroup = await seed.plantGroup();
+  await seed.motherPlant({ plantId: plant.id });
+  await failQuery(page, MOTHER_PLANTS_COUNT_QUERY);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const field = formField(page, 'Group');
+  await selectOption(page, field, otherGroup.display_name);
+  await save(page);
+  const message =
+    "Failed to load the plant's mother plants, therefore the cultivar can't be changed.";
+  await expect(field).toContainText(message);
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
+
+  await selectOption(page, field, sameCultivarGroup.display_name);
+  await expect(field).not.toContainText(message);
+  await save(page);
+  await expectDialogClosed(page);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await expect(page.locator('.q-dialog')).toContainText(
+    sameCultivarGroup.display_name,
   );
 });

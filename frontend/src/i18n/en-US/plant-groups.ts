@@ -26,6 +26,8 @@ export const plantGroups = {
   hints: {
     immutableCultivar:
       'Cultivar cannot be changed, once a plant of the group is used as a mother plant.',
+    motherPlantsLoadError:
+      "Failed to load the group's mother plants, therefore the value can't be changed.",
   },
 
   explainer: {

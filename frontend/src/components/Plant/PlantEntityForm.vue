@@ -12,12 +12,7 @@
     :include-id="props.plant.plant_group?.id"
     autocreate
     :loading="fetchingMotherPlantsCount"
-    :rules="[
-      (val: PlantGroupSelectPlantGroup | null | undefined) =>
-        val?.cultivar_id === props.plant.plant_group?.cultivar.id ||
-        !motherPlantsCount ||
-        t('plants.validation.immutableCultivar'),
-    ]"
+    :rules="[immutableCultivarRule]"
   />
   <PlantRowSelect
     :ref="(el) => (refs.plantRowId = el as InputRef | null)"
@@ -112,8 +107,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import { ref, computed } from 'vue';
-import type { PlantGroupSelectPlantGroup } from 'src/components/PlantGroup/PlantGroupSelect.vue';
+import { ref } from 'vue';
 import PlantGroupSelect from 'src/components/PlantGroup/PlantGroupSelect.vue';
 import PlantRowSelect from 'src/components/PlantRow/PlantRowSelect.vue';
 import PlantLabelIdEdit from './PlantLabelIdEdit.vue';
@@ -199,24 +193,41 @@ watch(data, (newData) => emits('change', newData), { deep: true });
 const { t } = useI18n();
 const { defaultDateValidationRule } = useValidationRule();
 
-const { data: motherPlantsCountData, fetching: fetchingMotherPlantsCount } =
-  useQuery({
-    query: graphql(`
-      query MotherPlantsWithPlantCount($plant_id: Int!) {
-        mother_plants_aggregate(where: { plant_id: { _eq: $plant_id } }) {
-          aggregate {
-            count
-          }
+const motherPlantsCountQuery = useQuery({
+  query: graphql(`
+    query MotherPlantsWithPlantCount($plant_id: Int!) {
+      mother_plants_aggregate(where: { plant_id: { _eq: $plant_id } }) {
+        aggregate {
+          count
         }
       }
-    `),
-    variables: { plant_id: 'id' in props.plant ? props.plant.id : -1 },
-    pause: !('id' in props.plant),
-    requestPolicy: 'cache-and-network',
-    context: { additionalTypenames: ['mother_plants'] },
-  });
-
-const motherPlantsCount = computed(() => {
-  return motherPlantsCountData.value?.mother_plants_aggregate?.aggregate?.count;
+    }
+  `),
+  variables: { plant_id: 'id' in props.plant ? props.plant.id : -1 },
+  pause: !('id' in props.plant),
+  requestPolicy: 'cache-and-network',
+  context: { additionalTypenames: ['mother_plants'] },
 });
+
+const { fetching: fetchingMotherPlantsCount } = motherPlantsCountQuery;
+
+async function immutableCultivarRule(
+  val: { cultivar_id: number } | null | undefined,
+) {
+  if (
+    !('id' in props.plant) ||
+    val?.cultivar_id === props.plant.plant_group?.cultivar.id
+  ) {
+    return true;
+  }
+
+  // resolves once the current count is loaded or failed to load
+  const { data, error } = await motherPlantsCountQuery;
+  if (error.value) return t('plants.validation.motherPlantsLoadError');
+
+  return (
+    data.value?.mother_plants_aggregate.aggregate?.count === 0 ||
+    t('plants.validation.immutableCultivar')
+  );
+}
 </script>

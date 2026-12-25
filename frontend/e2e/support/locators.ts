@@ -31,6 +31,14 @@ export function formField(page: Page | Locator, label: string): Locator {
   });
 }
 
+export async function expectLocked(
+  input: Locator,
+  value: string,
+): Promise<void> {
+  await expect(input).toHaveValue(value);
+  await expect(input).toBeDisabled();
+}
+
 function pageOf(scope: Page | Locator): Page {
   return 'page' in scope ? scope.page() : scope;
 }

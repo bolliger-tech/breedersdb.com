@@ -17,11 +17,9 @@
     v-model="data.cultivar_id"
     :required="true"
     :loading="fetchingMotherPlantsCount"
-    :disable="hasMotherPlants"
-    :readonly="hasMotherPlants"
-    :hint="
-      hasMotherPlants ? t('plantGroups.hints.immutableCultivar') : undefined
-    "
+    :disable="cultivarLock.locked"
+    :readonly="cultivarLock.locked"
+    :hint="cultivarLock.hint"
     @update:model-value="() => data.name_segment && refs.nameInputs?.validate()"
   />
   <PlantGroupNameInputs
@@ -112,29 +110,56 @@ watch(data, (newData) => emits('change', newData), { deep: true });
 
 const { t } = useI18n();
 
-const { data: motherPlantsCountData, fetching: fetchingMotherPlantsCount } =
-  useQuery({
-    query: graphql(`
-      query MotherPlantsWithPlantGroupCount($plant_group_id: Int!) {
-        mother_plants_aggregate(
-          where: { plant: { plant_group_id: { _eq: $plant_group_id } } }
-        ) {
-          aggregate {
-            count
-          }
+const {
+  data: motherPlantsCountData,
+  fetching: fetchingMotherPlantsCount,
+  stale: motherPlantsCountStale,
+  error: motherPlantsCountError,
+} = useQuery({
+  query: graphql(`
+    query MotherPlantsWithPlantGroupCount($plant_group_id: Int!) {
+      mother_plants_aggregate(
+        where: { plant: { plant_group_id: { _eq: $plant_group_id } } }
+      ) {
+        aggregate {
+          count
         }
       }
-    `),
-    variables: {
-      plant_group_id: 'id' in props.plantGroup ? props.plantGroup.id : -1,
-    },
-    pause: !('id' in props.plantGroup),
-    requestPolicy: 'cache-and-network',
-    context: { additionalTypenames: ['mother_plants'] },
-  });
+    }
+  `),
+  variables: {
+    plant_group_id: 'id' in props.plantGroup ? props.plantGroup.id : -1,
+  },
+  pause: !('id' in props.plantGroup),
+  requestPolicy: 'cache-and-network',
+  context: { additionalTypenames: ['mother_plants'] },
+});
 
 const hasMotherPlants = computed(
   () =>
     !!motherPlantsCountData.value?.mother_plants_aggregate?.aggregate?.count,
 );
+
+// Lock a saved cultivar until the current mother plants are known. Else it
+// could be changed and then get locked with the changed value.
+const areMotherPlantsUnknown = computed(
+  () =>
+    'id' in props.plantGroup &&
+    (!motherPlantsCountData.value || motherPlantsCountStale.value),
+);
+
+const cultivarLock = computed(() => {
+  if (hasMotherPlants.value) {
+    return { locked: true, hint: t('plantGroups.hints.immutableCultivar') };
+  }
+  if (areMotherPlantsUnknown.value) {
+    return {
+      locked: true,
+      hint: motherPlantsCountError.value
+        ? t('plantGroups.hints.motherPlantsLoadError')
+        : undefined,
+    };
+  }
+  return { locked: false, hint: undefined };
+});
 </script>

@@ -1,6 +1,5 @@
 -- The pollen of a mother plant must be of its crossing's father cultivar, so a mother plant can only have pollen if the
--- father cultivar is known. The checks skipped null: a mother plant accepted pollen of any cultivar if its crossing had
--- no father cultivar, and the father cultivar could be removed while a mother plant of the crossing had pollen.
+-- father cultivar is known.
 
 ------------------------------------------------------------------------------------------------------------------------
 -- 1. stop if there is pollen without a father cultivar

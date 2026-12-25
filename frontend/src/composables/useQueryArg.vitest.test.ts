@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent } from 'vue';
+import { flushPromises } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { mountComposable } from 'src/utils/testHelpers';
 import { useQueryArg } from './useQueryArg';
 
 type QueryArgOptions = Parameters<typeof useQueryArg>[0];
@@ -13,15 +13,9 @@ async function mountWithQueryArgs(url: string, options: QueryArgOptions[]) {
   });
   await router.push(url);
 
-  let queryArgs!: ReturnType<typeof useQueryArg>['queryArg'][];
-  mount(
-    defineComponent({
-      setup() {
-        queryArgs = options.map((option) => useQueryArg(option).queryArg);
-        return () => null;
-      },
-    }),
-    { global: { plugins: [router] } },
+  const { result: queryArgs } = mountComposable(
+    () => options.map((option) => useQueryArg(option).queryArg),
+    { plugins: [router] },
   );
   await flushPromises();
   return { router, queryArgs };

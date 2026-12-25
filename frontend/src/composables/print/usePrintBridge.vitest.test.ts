@@ -8,16 +8,16 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
-import { defineComponent } from 'vue';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { Dialog, LocalStorage, Notify } from 'quasar';
-import { mount } from 'src/utils/testHelpers';
+import { mount, mountComposable } from 'src/utils/testHelpers';
 import { useBridgePrint } from './usePrintBridge';
 
 installQuasarPlugin({ plugins: { Dialog, LocalStorage, Notify } });
 
-const URL = 'http://localhost:9000';
+const BRIDGE_URL = 'http://localhost:9000';
+const SELECTED_PRINTER_KEY = 'breedersdb-selected-printer-id';
 const LABEL = '^XA^FDapple^FS^XZ';
 
 function makePrinter(id: string) {
@@ -30,7 +30,7 @@ describe('useBridgePrint', () => {
   const fetchMock = vi.fn<
     (url: string, init?: RequestInit) => Promise<Response>
   >((url) => {
-    const respond = bridge[url.slice(URL.length)];
+    const respond = bridge[url.slice(BRIDGE_URL.length)];
     return respond
       ? Promise.resolve(respond())
       : Promise.reject(new TypeError('Failed to fetch'));
@@ -58,19 +58,12 @@ describe('useBridgePrint', () => {
     vi.clearAllMocks();
   });
 
-  function mountBridgePrint(url = URL) {
-    let bridgePrint!: ReturnType<typeof useBridgePrint>;
-    wrapper = mount(
-      defineComponent({
-        setup() {
-          bridgePrint = useBridgePrint(url);
-          return () => null;
-        },
-      }),
-    );
+  function mountBridgePrint(url = BRIDGE_URL) {
+    const mounted = mountComposable(() => useBridgePrint(url));
+    wrapper = mounted.wrapper;
     // each mount installs Notify again, which removes an earlier spy
     notify = vi.spyOn(Notify, 'create');
-    return bridgePrint;
+    return mounted.result;
   }
 
   async function choosePrinter(label: string) {
@@ -94,7 +87,7 @@ describe('useBridgePrint', () => {
 
   function getPrintJobs() {
     return fetchMock.mock.calls
-      .filter(([url]) => url === `${URL}/print`)
+      .filter(([url]) => url === `${BRIDGE_URL}/print`)
       .map(([, init]) => ({
         printer: new Headers(init?.headers).get('X-Printer-Id'),
         body: init?.body,
@@ -135,7 +128,7 @@ describe('useBridgePrint', () => {
   });
 
   it('asks again if the bridge no longer has the selected printer', async () => {
-    LocalStorage.set('breedersdb-selected-printer-id', 'removed');
+    LocalStorage.set(SELECTED_PRINTER_KEY, 'removed');
 
     const printed = mountBridgePrint().print(LABEL);
     await choosePrinter('A (online)');
@@ -195,7 +188,7 @@ describe('useBridgePrint', () => {
   );
 
   it('shows the reason if the bridge rejects the print job', async () => {
-    LocalStorage.set('breedersdb-selected-printer-id', 'A');
+    LocalStorage.set(SELECTED_PRINTER_KEY, 'A');
     bridge['/print'] = () => new Response('out of paper', { status: 500 });
 
     await mountBridgePrint().print(LABEL);
@@ -210,7 +203,7 @@ describe('useBridgePrint', () => {
   });
 
   it('shows that the bridge is unreachable if it stops before the print', async () => {
-    LocalStorage.set('breedersdb-selected-printer-id', 'A');
+    LocalStorage.set(SELECTED_PRINTER_KEY, 'A');
     bridge['/print'] = null;
     bridge['/health'] = null;
 
@@ -235,9 +228,9 @@ describe('useBridgePrint', () => {
   });
 
   it('accepts a bridge URL with a trailing slash', async () => {
-    LocalStorage.set('breedersdb-selected-printer-id', 'A');
+    LocalStorage.set(SELECTED_PRINTER_KEY, 'A');
 
-    await mountBridgePrint(`${URL}/`).print(LABEL);
+    await mountBridgePrint(`${BRIDGE_URL}/`).print(LABEL);
 
     expect(getPrintJobs()).toEqual([{ printer: 'A', body: LABEL }]);
   });

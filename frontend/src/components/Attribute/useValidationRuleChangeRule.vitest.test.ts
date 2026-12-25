@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { defineComponent } from 'vue';
-import { mount, urqlResp, type MockQuery } from 'src/utils/testHelpers';
+import {
+  mountComposable,
+  urqlResp,
+  type MockQuery,
+} from 'src/utils/testHelpers';
 import {
   useValidationRuleChangeRule,
   type ValidationRuleInput,
@@ -22,17 +25,11 @@ function mountRule({
       },
     }),
   );
-  const wrapper = mount(
-    defineComponent({
-      template: '<div />',
-      setup: () =>
-        useValidationRuleChangeRule({ attributeId, initialValidationRule }),
-    }),
+  const { result } = mountComposable(
+    () => useValidationRuleChangeRule({ attributeId, initialValidationRule }),
     { urqlMock: { executeQuery } },
   );
-  const { validationRuleChangeRule } = wrapper.vm as unknown as ReturnType<
-    typeof useValidationRuleChangeRule
-  >;
+  const { validationRuleChangeRule } = result;
   return { validationRuleChangeRule, executeQuery };
 }
 

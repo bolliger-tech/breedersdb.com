@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { defineComponent } from 'vue';
-import { mount, urqlResp, type MockQuery } from 'src/utils/testHelpers';
+import {
+  mountComposable,
+  urqlResp,
+  type MockQuery,
+} from 'src/utils/testHelpers';
 import { useAncestryCycleRule } from './useAncestryCycleRule';
 
 function mountRule({
@@ -13,16 +16,11 @@ function mountRule({
   const executeQuery = vi.fn<MockQuery>(
     urqlResp({ entity: hasDescendant === null ? null : { hasDescendant } }),
   );
-  const wrapper = mount(
-    defineComponent({
-      template: '<div />',
-      setup: () => useAncestryCycleRule({ link, entityId }),
-    }),
+  const { result } = mountComposable(
+    () => useAncestryCycleRule({ link, entityId }),
     { urqlMock: { executeQuery } },
   );
-  const { ancestryCycleRule } = wrapper.vm as unknown as ReturnType<
-    typeof useAncestryCycleRule
-  >;
+  const { ancestryCycleRule } = result;
   return { ancestryCycleRule, executeQuery };
 }
 

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { gql } from '@urql/vue';
 import { fromValue } from 'wonka';
 import * as XLSX from 'xlsx';
 import type { EntityListTableColum } from 'src/components/Entity/List/types';
-import { mount, type MockQuery } from 'src/utils/testHelpers';
+import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
 import { useExport } from './useExport';
 
 vi.mock('xlsx', async (importOriginal) => ({
@@ -64,28 +64,23 @@ describe('useExport', () => {
       });
     };
 
-    let treeExport!: ReturnType<typeof useExport<Tree, typeof query, object>>;
-    const progress: number[] = [];
-    mount(
-      defineComponent({
-        setup() {
-          treeExport = useExport<Tree, typeof query, object>({
-            entityName: 'trees',
-            query,
-            variables: {},
-            columns: [makeColumn('id', 'ID')],
-            visibleColumns: ['id'],
-            title: 'Trees',
-            ...options,
-          });
-          watch(treeExport.exportProgress, (value) => progress.push(value), {
-            flush: 'sync',
-          });
-          return () => null;
-        },
-      }),
+    const { result: treeExport } = mountComposable(
+      () =>
+        useExport<Tree, typeof query, object>({
+          entityName: 'trees',
+          query,
+          variables: {},
+          columns: [makeColumn('id', 'ID')],
+          visibleColumns: ['id'],
+          title: 'Trees',
+          ...options,
+        }),
       { urqlMock: { executeQuery } },
     );
+    const progress: number[] = [];
+    watch(treeExport.exportProgress, (value) => progress.push(value), {
+      flush: 'sync',
+    });
     return { ...treeExport, requests, progress };
   }
 

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { defineComponent } from 'vue';
 import { fromValue, never } from 'wonka';
-import { mount, type MockQuery } from 'src/utils/testHelpers';
+import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
 import { useNameTakenRule, type NamedEntityType } from './useNameTakenRule';
 
 type TableName = 'crossings' | 'lots' | 'cultivars' | 'plant_groups';
@@ -45,14 +44,11 @@ function mountNameTakenRule(
   entityType: NamedEntityType,
   existingId?: number,
 ) {
-  const wrapper = mount(
-    defineComponent({
-      template: '<div />',
-      setup: () => useNameTakenRule({ entityType, existingId }),
-    }),
+  const { result, wrapper } = mountComposable(
+    () => useNameTakenRule({ entityType, existingId }),
     { urqlMock: { executeQuery } },
   );
-  const { nameTakenRule } = wrapper.vm;
+  const { nameTakenRule } = result;
   return { wrapper, nameTakenRule };
 }
 

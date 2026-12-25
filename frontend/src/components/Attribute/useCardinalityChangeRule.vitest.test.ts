@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { defineComponent } from 'vue';
-import { mount, urqlResp, type MockQuery } from 'src/utils/testHelpers';
+import {
+  mountComposable,
+  urqlResp,
+  type MockQuery,
+} from 'src/utils/testHelpers';
 import type { AttributeCardinalities } from 'src/graphql';
 import { useCardinalityChangeRule } from './useCardinalityChangeRule';
 
@@ -20,17 +23,11 @@ function mountRule({
       },
     }),
   );
-  const wrapper = mount(
-    defineComponent({
-      template: '<div />',
-      setup: () =>
-        useCardinalityChangeRule({ attributeId, initialCardinality }),
-    }),
+  const { result } = mountComposable(
+    () => useCardinalityChangeRule({ attributeId, initialCardinality }),
     { urqlMock: { executeQuery } },
   );
-  const { cardinalityChangeRule } = wrapper.vm as unknown as ReturnType<
-    typeof useCardinalityChangeRule
-  >;
+  const { cardinalityChangeRule } = result;
   return { cardinalityChangeRule, executeQuery };
 }
 

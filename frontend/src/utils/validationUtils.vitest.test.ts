@@ -40,7 +40,6 @@ describe('isValidFloat', () => {
     // steps count from the minimum
     { value: 0.35, min: 0.05, max: 1, step: 0.1 },
     { value: -0.2, min: -0.5, max: 0.5, step: 0.3 },
-    // limits
     { value: 0, min: 0, max: 1, step: 0.1 },
     { value: 1, min: 0, max: 1, step: 0.1 },
     // JavaScript writes numbers below 1e-6 in scientific notation

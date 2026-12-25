@@ -15,7 +15,7 @@ import {
   subscribe,
   type Source,
 } from 'wonka';
-import { defineComponent, type Component } from 'vue';
+import { defineComponent, type Component, type Plugin } from 'vue';
 import { i18n } from 'src/boot/i18n';
 import urql, { Client, CombinedError } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
@@ -48,14 +48,37 @@ export function mount(
   options: {
     urqlMock?: Parameters<typeof createUrqlMockClient>[0];
     props?: Record<string, unknown>;
+    plugins?: Plugin[];
   } = {},
 ) {
   return VTUmount(Component, {
     props: options.props ?? null,
     global: {
-      plugins: [i18n, [urql, createUrqlMockClient(options.urqlMock)]],
+      plugins: [
+        i18n,
+        [urql, createUrqlMockClient(options.urqlMock)],
+        ...(options.plugins ?? []),
+      ],
     },
   });
+}
+
+// Calls the composable in the setup of a component.
+export function mountComposable<T>(
+  useComposable: () => T,
+  options?: Parameters<typeof mount>[1],
+) {
+  let result!: T;
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        result = useComposable();
+        return () => null;
+      },
+    }),
+    options,
+  );
+  return { result, wrapper };
 }
 
 export function mountEntityForm(

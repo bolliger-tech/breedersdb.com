@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { CombinedError } from '@urql/vue';
 import { makeSubject } from 'wonka';
 import CrossingEntityForm, {
   type CrossingEntityFormProps,
@@ -10,6 +9,7 @@ import {
   getField,
   mountEntityForm,
   mockQueries,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -102,10 +102,7 @@ describe('CrossingEntityForm', () => {
   });
 
   it('keeps the saved parents locked if the mother plants fail to load', async () => {
-    const form = await mountForm(
-      savedCrossing,
-      urqlResp(new CombinedError({ graphQLErrors: ['failed'] })),
-    );
+    const form = await mountForm(savedCrossing, urqlFailure());
     expect(form.mother.state()).toEqual(lockedMother);
     expect(form.mother.text()).toContain(LOAD_ERROR_MESSAGE);
     expect(form.father.state()).toEqual(lockedFather);

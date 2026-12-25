@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { CombinedError } from '@urql/vue';
 import { makeSubject } from 'wonka';
 import PlantGroupEntityForm, {
   type PlantGroupEntityFormProps,
@@ -11,6 +10,7 @@ import {
   mockQueries,
   mountEntityForm,
   motherPlantsCount,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -89,10 +89,7 @@ describe('PlantGroupEntityForm', () => {
   });
 
   it('keeps the saved cultivar locked if the mother plants fail to load', async () => {
-    const field = await mountForm(
-      savedGroup,
-      urqlResp(new CombinedError({ graphQLErrors: ['failed'] })),
-    );
+    const field = await mountForm(savedGroup, urqlFailure());
     expect(field.state()).toEqual(locked);
     expect(field.text()).toContain(
       "Failed to load the group's mother plants, therefore the value can't be changed.",

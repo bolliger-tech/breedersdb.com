@@ -1,7 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { flushPromises } from '@vue/test-utils';
-import { CombinedError } from '@urql/vue';
 import { LocalStorage, QLayout } from 'quasar';
 import { makeSubject } from 'wonka';
 import AttributionAddForm from './AttributionAddForm.vue';
@@ -13,6 +12,7 @@ import {
   makeAttribute,
   mockQueries,
   mount,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -102,9 +102,7 @@ describe('AttributionAddForm', () => {
   it('shows a failed check on the unique inputs', async () => {
     const { field } = await mountForm({
       cardinality: 'UNIQUE_BLOCK',
-      existingValues: urqlResp(
-        new CombinedError({ graphQLErrors: ['failed'] }),
-      ),
+      existingValues: urqlFailure(),
     });
     expect(field.get('.attribution-add-unique-hint').text()).toBe(
       'Could not check for a recorded value.',

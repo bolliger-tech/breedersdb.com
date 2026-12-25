@@ -88,7 +88,6 @@ export async function startValidation(form: AsyncComponentWrapper) {
   return validation;
 }
 
-// A form field by its label.
 export function getField(wrapper: AsyncComponentWrapper, label: string) {
   const field = wrapper
     .findAllComponents(BaseInputLabel)
@@ -105,6 +104,10 @@ export function urqlResp<T = unknown>(data?: T): () => MockFnReturnType<T> {
     return () => fromValue({ data });
   }
   return () => never as Source<never>;
+}
+
+export function urqlFailure() {
+  return urqlResp(new CombinedError({ graphQLErrors: ['failed'] }));
 }
 
 type MockFnReturnType<T> = Source<
@@ -132,7 +135,6 @@ export function getOperationName({ query }: { query: DocumentNode }) {
   return (query.definitions[0] as OperationDefinitionNode).name?.value;
 }
 
-// Answers each query by its operation name.
 export function mockQueries(responses: Record<string, MockQuery>): MockQuery {
   return (request, opts) => {
     const name = getOperationName(request);

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { CombinedError } from '@urql/vue';
 import { fromValue, makeSubject } from 'wonka';
 import PollenEntityForm, {
   type PollenEntityFormProps,
@@ -12,6 +11,7 @@ import {
   mountEntityForm,
   motherPlantsCount,
   startValidation,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -62,8 +62,6 @@ async function mountForm(
   };
 }
 
-const failed = urqlResp(new CombinedError({ graphQLErrors: ['failed'] }));
-
 describe('PollenEntityForm', () => {
   it.each([
     ['accepts', 0, true],
@@ -101,7 +99,7 @@ describe('PollenEntityForm', () => {
   });
 
   it('accepts only the saved cultivar if the mother plants fail to load', async () => {
-    const form = await mountForm(savedPollen, failed);
+    const form = await mountForm(savedPollen, urqlFailure());
     await form.changeCultivar(otherCultivar);
     expect((await form.validate()).result).toBe(false);
     expect(form.cultivarText()).toContain(LOAD_ERROR_MESSAGE);
@@ -114,7 +112,7 @@ describe('PollenEntityForm', () => {
   it.each<[string, MockQuery]>([
     ['loading', urqlResp()],
     ['refreshed', () => fromValue({ data: motherPlantsCount(1), stale: true })],
-    ['failed', failed],
+    ['failed', urqlFailure()],
     ['loaded', urqlResp(motherPlantsCount(1))],
   ])(
     'accepts the saved cultivar while the mother plants are %s',

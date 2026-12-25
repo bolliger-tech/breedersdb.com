@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { CombinedError } from '@urql/vue';
 import { fromValue, makeSubject } from 'wonka';
 import PlantEntityForm from './PlantEntityForm.vue';
 import PlantGroupSelect from 'src/components/PlantGroup/PlantGroupSelect.vue';
@@ -10,6 +9,7 @@ import {
   mountEntityForm,
   motherPlantsCount,
   startValidation,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -69,8 +69,6 @@ async function mountForm(plant: typeof newPlant, count?: MockQuery) {
   };
 }
 
-const failed = urqlResp(new CombinedError({ graphQLErrors: ['failed'] }));
-
 describe('PlantEntityForm', () => {
   it.each([
     ['accepts', 0, true],
@@ -108,7 +106,7 @@ describe('PlantEntityForm', () => {
   });
 
   it('rejects another cultivar if the mother plants fail to load', async () => {
-    const form = await mountForm(savedPlant, failed);
+    const form = await mountForm(savedPlant, urqlFailure());
     await form.moveTo(otherCultivarGroup);
     expect((await form.validate()).result).toBe(false);
     expect(form.groupText()).toContain(LOAD_ERROR_MESSAGE);
@@ -121,7 +119,7 @@ describe('PlantEntityForm', () => {
   it.each<[string, MockQuery]>([
     ['loading', urqlResp()],
     ['refreshed', () => fromValue({ data: motherPlantsCount(1), stale: true })],
-    ['failed', failed],
+    ['failed', urqlFailure()],
     ['loaded', urqlResp(motherPlantsCount(1))],
   ])(
     'accepts another group of the saved cultivar while the mother plants are %s',

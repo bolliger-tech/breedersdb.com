@@ -8,13 +8,13 @@ import {
   expectRowGone,
   formField,
   highlightedMenuItem,
-  INPUT_DEBOUNCE_MS,
   listRow,
   navigateInApp,
   plantGroupProposals,
   proposedPlantGroupName,
   save,
   selectOption,
+  waitForInputDebounce,
 } from './support/locators';
 import {
   failQuery,
@@ -351,7 +351,7 @@ async function typeIntoGroupSelect(page: Page, term: string) {
   const input = formField(page, 'Group').locator('input');
   await input.click();
   await input.fill(term);
-  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+  await waitForInputDebounce(page);
   return input;
 }
 
@@ -435,7 +435,7 @@ test('enter right after typing waits for the proposals of the typed term', async
   // within the debounce, the proposal still belongs to the group NE
   await page.keyboard.type('U');
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+  await waitForInputDebounce(page);
   await expect(input).toHaveValue(`${term}999.NEU`);
 
   const name = await proposedPlantGroupName(plantGroupProposals(page));

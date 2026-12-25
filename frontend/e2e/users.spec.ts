@@ -49,7 +49,7 @@ test('users can be created, viewed, edited and deleted', async ({
     .getByRole('button', { name: 'Save', exact: true })
     .click();
   // back to the edit modal only (the change-password dialog closed)
-  await expect(page.locator('.q-dialog')).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
 
   // edit the email address
   const emailInput = formField(page, 'Email').locator('input');

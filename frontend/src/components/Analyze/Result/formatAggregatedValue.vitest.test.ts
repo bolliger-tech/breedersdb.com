@@ -131,4 +131,12 @@ describe('formatAggregatedValue', () => {
       expect(aggregate('DATE', [NA, NA], aggregation)).toBe('');
     },
   );
+
+  it.each([Min, Max])(
+    'is empty if all values of a number are NA: %s',
+    (aggregation) => {
+      expect(aggregate('INTEGER', [NA, NA], aggregation)).toBe('');
+      expect(aggregate('FLOAT', [NA, NA], aggregation)).toBe('');
+    },
+  );
 });

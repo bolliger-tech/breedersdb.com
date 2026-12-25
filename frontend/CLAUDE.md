@@ -28,6 +28,8 @@ The dev server needs the running backend and `.env.dev` (`cp .env.example .env.d
 
 ## Testing
 
+Test at the lowest level that can show the bug. Unit: rules, parsing, calculations, loading and error states. E2e: one path per feature through the real database, plus what a mock cannot show: the urql cache, offline behavior, browser behavior and layout. Do not repeat a unit-tested case matrix in e2e.
+
 - **Unit tests** are co-located with the code as `*.vitest.test.ts`.
 - **E2e tests** live in [e2e/](e2e/) and seed their own data. Read [e2e/CLAUDE.md](e2e/CLAUDE.md) before you write or fix them.
 - **Analyze** is the most complex module. The manual plan in [TESTING.md](TESTING.md) is the source of truth for its behavior and for attributions.

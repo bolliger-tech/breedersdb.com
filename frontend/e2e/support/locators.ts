@@ -13,7 +13,11 @@ export const escapeRegExp = (s: string) =>
 // resolves while the menu is already closed - the reopened menu then swallows
 // the next click. There is no DOM signal for "a filter is pending", so callers
 // that type into a q-select must wait the window out.
-export const INPUT_DEBOUNCE_MS = 500;
+const INPUT_DEBOUNCE_MS = 500;
+
+export async function waitForInputDebounce(page: Page): Promise<void> {
+  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+}
 
 // A form field wrapper (.entity-label from BaseInputLabel) by its label text.
 // Returns the wrapper; chain .locator('input') / .locator('textarea') or use
@@ -65,7 +69,7 @@ export async function selectOption(
     // enough: when the unfiltered list already satisfies it - a near-empty
     // database, as in CI, where the seeded entity is the only one - it passes
     // inside the debounce window and the pick races the pending filter.
-    await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+    await waitForInputDebounce(page);
     await expect(async () => {
       const texts = await options.allTextContents();
       expect(texts.length).toBeGreaterThan(0);
@@ -110,11 +114,9 @@ export async function save(scope: Page | Locator): Promise<void> {
 }
 
 // Entity saves show no toast - the dialog closing is the success signal (this
-// also covers the delete confirmation). Async uniqueness validators plus the
-// mutation can exceed the default 5s expect timeout when tests run in
-// parallel, hence the explicit allowance.
+// also covers the delete confirmation).
 export async function expectDialogClosed(page: Page): Promise<void> {
-  await expect(page.locator('.q-dialog')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('.q-dialog')).toHaveCount(0);
 }
 
 // page.goto loads a fresh document (see fixtures.ts), which empties the query

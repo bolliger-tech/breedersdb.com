@@ -1,10 +1,8 @@
 # Testing
 
-The frontend is extensively tested during development, only selected parts are
-subject to additional automated or manual testing.
-
-While automated tests focus on unit tests, the manual test plan consists of
-end-to-end system tests.
+The frontend has automated unit and end-to-end tests, and a manual test plan
+for the Analyze feature. [CLAUDE.md](CLAUDE.md#testing) has the rule for which
+behavior to test at which level.
 
 ## Automated
 
@@ -16,8 +14,9 @@ Based on [vitest](https://vitest.dev/).
 bun --bun run test:unit
 ```
 
-The tests are co-located with the components and have the same name as the
-component with the `.vitest.test.ts` extension.
+A unit test is next to the file that it tests and has the name of that file,
+with the `.vitest.test.ts` extension. The file can be a component, a composable
+or a utility.
 
 ### End-to-end tests
 
@@ -52,6 +51,11 @@ and selector helpers from `e2e/support/locators.ts`.
 `e2e/.auth/user.json`, which every spec reuses; it also pins the locale to
 `en-US` so assertions on text do not depend on the test account's saved
 language.
+
+`e2e/pwa-update.spec.ts` does not test the dev server, but a copy of the
+production build in `dist/pwa`. Run `yarn build` before the suite: without a
+build the spec is skipped, and with an old build it tests old code without a
+warning.
 
 [e2e/CLAUDE.md](e2e/CLAUDE.md) has the rules for writing and fixing specs.
 
@@ -257,12 +261,12 @@ no attributions are displayed
 - `test integer median`: `5`
 - `test integer SD`: `4`
 
-- `test rating count`: `9`
+- `test rating count`: `2`
 - `test rating max`: `9`
-- `test rating min`: `5`
-- `test rating mean`: `7`
-- `test rating median`: `7`
-- `test rating SD`: `2`
+- `test rating min`: `1`
+- `test rating mean`: `5`
+- `test rating median`: `5`
+- `test rating SD`: `4`
 
 #### Pre-conditions 3
 

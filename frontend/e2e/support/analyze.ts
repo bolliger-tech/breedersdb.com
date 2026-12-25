@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
-  INPUT_DEBOUNCE_MS,
   escapeRegExp,
   expectDialogClosed,
   formField,
   save,
+  waitForInputDebounce,
 } from './locators';
 
 // Helpers for the analyze filter UI. The rule selects are raw q-selects with
@@ -155,8 +155,8 @@ export async function searchResultColumn(
   await input.click();
   await input.fill(search);
   // the sought option is already in the unfiltered list, so picking it would
-  // otherwise race the pending @filter - see INPUT_DEBOUNCE_MS
-  await page.waitForTimeout(INPUT_DEBOUNCE_MS + 100);
+  // otherwise race the pending @filter - see waitForInputDebounce
+  await waitForInputDebounce(page);
   return page.locator('.q-menu [role="option"]').filter({ hasText: search });
 }
 

@@ -5,8 +5,8 @@
 -- 1. stop if there is pollen without a father cultivar
 ------------------------------------------------------------------------------------------------------------------------
 
--- Such mother plants could not be updated anymore, and the frontend would lock the empty father cultivar of their
--- crossing. Only a breeder knows the right father cultivar.
+-- The checks below reject such mother plants, and the frontend locks the empty father cultivar of their crossing. This
+-- migration can not repair them, because only a breeder knows the right father cultivar.
 
 do
 $$

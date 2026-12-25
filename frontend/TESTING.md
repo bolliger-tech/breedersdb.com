@@ -18,6 +18,8 @@ A unit test is next to the file that it tests and has the name of that file,
 with the `.vitest.test.ts` extension. The file can be a component, a composable
 or a utility.
 
+[UNIT_TESTS.md](UNIT_TESTS.md) has the rules for writing and fixing unit tests.
+
 ### End-to-end tests
 
 Based on [Playwright](https://playwright.dev/). They drive a real browser

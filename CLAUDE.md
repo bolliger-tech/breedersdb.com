@@ -48,7 +48,7 @@ bun install      # install root dev deps (Prettier/husky); each service installs
 bun format       # Prettier across the whole repo
 ```
 
-A husky pre-commit hook runs lint-staged (Prettier). Per-service install/build/test/lint commands are in each service's CLAUDE.md. CI workflows live in [.github/workflows/](.github/workflows/) (frontend check/test, backend test, DB UML, l10n).
+A husky pre-commit hook runs lint-staged (Prettier). Per-service install/build/test/lint commands are in each service's CLAUDE.md. CI workflows live in [.github/workflows/](.github/workflows/) (frontend check/test, backend test, cloud-function test, DB UML, l10n).
 
 ## Git
 
@@ -57,6 +57,10 @@ A husky pre-commit hook runs lint-staged (Prettier). Per-service install/build/t
 ## Setup order
 
 Bring up the the **cloud-function** first, then the **backend** (Docker + `hasura metadata/migrate apply`), then the **frontend**. Details in each service's CLAUDE.md.
+
+## Coding standards
+
+Before reviewing a diff or addressing review comments, read [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Agent skills
 

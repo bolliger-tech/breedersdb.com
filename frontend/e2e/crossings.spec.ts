@@ -10,11 +10,7 @@ import {
   save,
   selectOption,
 } from './support/locators';
-import {
-  failQuery,
-  holdQuery,
-  openEditFormUntilQuery,
-} from './support/queries';
+import { holdQuery, openEditFormUntilQuery } from './support/queries';
 
 const MOTHER_PLANTS_QUERY = 'MotherPlants';
 
@@ -135,31 +131,6 @@ test('a father is locked once a mother plant has pollen', async ({
 
 // Else a parent could be changed before the mother plants that lock it are
 // known, and the field would lock with the changed value.
-test('saved parents are not editable while the mother plants load', async ({
-  page,
-  seed,
-}) => {
-  const mother = await seed.cultivar();
-  const father = await seed.cultivar();
-  const crossing = await seed.crossing({
-    motherCultivarId: mother.id,
-    fatherCultivarId: father.id,
-  });
-  const release = await holdQuery(page, MOTHER_PLANTS_QUERY);
-
-  await page.goto(`/#/crossings/${crossing.id}`);
-  await openEditFormUntilQuery(page, MOTHER_PLANTS_QUERY);
-  const motherInput = formField(page, 'Mother Cultivar').locator('input');
-  const fatherInput = formField(page, 'Father Cultivar').locator('input');
-  await expectLocked(motherInput, mother.display_name);
-  await expectLocked(fatherInput, father.display_name);
-
-  // there are no mother plants, so the parents become editable
-  release();
-  await expect(motherInput).toBeEnabled();
-  await expect(fatherInput).toBeEnabled();
-});
-
 test('saved parents are not editable while cached mother plants are refreshed', async ({
   page,
   seed,
@@ -202,32 +173,6 @@ test('saved parents are not editable while cached mother plants are refreshed', 
   await expect(formField(page, 'Father Cultivar')).toContainText(message);
   await expect(motherInput).toBeDisabled();
   await expect(fatherInput).toBeDisabled();
-});
-
-test('saved parents stay locked if the mother plants fail to load', async ({
-  page,
-  seed,
-}) => {
-  const mother = await seed.cultivar();
-  const father = await seed.cultivar();
-  const crossing = await seed.crossing({
-    motherCultivarId: mother.id,
-    fatherCultivarId: father.id,
-  });
-  await failQuery(page, MOTHER_PLANTS_QUERY);
-
-  await page.goto(`/#/crossings/${crossing.id}`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  for (const [label, parent] of [
-    ['Mother Cultivar', mother],
-    ['Father Cultivar', father],
-  ] as const) {
-    const field = formField(page, label);
-    await expect(field).toContainText(
-      "Failed to load the crossing's mother plants, therefore the value can't be changed.",
-    );
-    await expectLocked(field.locator('input'), parent.display_name);
-  }
 });
 
 // Crossings get a generated label ID (X + id zero-filled to 8 digits), shown

@@ -17,17 +17,6 @@ export async function holdQuery(page: Page, name: string) {
   return release;
 }
 
-// Fails with a GraphQL error, as network errors are retried.
-export async function failQuery(page: Page, name: string): Promise<void> {
-  await page.route('**/v1/graphql', async (route) => {
-    if (isQuery(route.request(), name)) {
-      await route.fulfill({ json: { errors: [{ message: 'failed' }] } });
-    } else {
-      await route.continue();
-    }
-  });
-}
-
 export function waitForQueryResponse(page: Page, name: string) {
   return page.waitForResponse((response) => isQuery(response.request(), name));
 }

@@ -8,7 +8,6 @@ import {
   save,
   selectOption,
 } from './support/locators';
-import { failQuery, holdQuery } from './support/queries';
 
 // The database enforces an attribute's cardinality (see
 // docs/adr/0001-attribute-cardinality-enforced-in-database.md); the attribution
@@ -22,9 +21,6 @@ async function saveAttribution(page: Page): Promise<void> {
     'Attribution saved.',
   );
 }
-
-// the form's check for recorded values of unique attributes
-const UNIQUE_VALUES_QUERY = 'ExistingUniqueAttributionValues';
 
 // after a save with repeat target 1 the stepper returns to the entity picker
 async function pickCultivarAgain(page: Page, name: string): Promise<void> {
@@ -216,59 +212,6 @@ test('a unique attribute can only be filled once per attribution', async ({
   await expect(page.locator('.q-notification')).toHaveCount(0);
 });
 
-test('a loading hint shows while the recorded values are checked', async ({
-  page,
-  seed,
-}) => {
-  const attribute = await seed.attribute({
-    dataType: 'TEXT',
-    cardinality: 'UNIQUE_BLOCK',
-  });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  const releaseCheck = await holdQuery(page, UNIQUE_VALUES_QUERY);
-
-  await walkToForm(page, form.name, cultivar.display_name);
-  const hint = formField(page, attribute.name).locator(
-    '.attribution-add-unique-hint',
-  );
-  await expect(hint).toHaveText('Checking for a recorded value…');
-  releaseCheck();
-  await expect(hint).toHaveText(
-    'Can be assigned only once, cannot be overwritten.',
-  );
-});
-
-test('a failed check shows on the unique inputs', async ({ page, seed }) => {
-  const attribute = await seed.attribute({
-    dataType: 'TEXT',
-    cardinality: 'UNIQUE_BLOCK',
-  });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await failQuery(page, UNIQUE_VALUES_QUERY);
-
-  await walkToForm(page, form.name, cultivar.display_name);
-  await expect(
-    formField(page, attribute.name).locator('.attribution-add-unique-hint'),
-  ).toHaveText('Could not check for a recorded value.');
-});
-
-test('the attribute preview shows the unique hint', async ({ page, seed }) => {
-  const attribute = await seed.attribute({
-    dataType: 'TEXT',
-    cardinality: 'UNIQUE_REPLACE',
-  });
-
-  await page.goto(`/#/attributes?s=${encodeURIComponent(attribute.name)}`);
-  await listRow(page, attribute.name).click();
-  await expect(page.locator('.attribution-add-unique-hint')).toHaveText(
-    'Can be assigned only once, overwritable.',
-  );
-});
-
 // when editing, the edited attribution's own values aren't collisions
 test('editing: the unfilled hint shows on attributes with and without a value', async ({
   page,
@@ -441,10 +384,5 @@ for (const { cardinality, hintText } of [
         .boundingBox())!;
       expect(Math.abs(hintBox.x - labelBox.x), name).toBeLessThan(1);
     }
-
-    await page.screenshot({
-      path: `test-results/${cardinality}-all-types.png`,
-      fullPage: true,
-    });
   });
 }

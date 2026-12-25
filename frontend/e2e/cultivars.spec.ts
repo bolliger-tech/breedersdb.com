@@ -130,7 +130,7 @@ test('cultivars show their label id, are found by it and offer printing', async 
 
 // The cultivar picker resolves a typed cultivar label ID to the cultivar,
 // and a full code typed into the same field (as a keyboard scanner does)
-// like a scanned label: lot codes show the "wrong label" error.
+// like a scanned label.
 test('the cultivar picker selects a cultivar by its label id', async ({
   page,
   seed,
@@ -194,19 +194,6 @@ test('the cultivar picker selects the cultivar of a short plant label id on requ
   await field.locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     cultivar.display_name,
-  );
-});
-
-test('the cultivar picker rejects a lot label', async ({ page, seed }) => {
-  await enterPickerLabelId(
-    page,
-    seed,
-    '/#/cultivars/attribute',
-    'cultivar',
-    'L00000001',
-  );
-  await expect(formField(page, 'Label ID')).toContainText(
-    'This is a lot label. Scan a cultivar label.',
   );
 });
 

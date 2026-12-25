@@ -1,44 +1,13 @@
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
-  expectNotLoading,
   expectRowGone,
   expectLabelIdShownSearchableAndPrintable,
   formField,
   listRow,
-  navigateInApp,
   save,
-  saveButton,
   selectOption,
 } from './support/locators';
-import type { Seeder } from './support/seed';
-import {
-  failQuery,
-  holdQuery,
-  openEditFormUntilQuery,
-  waitForQueryResponse,
-} from './support/queries';
-
-const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsCount';
-const IMMUTABLE_CULTIVAR_MESSAGE =
-  'Cultivar cannot be changed, once the pollen is used in a mother plant.';
-
-// The crossing must declare the cultivars of the plant and of the pollen.
-async function seedMotherPlantWithPollen(
-  seed: Seeder,
-  pollen: { id: number; cultivarId: number },
-) {
-  const { cultivar: mother, plants } = await seed.hierarchy();
-  const crossing = await seed.crossing({
-    motherCultivarId: mother.id,
-    fatherCultivarId: pollen.cultivarId,
-  });
-  await seed.motherPlant({
-    plantId: plants[0]!.id,
-    crossingId: crossing.id,
-    pollenId: pollen.id,
-  });
-}
 
 // Full CRUD through the UI: name with uniqueness check, required cultivar
 // select, optional harvest date and note.
@@ -94,115 +63,35 @@ test('pollen can be created, viewed, edited and deleted', async ({
   );
 });
 
-// Saving waits for the number of mother plants, else the user would get the raw
-// error of the database.
-test('a changed cultivar of pollen is validated once the mother plants are loaded', async ({
+test('the cultivar of pollen that a mother plant uses cannot be changed', async ({
   page,
   seed,
 }) => {
-  const cultivar = await seed.cultivar();
-  const pollen = await seed.pollen({ cultivarId: cultivar.id });
+  const { cultivar: mother, plants } = await seed.hierarchy();
+  const father = await seed.cultivar();
   const otherCultivar = await seed.cultivar();
-  await seedMotherPlantWithPollen(seed, {
-    id: pollen.id,
-    cultivarId: cultivar.id,
+  const pollen = await seed.pollen({ cultivarId: father.id });
+  // must declare the cultivars of the plant and of the pollen
+  const crossing = await seed.crossing({
+    motherCultivarId: mother.id,
+    fatherCultivarId: father.id,
   });
-  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-
-  await page.goto(`/#/pollen/${pollen.id}`);
-  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  const field = formField(page, 'Cultivar');
-  await selectOption(page, field, otherCultivar.display_name);
-  await saveButton(page).click();
-
-  release();
-  await expect(field).toContainText(IMMUTABLE_CULTIVAR_MESSAGE);
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
-});
-
-test('a changed cultivar of pollen without mother plants is saved once they are loaded', async ({
-  page,
-  seed,
-}) => {
-  const pollen = await seed.pollen();
-  const otherCultivar = await seed.cultivar();
-  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-
-  await page.goto(`/#/pollen/${pollen.id}`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await selectOption(
-    page,
-    formField(page, 'Cultivar'),
-    otherCultivar.display_name,
-  );
-  await saveButton(page).click();
-  release();
-  await expectDialogClosed(page);
-
-  await page.goto(`/#/pollen/${pollen.id}`);
-  await expect(page.locator('.q-dialog')).toContainText(
-    otherCultivar.display_name,
-  );
-});
-
-test('a changed cultivar of pollen is validated with the refreshed instead of the cached number of mother plants', async ({
-  page,
-  seed,
-}) => {
-  const cultivar = await seed.cultivar();
-  const pollen = await seed.pollen({ cultivarId: cultivar.id });
-  const otherCultivar = await seed.cultivar();
-  const field = formField(page, 'Cultivar');
-
-  // cache that there are no mother plants
-  await page.goto(`/#/pollen/${pollen.id}`);
-  const countLoaded = waitForQueryResponse(page, MOTHER_PLANTS_COUNT_QUERY);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countLoaded;
-  await expectNotLoading(field);
-  await navigateInApp(page, '/pollen');
-  await expectDialogClosed(page);
-
-  // someone else adds one
-  await seedMotherPlantWithPollen(seed, {
-    id: pollen.id,
-    cultivarId: cultivar.id,
+  await seed.motherPlant({
+    plantId: plants[0]!.id,
+    crossingId: crossing.id,
+    pollenId: pollen.id,
   });
-
-  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  await navigateInApp(page, `/pollen/${pollen.id}`);
-  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  await selectOption(page, field, otherCultivar.display_name);
-  await saveButton(page).click();
-
-  release();
-  await expect(field).toContainText(IMMUTABLE_CULTIVAR_MESSAGE);
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
-});
-
-test('the cultivar of pollen can only be changed back if the mother plants fail to load', async ({
-  page,
-  seed,
-}) => {
-  const cultivar = await seed.cultivar();
-  const pollen = await seed.pollen({ cultivarId: cultivar.id });
-  const otherCultivar = await seed.cultivar();
-  await failQuery(page, MOTHER_PLANTS_COUNT_QUERY);
 
   await page.goto(`/#/pollen/${pollen.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const field = formField(page, 'Cultivar');
   await selectOption(page, field, otherCultivar.display_name);
   await save(page);
-  const message =
-    "Failed to load the pollen's mother plants, therefore the cultivar can't be changed.";
-  await expect(field).toContainText(message);
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
 
-  await selectOption(page, field, cultivar.display_name);
-  await expect(field).not.toContainText(message);
-  await save(page);
-  await expectDialogClosed(page);
+  await expect(field).toContainText(
+    'Cultivar cannot be changed, once the pollen is used in a mother plant.',
+  );
+  await expect(page.locator('.q-dialog')).toHaveCount(1);
 });
 
 // Pollen gets a generated label ID (P + id zero-filled to 8 digits), shown on

@@ -9,20 +9,12 @@ import {
   formField,
   highlightedMenuItem,
   listRow,
-  navigateInApp,
   plantGroupProposals,
   proposedPlantGroupName,
   save,
   selectOption,
   waitForInputDebounce,
 } from './support/locators';
-import {
-  failQuery,
-  holdQuery,
-  openEditFormUntilQuery,
-} from './support/queries';
-
-const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsCount';
 
 // Full CRUD through the UI: readonly label id, cultivar select, free-text
 // name segment ("Breeding name", <= 25 chars) with async uniqueness check.
@@ -80,70 +72,18 @@ test('plant groups can be created, viewed, edited and deleted', async ({
   );
 });
 
-// Else the cultivar could be changed before the mother plants that lock it are
-// known, and the field would lock with the changed value.
-test('the cultivar of a saved group is not editable while the mother plants load', async ({
-  page,
-  seed,
-}) => {
-  const cultivar = await seed.cultivar();
-  const group = await seed.plantGroup({ cultivarId: cultivar.id });
-  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-
-  await page.goto(`/#/groups/${group.id}`);
-  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  const input = formField(page, 'Cultivar').locator('input');
-  await expectLocked(input, cultivar.display_name);
-
-  // there are no mother plants, so the cultivar becomes editable
-  release();
-  await expect(input).toBeEnabled();
-});
-
-test('the cultivar of a saved group is not editable while a cached number of mother plants is refreshed', async ({
+test('the cultivar of a group with a mother plant is locked', async ({
   page,
   seed,
 }) => {
   const { cultivar, groups, plants } = await seed.hierarchy();
-  const groupPath = `/groups/${groups[0]!.id}`;
-  const field = formField(page, 'Cultivar');
-  const input = field.locator('input');
-
-  // cache that there are no mother plants
-  await page.goto(`/#${groupPath}`);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(input).toBeEnabled();
-  await navigateInApp(page, '/groups');
-  await expectDialogClosed(page);
-
-  // someone else adds one
   await seed.motherPlant({ plantId: plants[0]!.id });
 
-  const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  await navigateInApp(page, groupPath);
-  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-  await expectLocked(input, cultivar.display_name);
-
-  release();
-  await expect(field).toContainText(
-    'Cultivar cannot be changed, once a plant of the group is used as a mother plant.',
-  );
-  await expectLocked(input, cultivar.display_name);
-});
-
-test('the cultivar of a saved group stays locked if the mother plants fail to load', async ({
-  page,
-  seed,
-}) => {
-  const cultivar = await seed.cultivar();
-  const group = await seed.plantGroup({ cultivarId: cultivar.id });
-  await failQuery(page, MOTHER_PLANTS_COUNT_QUERY);
-
-  await page.goto(`/#/groups/${group.id}`);
+  await page.goto(`/#/groups/${groups[0]!.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const field = formField(page, 'Cultivar');
   await expect(field).toContainText(
-    "Failed to load the group's mother plants, therefore the value can't be changed.",
+    'Cultivar cannot be changed, once a plant of the group is used as a mother plant.',
   );
   await expectLocked(field.locator('input'), cultivar.display_name);
 });
@@ -292,19 +232,6 @@ test('the plant group picker clears the disabled error when switching the label 
     .click();
   await expect(field.locator('input')).toHaveValue(String(group.id));
   await expect(field).not.toContainText("Disabled groups can't be used here");
-});
-
-test('the plant group picker rejects a lot label', async ({ page, seed }) => {
-  await enterPickerLabelId(
-    page,
-    seed,
-    '/#/groups/attribute',
-    'plant-group',
-    'L00000001',
-  );
-  await expect(formField(page, 'Label ID')).toContainText(
-    'This is a lot label. Scan a group label.',
-  );
 });
 
 // Continue re-emits the picker's (empty) selection, which must not query

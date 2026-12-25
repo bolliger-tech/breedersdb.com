@@ -87,8 +87,29 @@ jobs:
           timeout 30 bash -c 'until curl -sf http://localhost/ > /dev/null; do sleep 1; done'
         working-directory: ./frontend
 
+      # `--shard` splits by count in alphabetical order, which puts most of the
+      # slow specs into the first shard. Deal the tests out in turn instead.
+      # The setup test is left out because Playwright adds it to every shard as
+      # a dependency. The list goes through a file, not a pipe, so that a
+      # failure to list the tests fails the step.
       - name: Run e2e tests
-        run: yarn test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          yarn test:e2e --list > "$RUNNER_TEMP/all-tests.txt" || {
+            cat "$RUNNER_TEMP/all-tests.txt"
+            echo "::error::Could not list the e2e tests"
+            exit 1
+          }
+          awk -v shard="$SHARD_INDEX" -v shards="$SHARD_TOTAL" \
+            '/^  \[/ && !/^  \[setup\]/ && n++ % shards == shard' \
+            "$RUNNER_TEMP/all-tests.txt" > "$RUNNER_TEMP/shard-tests.txt"
+          if [ ! -s "$RUNNER_TEMP/shard-tests.txt" ]; then
+            echo "::error::The list of e2e tests for this shard is empty"
+            exit 1
+          fi
+          yarn test:e2e --test-list "$RUNNER_TEMP/shard-tests.txt"
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_TOTAL: ${{ strategy.job-total }}
         working-directory: ./frontend
 
       - name: Upload Playwright report

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
 import { createHash } from 'node:crypto';
+import { mountComposable } from 'src/utils/testHelpers';
 import { useSystemPrint } from './useSystemPrint';
 
 // the hash that the CSP allows, see dev-nginx.conf
@@ -16,13 +16,7 @@ describe('useSystemPrint', () => {
   });
 
   function printAndParseFrame(str: string) {
-    let systemPrint!: ReturnType<typeof useSystemPrint>;
-    const wrapper = mount({
-      setup() {
-        systemPrint = useSystemPrint();
-        return () => null;
-      },
-    });
+    const { result: systemPrint, wrapper } = mountComposable(useSystemPrint);
     void systemPrint.print(str);
     const src = document.querySelector('iframe')!.src;
     wrapper.unmount();

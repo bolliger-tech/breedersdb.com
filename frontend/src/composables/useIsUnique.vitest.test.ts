@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { defineComponent } from 'vue';
 import { makeSubject } from 'wonka';
-import { mount, type MockQuery } from 'src/utils/testHelpers';
+import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
 import { useIsUnique } from './useIsUnique';
 
 type Orchards = { orchards: { id: number }[] };
@@ -28,14 +27,11 @@ function makeQueryMock() {
 }
 
 function mountIsUnique(executeQuery: MockQuery<Orchards>) {
-  const wrapper = mount(
-    defineComponent({
-      template: '<div />',
-      setup: () => useIsUnique({ tableName: 'orchards', existingId: 1 }),
-    }),
+  const { result, wrapper } = mountComposable(
+    () => useIsUnique({ tableName: 'orchards', existingId: 1 }),
     { urqlMock: { executeQuery } },
   );
-  const { isUnique } = wrapper.vm as unknown as ReturnType<typeof useIsUnique>;
+  const { isUnique } = result;
   return { wrapper, isUnique };
 }
 

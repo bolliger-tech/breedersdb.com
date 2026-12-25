@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { walkToEntityStep } from './support/attribute-flow';
+import { saveAttribution, walkToEntityStep } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import { formField, listRow, selectOption } from './support/locators';
 
@@ -11,10 +11,7 @@ import { formField, listRow, selectOption } from './support/locators';
 async function fillAndSave(page: Page, attributeName: string): Promise<void> {
   const value = `slim ${Date.now()}`;
   await formField(page, attributeName).locator('textarea').fill(value);
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 }
 
 test('attribute stepper saves on plants', async ({ page, seed }) => {

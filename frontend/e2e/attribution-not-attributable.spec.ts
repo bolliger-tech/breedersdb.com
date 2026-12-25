@@ -6,7 +6,11 @@ import {
   listRow,
   save as saveModal,
 } from './support/locators';
-import { walkToForm } from './support/attribute-flow';
+import {
+  attributionSaveButton,
+  saveAttribution,
+  walkToForm,
+} from './support/attribute-flow';
 
 // Not attributable ("NA") values: the NA toggle on every attribute input of
 // the attribution form, saving them, and showing them as "NA".
@@ -15,9 +19,6 @@ const naToggle = (page: Page, attributeName: string): Locator =>
   formField(page, attributeName).getByRole('button', {
     name: 'Not assessable',
   });
-
-const save = (page: Page) =>
-  page.locator('.attribute-form-save-btn .q-btn').click();
 
 test('NA can be recorded for every data type and is shown as NA', async ({
   page,
@@ -50,10 +51,7 @@ test('NA can be recorded for every data type and is shown as NA', async ({
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   }
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   // the attribution list shows NA in the value chip. One load for all
   // attributes: every goto reloads the app, and one per attribute took the
@@ -90,10 +88,7 @@ test('a value replaces a selected NA and is saved with the note', async ({
   await naToggle(page, attribute.name).click();
   await reasonInput(page, attribute.name).fill('hail damage');
   await formField(page, attribute.name).locator('input').first().fill('42');
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const row = page
@@ -119,10 +114,7 @@ test('a required field set to NA saves without the empty warning', async ({
   // formField can't match the label of a required field ("name *"), and this
   // is the only field
   await page.getByRole('button', { name: 'Not assessable' }).click();
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
   await expect(page.locator('.q-dialog')).toHaveCount(0);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(required.name)}`);
@@ -166,10 +158,7 @@ test('selecting NA asks for a reason, which is saved as the text note', async ({
     'Why is it not assessable?',
   );
   await reason.fill('hail damage');
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const note = await cultivarObservationNote(page, attribute.name);
@@ -189,10 +178,7 @@ test('NA is saved without a note when the reason prompt is left empty', async ({
   await naToggle(page, attribute.name).click();
   const reason = reasonInput(page, attribute.name);
   await expect(reason).toBeFocused();
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const note = await cultivarObservationNote(page, attribute.name);
@@ -285,10 +271,7 @@ test('unique replace: NA replaces a recorded value', async ({ page, seed }) => {
   await expect(uniqueHint(page, attribute.name)).toContainText(
     /A new value replaces “old” from \S+/,
   );
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   const row = listRow(page, cultivar.display_name);
@@ -348,10 +331,7 @@ test('unique replace: a value replaces a recorded NA', async ({
     'false',
   );
   await formField(page, attribute.name).locator('textarea').fill('new');
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   const row = listRow(page, cultivar.display_name);
@@ -384,7 +364,7 @@ test('a unique attribute filled with a value and NA in one form blocks the save'
     );
   }
 
-  await save(page);
+  await attributionSaveButton(page).click();
   await expect(
     page.locator('.entity-modal-content__error-tooltip'),
   ).toContainText('This attribute may only be filled once.');
@@ -496,10 +476,7 @@ test('form edit: an NA value and its note are kept', async ({ page, seed }) => {
   await walkToForm(page, form.name, cultivar.display_name);
   await naToggle(page, attribute.name).click();
   await reasonInput(page, attribute.name).fill('hail');
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page
     .locator('.q-notification')
@@ -509,10 +486,7 @@ test('form edit: an NA value and its note are kept', async ({ page, seed }) => {
     'aria-pressed',
     'true',
   );
-  await save(page);
-  await expect(page.locator('.q-notification').last()).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await expectSavedValue(
     page,

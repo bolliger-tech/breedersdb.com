@@ -1,6 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { uploadPhoto, walkToForm } from './support/attribute-flow';
+import {
+  attributionSaveButton,
+  saveAttribution,
+  uploadPhoto,
+  walkToForm,
+} from './support/attribute-flow';
 import {
   expectDialogClosed,
   formField,
@@ -14,13 +19,6 @@ import {
 // form only hints at a collision: a blocked input is disabled, a replacing one
 // announces the replacement. The disabled state is `aria-disabled` on a wrapper;
 // toBeDisabled() also works on the control inside it.
-
-async function saveAttribution(page: Page): Promise<void> {
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
-}
 
 // after a save with repeat target 1 the stepper returns to the entity picker
 async function pickCultivarAgain(page: Page, name: string): Promise<void> {
@@ -205,7 +203,7 @@ test('a unique attribute can only be filled once per attribution', async ({
     );
   }
 
-  await page.locator('.attribute-form-save-btn .q-btn').click();
+  await attributionSaveButton(page).click();
   await expect(
     page.locator('.entity-modal-content__error-tooltip'),
   ).toContainText('This attribute may only be filled once.');

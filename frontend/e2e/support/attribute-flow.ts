@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { formField, selectOption } from './locators';
 import { preseedPickerInputMethod, type PickerEntity } from './picker';
@@ -70,6 +70,22 @@ export async function uploadPhoto(
   await expect(
     field.locator('.attribute-form-input-photo__preview'),
   ).toBeVisible();
+}
+
+export function attributionSaveButton(page: Page): Locator {
+  return page.locator('.attribute-form-save-btn .q-btn');
+}
+
+export async function saveAttribution(page: Page): Promise<void> {
+  await attributionSaveButton(page).click();
+  await expectAttributionSaved(page);
+}
+
+// The toast of an earlier save can still be visible.
+export async function expectAttributionSaved(page: Page): Promise<void> {
+  await expect(page.locator('.q-notification').last()).toContainText(
+    'Attribution saved.',
+  );
 }
 
 // Steps 1 + 2: select the form, set the author. The entity picker's input

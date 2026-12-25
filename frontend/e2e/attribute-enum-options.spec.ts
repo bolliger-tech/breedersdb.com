@@ -9,7 +9,7 @@ import {
   save,
   selectOption,
 } from './support/locators';
-import { walkToForm } from './support/attribute-flow';
+import { saveAttribution, walkToForm } from './support/attribute-flow';
 import { adminGql } from './support/graphql';
 import type { Seeder } from './support/seed';
 
@@ -190,9 +190,8 @@ test('editing a recorded value in the form keeps its disabled option', async ({
   await walkToForm(page, form.name, cultivar.display_name);
   const field = formField(page, attribute.name);
   await selectOption(page, field, 'oblong');
-  await page.locator('.attribute-form-save-btn .q-btn').click();
+  await saveAttribution(page);
   const toast = page.locator('.q-notification');
-  await expect(toast).toContainText('Attribution saved.');
 
   await adminGql(
     `mutation ($id: Int!) {
@@ -207,8 +206,7 @@ test('editing a recorded value in the form keeps its disabled option', async ({
   await toast.getByRole('button', { name: 'Edit' }).click();
   await expect(toast).toHaveCount(0);
   await expect(field.locator('.q-select input').first()).toHaveValue('oblong');
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(toast).toContainText('Attribution saved.');
+  await saveAttribution(page);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   const row = listRow(page, attribute.name);

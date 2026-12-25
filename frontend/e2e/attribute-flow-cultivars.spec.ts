@@ -1,6 +1,12 @@
 import { expect, test } from './support/fixtures';
 import { formField, listRow, selectOption } from './support/locators';
-import { uploadPhoto, walkToForm } from './support/attribute-flow';
+import {
+  attributionSaveButton,
+  expectAttributionSaved,
+  saveAttribution,
+  uploadPhoto,
+  walkToForm,
+} from './support/attribute-flow';
 
 // The full attribute stepper on cultivars: pick form, metadata, entity, then
 // fill every input type (text, integer, decimal, boolean, date, rating, enum
@@ -45,10 +51,7 @@ test('attribute stepper on cultivars saves all input types', async ({
   await uploadPhoto(page, photo.name, 'e2e/assets/test.jpg');
 
   // save (floating icon-only button) and expect the toast
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   // the attribution (one row per value) is on the cultivar
   await page.goto(`/#/attributions?s=${encodeURIComponent(text.name)}`);
@@ -77,7 +80,7 @@ test('force-save dialog guards empty required fields', async ({
 
   // fill only the optional field, then save
   await formField(page, optional.name).locator('input').fill('3');
-  const saveButton = page.locator('.attribute-form-save-btn .q-btn');
+  const saveButton = attributionSaveButton(page);
   await saveButton.click();
   const dialog = page.locator('.q-dialog');
   await expect(dialog).toContainText('Empty Required Fields');
@@ -93,9 +96,7 @@ test('force-save dialog guards empty required fields', async ({
   await dialog
     .getByRole('button', { name: 'Save Anyway', exact: true })
     .click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await expectAttributionSaved(page);
 
   // exactly one attribution exists — Close must not have saved one as well
   // (the toast check above alone cannot catch a late toast after Close)
@@ -117,14 +118,11 @@ test('repeat mode keeps the form open and counts saves', async ({
   expect(page.url()).toContain('repeat=2');
 
   const textInput = formField(page, attribute.name).locator('textarea');
-  const saveButton = page.locator('.attribute-form-save-btn .q-btn');
+  const saveButton = attributionSaveButton(page);
   const counter = page.locator('.attribute-form-save-btn');
 
   await textInput.fill('first');
-  await saveButton.click();
-  await expect(page.locator('.q-notification').last()).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
   // the form stays open on the same cultivar, the counter advances
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     cultivar.display_name,
@@ -163,10 +161,7 @@ test('an ad-hoc attribute can be added to the form', async ({ page, seed }) => {
   // fill both fields and save
   await formField(page, onForm.name).locator('textarea').fill('base value');
   await formField(page, adHoc.name).locator('input').fill('12');
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   // both values landed on the cultivar
   await page.goto(`/#/attributions?s=${encodeURIComponent(adHoc.name)}`);

@@ -6,10 +6,10 @@ import {
   openAnalyzePage,
   selectFilterTerm,
 } from './support/analyze';
+import { uploadPhoto, walkToForm } from './support/attribute-flow';
 import { listRow } from './support/locators';
 
-// TESTING.md cases 1-3 on cultivars: filter by name, and by attribution text
-// value with the exclusive (default) and non-exclusive ("include cultivars
+// Cultivars: filter by name, and by attribution text value with the exclusive (default) and non-exclusive ("include cultivars
 // without attributions") predicate.
 
 test('name filter shows only the matching cultivar', async ({ page, seed }) => {
@@ -76,7 +76,7 @@ test('attribution filter is exclusive by default and inclusive on demand', async
   await expect(page.locator('.entity-list-table tbody tr')).toHaveCount(2);
 });
 
-// TESTING.md cases 4-6 on cultivars: attribution values render as columns,
+// Cultivars: attribution values render as columns,
 // and the attribution filter (cell values) keeps/hides them by date.
 test('attribution values render and the column filter applies', async ({
   page,
@@ -93,7 +93,7 @@ test('attribution values render and the column filter applies', async ({
     attributes.map((attribute) => ({ id: attribute.id })),
   );
   const cultivar = await seed.cultivar();
-  const uniqueText = `case4 ${seed.uid()}`;
+  const uniqueText = `a text ${seed.uid()}`;
   await seed.attribution({
     formId: form.id,
     cultivarId: cultivar.id,
@@ -123,7 +123,7 @@ test('attribution values render and the column filter applies', async ({
     );
   }
 
-  // case 4: every typed value renders in its cell
+  // every typed value renders in its cell
   const row = listRow(page, cultivar.display_name);
   await expect(row).toHaveCount(1);
   await expect(
@@ -137,19 +137,53 @@ test('attribution values render and the column filter applies', async ({
   ).toBeVisible();
   await expect(row.getByText('8', { exact: true }).first()).toBeVisible();
 
-  // case 5: attribution filter matching the attribution date keeps the values
+  // an attribution filter matching the attribution date keeps the values
   await addFilterRule(page, 1, 'Attribution > Date', 'equals', '2025-01-01');
   await expect(
     row.getByText(uniqueText, { exact: true }).first(),
   ).toBeVisible();
 
-  // case 6: a non-matching date hides all attribution values
+  // a non-matching date hides all attribution values
   await page.getByLabel('Value', { exact: true }).last().fill('2024-12-31');
   await expect(row.getByText(uniqueText, { exact: true })).toHaveCount(0);
   await expect(row.getByText('77', { exact: true })).toHaveCount(0);
 });
 
-// TESTING.md case 7: aggregation columns. Two decimal attributions (0.1 and
+// Photo values have a chip instead of a text. The seed fixture cannot create
+// them, because the file must exist in the storage.
+test('a photo value shows its photo', async ({ page, seed }) => {
+  const photo = await seed.attribute({ dataType: 'PHOTO' });
+  const form = await seed.attributionForm([{ id: photo.id }]);
+  const cultivar = await seed.cultivar();
+  await walkToForm(page, form.name, cultivar.display_name);
+  await uploadPhoto(page, photo.name, 'e2e/assets/test.jpg');
+  await page.locator('.attribute-form-save-btn .q-btn').click();
+  await expect(page.locator('.q-notification')).toContainText(
+    'Attribution saved.',
+  );
+
+  await openAnalyzePage(page, '/#/cultivars/analyze/new');
+  await addBaseFilterRule(
+    page,
+    'Cultivar > Name',
+    'equals',
+    cultivar.display_name,
+  );
+  await addResultColumn(page, photo.name, `Attribute > ${photo.name}`);
+
+  const row = listRow(page, cultivar.display_name);
+  await expect(row).toHaveCount(1);
+  await row.getByText('Photo', { exact: true }).click();
+
+  const image = page.locator('.result-table-cell-attribution__overlay img');
+  await expect(image).toBeVisible();
+  // a broken image is visible too, but has no width
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
+// Aggregation columns. Two decimal attributions (0.1 and
 // 0.9) on one cultivar: count 2, max 0.9, min 0.1, mean/median 0.5 and
 // (population) SD 0.4.
 test('aggregation columns compute count, min, max, mean, median and SD', async ({
@@ -191,7 +225,7 @@ test('aggregation columns compute count, min, max, mean, median and SD', async (
   await expect(row.getByText('0.4', { exact: true }).first()).toBeVisible(); // SD
 });
 
-// TESTING.md case 8: attributions recorded on a cultivar's plant groups and
+// Attributions recorded on a cultivar's plant groups and
 // plants roll up into the cultivar analysis.
 test('group and plant attributions roll up to the cultivar', async ({
   page,
@@ -200,8 +234,14 @@ test('group and plant attributions roll up to the cultivar', async ({
   const text = await seed.attribute({ dataType: 'TEXT' });
   const form = await seed.attributionForm([{ id: text.id }]);
   const { cultivar, groups, plants } = await seed.hierarchy();
+  const cultivarText = `cultivar note ${seed.uid()}`;
   const groupText = `group note ${seed.uid()}`;
   const plantText = `plant note ${seed.uid()}`;
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [{ attributeId: text.id, dataType: 'TEXT', value: cultivarText }],
+  });
   await seed.attribution({
     formId: form.id,
     plantGroupId: groups[0]!.id,
@@ -224,8 +264,16 @@ test('group and plant attributions roll up to the cultivar', async ({
 
   const row = listRow(page, cultivar.display_name);
   await expect(row).toHaveCount(1);
-  await expect(row.getByText(groupText, { exact: true }).first()).toBeVisible();
-  await expect(row.getByText(plantText, { exact: true }).first()).toBeVisible();
+  // the details of each value name the entity that it was recorded on
+  const details = page.locator('.result-table-cell-attribution__overlay');
+  for (const [value, entityName] of [
+    [cultivarText, cultivar.display_name],
+    [groupText, groups[0]!.display_name],
+    [plantText, plants[0]!.label_id],
+  ] as const) {
+    await row.getByText(value, { exact: true }).hover();
+    await expect(details.filter({ hasText: value })).toContainText(entityName);
+  }
 });
 
 // A selection attribute in Analyze: the column renders the option label and

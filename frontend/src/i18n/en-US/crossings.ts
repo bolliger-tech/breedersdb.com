@@ -21,5 +21,7 @@ export const crossings = {
   hints: {
     readonlyCultivar:
       "Mother plants rely on this crossing, therefore the value can't be changed.",
+    motherPlantsLoadError:
+      "Failed to load the crossing's mother plants, therefore the value can't be changed.",
   },
 };

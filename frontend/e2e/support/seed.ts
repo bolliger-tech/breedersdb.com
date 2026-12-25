@@ -315,7 +315,7 @@ export class Seeder {
   }
 
   async motherPlant(
-    opts: { plantId?: number; crossingId?: number } = {},
+    opts: { plantId?: number; crossingId?: number; pollenId?: number } = {},
   ): Promise<IdRow & { label_id: string; name: string }> {
     const plantId = opts.plantId ?? (await this.plant()).id;
     let crossingId = opts.crossingId;
@@ -344,6 +344,7 @@ export class Seeder {
         name: `E2E Mother ${this.uid()}`,
         plant_id: plantId,
         crossing_id: crossingId,
+        pollen_id: opts.pollenId,
       },
       'id name label_id',
     );

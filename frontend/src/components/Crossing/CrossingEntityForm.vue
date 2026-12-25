@@ -5,9 +5,9 @@
     :label="t('crossings.fields.motherCultivar')"
     :loading="fetchingMotherPlants || fetchingMotherAncestryCycle"
     :rules="[motherAncestryCycleRule]"
-    :disable="hasMotherPlants"
-    :readonly="hasMotherPlants"
-    :hint="hasMotherPlants ? t('crossings.hints.readonlyCultivar') : undefined"
+    :disable="motherLock.locked"
+    :readonly="motherLock.locked"
+    :hint="motherLock.hint"
   />
   <CultivarSelect
     :ref="(el) => (refs.fatherCultivarId = el as InputRef | null)"
@@ -15,13 +15,9 @@
     :label="t('crossings.fields.fatherCultivar')"
     :loading="fetchingMotherPlants || fetchingFatherAncestryCycle"
     :rules="[fatherAncestryCycleRule]"
-    :disable="hasMotherPlantsWithPollen"
-    :readonly="hasMotherPlantsWithPollen"
-    :hint="
-      hasMotherPlantsWithPollen
-        ? t('crossings.hints.readonlyCultivar')
-        : undefined
-    "
+    :disable="fatherLock.locked"
+    :readonly="fatherLock.locked"
+    :hint="fatherLock.hint"
   />
   <EntityInput
     :ref="(el) => (refs.name = el as InputRef | null)"
@@ -154,7 +150,12 @@ const motherPlantsQuery = graphql(`
   }
 `);
 
-const { data: motherPlantsData, fetching: fetchingMotherPlants } = useQuery({
+const {
+  data: motherPlantsData,
+  fetching: fetchingMotherPlants,
+  stale: motherPlantsStale,
+  error: motherPlantsError,
+} = useQuery({
   query: motherPlantsQuery,
   variables: { crossingId: 'id' in props.crossing ? props.crossing.id : -1 },
   pause: !('id' in props.crossing),
@@ -171,6 +172,40 @@ const hasMotherPlantsWithPollen = computed(
     !!motherPlantsData.value?.mother_plants?.filter((mp) => mp.pollen_id)
       .length,
 );
+
+// Lock a saved parent until the current mother plants are known. Else it could
+// be changed and then get locked with the changed value.
+const areMotherPlantsUnknown = computed(
+  () =>
+    'id' in props.crossing &&
+    (!motherPlantsData.value || motherPlantsStale.value),
+);
+
+const motherLock = computed(() =>
+  getParentLock(initialData.mother_cultivar_id, hasMotherPlants.value),
+);
+const fatherLock = computed(() =>
+  getParentLock(
+    initialData.father_cultivar_id,
+    hasMotherPlantsWithPollen.value,
+  ),
+);
+
+function getParentLock(savedCultivarId: number | null, isReliedOn: boolean) {
+  if (isReliedOn) {
+    return { locked: true, hint: t('crossings.hints.readonlyCultivar') };
+  }
+  // no mother plant can rely on a parent that is not set
+  if (savedCultivarId && areMotherPlantsUnknown.value) {
+    return {
+      locked: true,
+      hint: motherPlantsError.value
+        ? t('crossings.hints.motherPlantsLoadError')
+        : undefined,
+    };
+  }
+  return { locked: false, hint: undefined };
+}
 
 const cultivarAcronymsQuery = graphql(`
   query CrossingCultivarAcronyms($ids: [Int!]!) {

@@ -17,5 +17,7 @@ export const crossings = {
   hints: {
     readonlyCultivar:
       'Es beziehen sich Mutterpflanzen auf diese Kreuzung, dieser Wert kann darum nicht geändert werden.',
+    motherPlantsLoadError:
+      'Die Mutterpflanzen dieser Kreuzung konnten nicht geladen werden, dieser Wert kann darum nicht geändert werden.',
   },
 };

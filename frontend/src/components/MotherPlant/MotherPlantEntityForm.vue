@@ -100,6 +100,11 @@
       (v: PollenSelectPollen | null | undefined) =>
         !v ||
         !selectedCrossing ||
+        !!selectedCrossing.father_cultivar ||
+        t('motherPlants.crossingMissingFatherCultivar'),
+      (v: PollenSelectPollen | null | undefined) =>
+        !v ||
+        !selectedCrossing ||
         !selectedCrossing.father_cultivar ||
         v.cultivar.id === selectedCrossing.father_cultivar.id ||
         t('motherPlants.crossingPollenCultivarMismatch', {

@@ -142,6 +142,14 @@ const insertPollenMutation = /* GraphQL */ `
   }
 `;
 
+const updateMotherPlantMutation = /* GraphQL */ `
+  mutation UpdateMotherPlant($id: Int!, $entity: mother_plants_set_input!) {
+    update_mother_plants_by_pk(pk_columns: { id: $id }, _set: $entity) {
+      id
+    }
+  }
+`;
+
 afterEach(async () => {
   await postOrFail({
     query: /* GraphQL */ `
@@ -510,6 +518,109 @@ test('insert with contradicting pollen cultivar', async () => {
 
   expect(resp.errors[0].extensions.internal.error.message).toMatch(
     /The cultivar of the pollen must match the father cultivar of the crossing./,
+  );
+});
+
+test('insert with pollen but without a father cultivar', async () => {
+  const cultivar = await postOrFail({
+    query: insertCultivarMutation,
+    variables: { name_segment: '001' },
+  });
+  const cultivarId = cultivar.data.insert_cultivars_one.id;
+  const plant = await postOrFail({
+    query: insertPlantMutation,
+    variables: { cultivar_id: cultivarId, label_id: '00000001' },
+  });
+  const pollen = await postOrFail({
+    query: insertPollenMutation,
+    variables: { name: 'Pollen 1', cultivar_id: cultivarId },
+  });
+
+  const resp = await post({
+    query: insertMutation,
+    variables: {
+      name: 'Mother plant 1',
+      plant_id: plant.data.insert_plants_one.id,
+      pollen_id: pollen.data.insert_pollen_one.id,
+      crossing_name: 'C2',
+      crossing_mother_cultivar_id: cultivarId,
+    },
+  });
+
+  expect(resp.errors[0].extensions.internal.error.message).toMatch(
+    /The crossing of a mother plant with pollen must have a father cultivar./,
+  );
+});
+
+test('pollen can not be set if the crossing has no father cultivar', async () => {
+  const motherPlant = await insertMotherPlant();
+  const { id, crossing } = motherPlant.data.insert_mother_plants_one;
+  const pollen = await postOrFail({
+    query: insertPollenMutation,
+    variables: { name: 'Pollen 1', cultivar_id: crossing.mother_cultivar.id },
+  });
+
+  const updated = await post({
+    query: updateMotherPlantMutation,
+    variables: {
+      id,
+      entity: { pollen_id: pollen.data.insert_pollen_one.id },
+    },
+  });
+
+  expect(updated.errors[0].extensions.internal.error.message).toMatch(
+    /The crossing of a mother plant with pollen must have a father cultivar./,
+  );
+});
+
+test('a mother plant with pollen can not be moved to a crossing without a father cultivar', async () => {
+  const cultivar = await postOrFail({
+    query: insertCultivarMutation,
+    variables: { name_segment: '001' },
+  });
+  const cultivarId = cultivar.data.insert_cultivars_one.id;
+  const plant = await postOrFail({
+    query: insertPlantMutation,
+    variables: { cultivar_id: cultivarId, label_id: '00000001' },
+  });
+  const pollen = await postOrFail({
+    query: insertPollenMutation,
+    variables: { name: 'Pollen 1', cultivar_id: cultivarId },
+  });
+  const motherPlant = await postOrFail({
+    query: insertMutation,
+    variables: {
+      name: 'Mother plant 1',
+      plant_id: plant.data.insert_plants_one.id,
+      pollen_id: pollen.data.insert_pollen_one.id,
+      crossing_name: 'C2',
+      crossing_mother_cultivar_id: cultivarId,
+      crossing_father_cultivar_id: cultivarId,
+    },
+  });
+  const crossing = await postOrFail({
+    query: /* GraphQL */ `
+      mutation InsertCrossing($mother_cultivar_id: Int!) {
+        insert_crossings_one(
+          object: { name: "C3", mother_cultivar_id: $mother_cultivar_id }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: { mother_cultivar_id: cultivarId },
+  });
+
+  const updated = await post({
+    query: updateMotherPlantMutation,
+    variables: {
+      id: motherPlant.data.insert_mother_plants_one.id,
+      entity: { crossing_id: crossing.data.insert_crossings_one.id },
+    },
+  });
+
+  expect(updated.errors[0].extensions.internal.error.message).toMatch(
+    /The crossing of a mother plant with pollen must have a father cultivar./,
   );
 });
 

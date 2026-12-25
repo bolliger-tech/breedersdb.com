@@ -22,6 +22,8 @@ export const motherPlants = {
     'Der Kreuzung muss ein Mutter-Cultivar zugewiesen sein, bevor es einer Mutterpflanze zugeordnet werden kann.',
   crossingPlantCultivarMismatch:
     'Das Cultivar der ausgewählten Pflanze ({plantCultivar}) entspricht nicht dem Mutter-Cultivar der Kreuzung ({crossingMotherPlantCultivar}).',
+  crossingMissingFatherCultivar:
+    'Der Kreuzung muss ein Vater-Cultivar zugewiesen sein, bevor ihren Mutterpflanzen Pollen zugeordnet werden können.',
   crossingPollenCultivarMismatch:
     'Das Cultivar der ausgewählten Pollen ({pollenCultivar}) entspricht nicht dem Vater-Cultivar der Kreuzung ({crossingFatherPlantCultivar}).',
 };

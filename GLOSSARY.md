@@ -88,7 +88,7 @@ One plant used as the mother in a crossing, together with the record of that pol
 _Avoid_: Female parent, pollination
 
 **Pollen**:
-A harvested batch of pollen from one cultivar, used to pollinate mother plants. The pollen of a mother plant must be of its crossing's father cultivar.
+A harvested batch of pollen from one cultivar, used to pollinate mother plants. The pollen of a mother plant must be of its crossing's father cultivar, so a mother plant can only have pollen if the father cultivar is known.
 _Avoid_: Pollen batch, father
 
 **Pedigree**:

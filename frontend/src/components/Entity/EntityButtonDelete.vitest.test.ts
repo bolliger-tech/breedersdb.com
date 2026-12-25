@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { QBtn, QCard } from 'quasar';
 import { CombinedError } from '@urql/core';
 import EntityButtonDelete from './EntityButtonDelete.vue';
@@ -8,6 +8,9 @@ import { addQuasarPlugins } from 'src/utils/testHelpers';
 import { i18n } from 'src/boot/i18n';
 
 addQuasarPlugins();
+
+// an open dialog has a timer that fails if it fires after the test file is done
+enableAutoUnmount(afterEach);
 
 const foreignKeyError = new CombinedError({
   graphQLErrors: [

@@ -12,13 +12,17 @@ describe('useSystemPrint', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
   function printAndParseFrame(str: string) {
     const { result: systemPrint, wrapper } = mountComposable(useSystemPrint);
+    // happy-dom logs an error for each iframe that it does not load
+    const frame = Object.assign(document.createElement('div'), { src: '' });
+    vi.spyOn(document, 'createElement').mockReturnValueOnce(frame);
     void systemPrint.print(str);
-    const src = document.querySelector('iframe')!.src;
+    const { src } = frame;
     wrapper.unmount();
 
     const html = decodeURIComponent(src.slice(src.indexOf(',') + 1));

@@ -114,4 +114,4 @@ Check the documentation in [deployment](../deployment/README.md).
   }
   ```
 
-- Regarding `forward_client_headers = true` in [actions.yaml](../backend/metadata/actions.yaml). This is only needed if the action here needs to be able to determine which user is making the request. For now this is only needed for `Me, SignIn`, and `SignOut`. The other actions are protected by the hasura permissions.
+- Set `forward_client_headers: true` on every action in [actions.yaml](../backend/metadata/actions.yaml), so that the handlers can read the session cookie.

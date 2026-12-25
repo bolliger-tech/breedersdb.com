@@ -23,6 +23,7 @@ actions:
     definition:
       kind: synchronous
       handler: '{{CLOUD_FUNCTION_URL}}/actions'
+      forward_client_headers: true
       headers:
         - name: X-Cloud-Function-Secret
           value_from_env: CLOUD_FUNCTION_SECRET
@@ -43,6 +44,7 @@ actions:
     definition:
       kind: synchronous
       handler: '{{CLOUD_FUNCTION_URL}}/actions'
+      forward_client_headers: true
       headers:
         - name: X-Cloud-Function-Secret
           value_from_env: CLOUD_FUNCTION_SECRET
@@ -53,6 +55,7 @@ actions:
     definition:
       kind: synchronous
       handler: '{{CLOUD_FUNCTION_URL}}/actions'
+      forward_client_headers: true
       headers:
         - name: X-Cloud-Function-Secret
           value_from_env: CLOUD_FUNCTION_SECRET

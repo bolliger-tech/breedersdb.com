@@ -1,55 +1,33 @@
 # CLAUDE.md — Frontend
 
-This file provides guidance to Claude Code (claude.ai/code) when working in `frontend/`. See the root [CLAUDE.md](../CLAUDE.md) for the overall architecture.
-
-## What this is
-
-The BreedersDB PWA: Quasar (Vue 3 + Vite + TypeScript) in Quasar CLI + Vite mode. urql GraphQL client, gql.tada for typed queries, vue-i18n, vue-router. Talks to Hasura at `/api/hasura/v1/graphql` and to the cloud-function at `/api/assets` (same origin via nginx in dev).
+The BreedersDB PWA: Quasar CLI with Vite (Vue 3 + TypeScript), urql, gql.tada for typed queries, vue-i18n, vue-router.
 
 ## Commands
 
-Run scripts with **bun** (`bun --bun run <script>`), with two exceptions the project warns about: production builds and unit tests are unreliable under bun — use `yarn`/node there.
+Run the `package.json` scripts with **bun**, except production builds and unit tests: these are unreliable under bun, so use **yarn** (node).
 
 ```bash
-bun --bun run dev          # dev server, HMR, PWA mode; sets VITE_BDB_VERSION from git HEAD
-bun --bun run lint         # eslint
-bun --bun run tsc          # vue-tsc type check (no emit)
-yarn run test:unit    # vitest (watch) — run with node, not bun
-yarn run test:unit:ci # vitest run (single pass)
-yarn build           # production build — use yarn; bun is flaky here
-yarn build:sentry    # build + upload sourcemaps to Sentry (before deploy)
-bun --bun run serve        # preview the production build on :9200
+bun --bun run dev          # dev server; open it through nginx at http://localhost
+bun --bun run lint
+bun --bun run tsc
+yarn test:unit:ci          # vitest, single pass (test:unit watches)
+bun run test:e2e           # Playwright; needs the running dev stack
+yarn build                 # production build
+yarn build:sentry          # build + upload sourcemaps to Sentry (before deploy)
 ```
 
-Requires the backend running first. Copy env with `cp .env.example .env.dev`.
+The dev server needs the running backend and `.env.dev` (`cp .env.example .env.dev`).
 
-## GraphQL is type-generated — regenerate after schema changes
+## Code
 
-Queries are written with `graphql()` from [src/graphql.ts](src/graphql.ts), which defines the custom scalar mappings (`date`, `float8`, `geography`, `citext`, `jsonb`, `timestamptz`, `uuid`). gql.tada infers types from the introspected schema, so after any backend migration/metadata change, with the backend running:
-
-```bash
-bun --bun run graphql:output   # regenerate gql.tada output (graphql-env.d.ts)
-```
-
-If types look stale or wrong after a backend change, this is almost always the fix.
-
-## Layout
-
-- [src/boot/](src/boot/) — Quasar boot files: `graphql-client.ts` (urql setup), `i18n.ts`, `sentry.ts`. App-wide init runs here.
-- [src/router/](src/router/) — `routes.ts` + `index.ts`.
-- [src/layouts/](src/layouts/) — `MainLayout` / `PageLayout` (authenticated) and `UnauthenticatedLayout`.
-- [src/pages/](src/pages/) and [src/components/](src/components/) — organized by domain entity (Cultivar, Plant, Crossing, Attribute, Attribution, Analyze, …). The **Analyze** module is the most complex; its correctness is covered by the manual plan in [TESTING.md](TESTING.md).
-- [src/composables/](src/composables/) and [src/utils/](src/utils/) — shared logic; prefer reusing these (e.g. `useEntityForm`, `useGetEntityById`, `attributeUtils`, `columnTypes`) over re-implementing.
-
-## Printing
-
-Label printing goes through [src/composables/print/](src/composables/print/): `usePrint` dispatches to either `useSystemPrint` (browser print) or `usePrintBridge`. The **print bridge** is a local HTTP service (default `localhost:3333`, configured in Settings) that the browser calls directly to send raw ZPL to network/USB label printers — `GET /printers`, `POST /print` with an `X-Printer-Id` header. See [../print-bridge/CLAUDE.md](../print-bridge/CLAUDE.md) for the protocol and a mock server.
+- Write queries with `graphql()` from [src/graphql.ts](src/graphql.ts), which maps the custom scalars. If types look stale after a backend change, regenerate them (see the root [CLAUDE.md](../CLAUDE.md)).
+- [src/pages/](src/pages/) and [src/components/](src/components/) are organized by domain entity.
+- Look for an existing helper in [src/composables/](src/composables/) and [src/utils/](src/utils/) before you write one (e.g. `useEntityForm`, `useGetEntityById`, `attributeUtils`, `columnTypes`).
+- i18n strings live in [src/i18n/](src/i18n/) (en-US, de-CH). Crowdin syncs them through the `l10n.yml` workflow.
+- Label printing: `usePrint` in [src/composables/print/](src/composables/print/) dispatches to the browser print or to the print bridge. For the bridge's protocol and a mock server, see [../print-bridge/CLAUDE.md](../print-bridge/CLAUDE.md).
 
 ## Testing
 
-Unit tests are co-located with components as `*.vitest.test.ts` (vitest). Playwright e2e tests live in [e2e/](e2e/) (`bun run test:e2e`, requires the running dev stack); they are self-seeding via the Hasura admin API — see [TESTING.md](TESTING.md) and [e2e/COVERAGE.md](e2e/COVERAGE.md). Maintain and extend the suite with the `e2e` skill. The manual plan in TESTING.md remains the source of truth for Analyze/attribution behavior.
-
-## Conventions
-
-- i18n strings live in [src/i18n/](src/i18n/) (en-US, de-CH) and are managed via Crowdin (`crowdin.yml`); the repo's `l10n.yml` workflow syncs them.
-- The PWA service worker lives in `src-pwa/`; mind the HMR quirk documented in the README.
+- **Unit tests** are co-located with the code as `*.vitest.test.ts`.
+- **E2e tests** live in [e2e/](e2e/) and seed their own data. Use the `e2e` skill to fix or extend them. [e2e/COVERAGE.md](e2e/COVERAGE.md) tracks what is covered, [TESTING.md](TESTING.md) describes the setup.
+- **Analyze** is the most complex module. The manual plan in [TESTING.md](TESTING.md) is the source of truth for its behavior and for attributions.

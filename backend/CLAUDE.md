@@ -1,70 +1,52 @@
 # CLAUDE.md — Backend
 
-This file provides guidance to Claude Code (claude.ai/code) when working in `backend/`. See the root [CLAUDE.md](../CLAUDE.md) for the overall architecture.
+The GraphQL API: Hasura GraphQL Engine (v2.x) over PostgreSQL ≥16. **There is no hand-written application code here.** Two things define the API:
 
-## What this is
+- **SQL migrations** ([migrations/Postgres/](migrations/Postgres/)) — schema, functions, triggers, and views.
+- **Hasura metadata** ([metadata/](metadata/)) — table tracking, relationships, permissions, actions, REST endpoints, cron triggers.
 
-The GraphQL API: a Hasura GraphQL Engine (v2.x) over PostgreSQL ≥16. **There is no hand-written application code here.** The API surface is defined by two things:
+Logic that can't live in Postgres or Hasura (auth, file handling) goes in the [cloud-function](../cloud-function/).
 
-- **SQL migrations** ([migrations/Postgres/](migrations/Postgres/)) — the database schema, functions, triggers, and views.
-- **Hasura metadata** ([metadata/](metadata/)) — table tracking, relationships, permissions, actions, REST endpoints, cron triggers, etc.
+## Commands
 
-Imperative logic that can't live in Postgres/Hasura (auth, image handling) lives in the [cloud-function](../cloud-function/), which Hasura calls as an **action handler** and **auth webhook** (see [metadata/actions.yaml](metadata/actions.yaml)).
-
-## Setup & common commands
-
-Requires Docker (Compose V2) and the Hasura CLI. Copy env with `cp .env.example .env`; set `HASURA_GRAPHQL_ADMIN_SECRET` and `CLOUD_FUNCTION_SECRET` to match the frontend and cloud-function `.env` files.
+First-time setup is in the [README](README.md).
 
 ```bash
 docker compose up -d
 hasura metadata apply
 hasura migrate apply
 hasura metadata apply        # applied twice on purpose — ordering deps
+
+scripts/admin-gql.sh '<query>' ['<variables json>']   # query or change data as admin
 ```
 
-Console: http://localhost/api/hasura/console (admin secret in `.env`). To query or change data from the shell, use `scripts/admin-gql.sh '<query>' ['<variables json>']`. Auth-dependent operations also require the cloud-function running; pure admin-secret queries do not.
-
-If the cloud-function is started **after** the backend, re-run `docker compose up -d` in `backend/` so Nginx picks up the now-reachable auth webhook.
+Queries with the admin secret work without the cloud-function; everything that needs a user session requires it.
 
 ## Changing the schema
 
-Use `hasura migrate create <name> --database-name Postgres` to scaffold a migration under [migrations/Postgres/](migrations/Postgres/), fill in `up.sql`, then `hasura migrate apply`. Migrations are **forward-only** — delete the generated `down.sql`.
+1. Scaffold with `hasura migrate create <name> --database-name Postgres`. Migrations are **forward-only**: fill in `up.sql` and delete the generated `down.sql`.
+2. Update the metadata YAML: `metadata/databases/Postgres/tables/` for table tracking, relationships and permissions, `metadata/actions.*` for actions.
+3. Put GraphQL descriptions in the metadata (`configuration.comment` / `configuration.column_config.<column>.comment` in the table YAML). Hasura ≥2.51 does not expose Postgres `COMMENT ON` to API consumers.
+4. Apply with `hasura migrate apply` and `hasura metadata apply`.
+5. Add or adjust the test of the table in [tests/tests/](tests/tests/), also when only permissions change.
+6. Regenerate the frontend's GraphQL types (see the root [CLAUDE.md](../CLAUDE.md)).
 
-Schema changes usually need matching updates to the Hasura metadata YAML in [metadata/](metadata/) (table tracking in `databases/Postgres/tables/`, plus relationships, permissions, actions as needed), applied with `hasura metadata apply`.
+CI regenerates the database UML on push; don't run `docs/generate-uml.sh` locally.
 
-GraphQL descriptions come **only from metadata** (`configuration.comment` / `configuration.column_config.<column>.comment` in the table YAML). Since Hasura v2.51, Postgres `COMMENT ON` is no longer exposed in the schema — put the description in metadata (a SQL comment alone is invisible to API consumers).
+## Attributions and Analyze
 
-**After any schema change, regenerate the frontend's GraphQL types** (`bun --bun run graphql:output` in `frontend/`).
-
-## Domain & key tables
-
-Entities form a hierarchy: `crossings` → `lots` → `cultivars` → `plant_groups` → `plants` (plus `plant_rows`, `orchards`, `rootstocks`, `graftings`, `mother_plants`, `pollen`). Typed `attributes` are grouped into `attribution_forms` and recorded as `attributions` against entities.
-
-- **`cached_attributions`** denormalizes all attribution data into one table for fast Analyze queries. It was a materialized view, changed to a table for update performance (see [docs/database.md](docs/database.md) and PR #245). Full rebuild: run the `refresh_cached_attributions` mutation.
-- **`logged_actions`** provides audit logging.
-
-Read [docs/database.md](docs/database.md) before changing attribution/analyze behavior. The DB UML is regenerated by the [`database-uml.yml`](../.github/workflows/database-uml.yml) GitHub Action on push — no need to run `docs/generate-uml.sh` locally.
+Analyze reads from **`cached_attributions`**, a table that denormalizes all attribution data. Read [docs/database.md](docs/database.md) before you change attribution or Analyze behavior. To rebuild the table, run the `refresh_cached_attributions` mutation.
 
 ## Demo data
 
-Realistic, breeder-approved example data (glossary: _demo data_, not "seeds") for the deployed demo instance and the docs.
-
-- [seeds/Postgres/](seeds/Postgres/) — the data as plain SQL with explicit IDs (label IDs derive from them). Edit it by hand. It excludes users, tokens and the lookup tables the migrations fill. Never run a bare `hasura seed apply`: always load via `load.sh`.
-- [demo/assets/](demo/assets/) — the photos and attachments it references, laid out like the bucket (`images/`, `attachments/`).
-- [demo/load.sh](demo/load.sh) — runs [demo/reset.sql](demo/reset.sql) (truncates every `public` table except a keep list) and the seed in one transaction. Refuses unless the target database is named `demo` or `test` and its migrations match the local ones.
-- [demo/run.sh](demo/run.sh) — local demo: Hasura on the `demo` database, cloud-function on `demo-bucket` (preloaded from `demo/assets`, so the monthly prune can't delete dev files), then `load.sh` and the `tester@breedersdb.com` user.
-- The deployed demo is reset by `ansible/reset-demo.yaml` in the deploy repo, which calls `load.sh` and rsyncs `demo/assets`.
-
-A migration that breaks the demo data fails [tests/tests/demo_data.test.ts](tests/tests/demo_data.test.ts): then fix the SQL in `seeds/Postgres/` (and update the expected counts when you add data).
+Read [docs/demo-data.md](docs/demo-data.md) before you touch `seeds/` or `demo/`, or when `demo_data.test.ts` fails, which means that a migration broke the demo data. Load the seeds only through `demo/load.sh`, never with a bare `hasura seed apply`.
 
 ## Tests
 
-GraphQL API tests run with bun's (jest-compatible) test runner against a **separate test database** that the script creates/clears.
+The tests run with bun's test runner against a **separate test database** that the script creates and clears.
 
 ```bash
-./tests/run.sh           # full run (sets up the test env)
-./tests/run.sh --quick   # reuse existing test DB (faster; not safe after schema changes)
-./tests/run.sh --help    # extra args pass through to `bun test`
+./tests/run.sh           # full run
+./tests/run.sh --quick   # reuse the test DB: faster, but not after schema changes; leaves Hasura on the test DB
+./tests/run.sh tests/tests/cultivars.test.js   # one file; other args also pass through to `bun test`
 ```
-
-Test files live in [tests/tests/](tests/tests/), one per table/concern (e.g. `cultivars.test.js`, `cached_attributions.test.js`, `auth.test.ts`). When you add a table or change permissions, add/adjust the matching test there.

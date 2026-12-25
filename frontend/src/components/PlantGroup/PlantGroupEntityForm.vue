@@ -65,8 +65,7 @@ import { useEntityForm } from 'src/composables/useEntityForm';
 import CultivarSelect from '../Cultivar/CultivarSelect.vue';
 import PlantGroupNameInputs from './PlantGroupNameInputs.vue';
 import type { PlantGroupModalEditProps } from './PlantGroupModalEdit.vue';
-import { useQuery } from '@urql/vue';
-import { graphql } from 'src/graphql';
+import { useMotherPlantsCount } from 'src/composables/useMotherPlantsCount';
 
 export interface PlantGroupEntityFormProps {
   plantGroup: PlantGroupModalEditProps['plantGroup'];
@@ -115,25 +114,11 @@ const {
   fetching: fetchingMotherPlantsCount,
   stale: motherPlantsCountStale,
   error: motherPlantsCountError,
-} = useQuery({
-  query: graphql(`
-    query MotherPlantsWithPlantGroupCount($plant_group_id: Int!) {
-      mother_plants_aggregate(
-        where: { plant: { plant_group_id: { _eq: $plant_group_id } } }
-      ) {
-        aggregate {
-          count
-        }
-      }
-    }
-  `),
-  variables: {
-    plant_group_id: 'id' in props.plantGroup ? props.plantGroup.id : -1,
-  },
-  pause: !('id' in props.plantGroup),
-  requestPolicy: 'cache-and-network',
-  context: { additionalTypenames: ['mother_plants'] },
-});
+} = useMotherPlantsCount(
+  'id' in props.plantGroup
+    ? { plant: { plant_group_id: { _eq: props.plantGroup.id } } }
+    : undefined,
+);
 
 const hasMotherPlants = computed(
   () =>

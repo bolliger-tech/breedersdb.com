@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
+  expectNotLoading,
   expectRowGone,
   expectLabelIdShownSearchableAndPrintable,
   formField,
@@ -11,9 +12,14 @@ import {
   selectOption,
 } from './support/locators';
 import type { Seeder } from './support/seed';
-import { failQuery, holdQuery, isQuery } from './support/queries';
+import {
+  failQuery,
+  holdQuery,
+  openEditFormUntilQuery,
+  waitForQueryResponse,
+} from './support/queries';
 
-const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsWithPollenCount';
+const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsCount';
 const IMMUTABLE_CULTIVAR_MESSAGE =
   'Cultivar cannot be changed, once the pollen is used in a mother plant.';
 
@@ -104,11 +110,7 @@ test('a changed cultivar of pollen is validated once the mother plants are loade
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
 
   await page.goto(`/#/pollen/${pollen.id}`);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   const field = formField(page, 'Cultivar');
   await selectOption(page, field, otherCultivar.display_name);
   await saveButton(page).click();
@@ -154,12 +156,10 @@ test('a changed cultivar of pollen is validated with the refreshed instead of th
 
   // cache that there are no mother plants
   await page.goto(`/#/pollen/${pollen.id}`);
-  const countLoaded = page.waitForResponse((response) =>
-    isQuery(response.request(), MOTHER_PLANTS_COUNT_QUERY),
-  );
+  const countLoaded = waitForQueryResponse(page, MOTHER_PLANTS_COUNT_QUERY);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await countLoaded;
-  await expect(field.locator('.q-spinner')).toHaveCount(0);
+  await expectNotLoading(field);
   await navigateInApp(page, '/pollen');
   await expectDialogClosed(page);
 
@@ -171,11 +171,7 @@ test('a changed cultivar of pollen is validated with the refreshed instead of th
 
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await navigateInApp(page, `/pollen/${pollen.id}`);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await selectOption(page, field, otherCultivar.display_name);
   await saveButton(page).click();
 

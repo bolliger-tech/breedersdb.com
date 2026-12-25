@@ -10,7 +10,11 @@ import {
   save,
   selectOption,
 } from './support/locators';
-import { failQuery, holdQuery, isQuery } from './support/queries';
+import {
+  failQuery,
+  holdQuery,
+  openEditFormUntilQuery,
+} from './support/queries';
 
 const MOTHER_PLANTS_QUERY = 'MotherPlants';
 
@@ -144,11 +148,7 @@ test('saved parents are not editable while the mother plants load', async ({
   const release = await holdQuery(page, MOTHER_PLANTS_QUERY);
 
   await page.goto(`/#/crossings/${crossing.id}`);
-  const mothersRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await mothersRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_QUERY);
   const motherInput = formField(page, 'Mother Cultivar').locator('input');
   const fatherInput = formField(page, 'Father Cultivar').locator('input');
   await expectLocked(motherInput, mother.display_name);
@@ -191,11 +191,7 @@ test('saved parents are not editable while cached mother plants are refreshed', 
 
   const release = await holdQuery(page, MOTHER_PLANTS_QUERY);
   await navigateInApp(page, `/crossings/${crossing.id}`);
-  const mothersRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await mothersRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_QUERY);
   await expectLocked(motherInput, mother.display_name);
   await expectLocked(fatherInput, father.display_name);
 

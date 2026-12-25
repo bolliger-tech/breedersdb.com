@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import {
   expectDialogClosed,
+  expectNotLoading,
   expectRowGone,
   formField,
   listRow,
@@ -9,9 +10,14 @@ import {
   saveButton,
   selectOption,
 } from './support/locators';
-import { failQuery, holdQuery, isQuery } from './support/queries';
+import {
+  failQuery,
+  holdQuery,
+  openEditFormUntilQuery,
+  waitForQueryResponse,
+} from './support/queries';
 
-const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsWithPlantCount';
+const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsCount';
 const IMMUTABLE_CULTIVAR_MESSAGE =
   'The plant is used as a mother plant. It can only be moved to a group of the same cultivar.';
 
@@ -123,11 +129,7 @@ test('moving a plant to another cultivar is validated once the mother plants are
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
 
   await page.goto(`/#/plants/${plant.id}`);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   const field = formField(page, 'Group');
   await selectOption(page, field, otherGroup.display_name);
   await saveButton(page).click();
@@ -135,6 +137,31 @@ test('moving a plant to another cultivar is validated once the mother plants are
   release();
   await expect(field).toContainText(IMMUTABLE_CULTIVAR_MESSAGE);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
+});
+
+test('a mother plant can be moved to another group of its cultivar', async ({
+  page,
+  seed,
+}) => {
+  const { groups, plants } = await seed.hierarchy({ groups: 2 });
+  const plant = plants[0]!;
+  const sameCultivarGroup = groups[1]!;
+  await seed.motherPlant({ plantId: plant.id });
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await selectOption(
+    page,
+    formField(page, 'Group'),
+    sameCultivarGroup.display_name,
+  );
+  await save(page);
+  await expectDialogClosed(page);
+
+  await page.goto(`/#/plants/${plant.id}`);
+  await expect(page.locator('.q-dialog')).toContainText(
+    sameCultivarGroup.display_name,
+  );
 });
 
 test('a plant without mother plants is moved to another cultivar once they are loaded', async ({
@@ -168,12 +195,10 @@ test('moving a plant to another cultivar is validated with the refreshed instead
 
   // cache that there are no mother plants
   await page.goto(`/#/plants/${plant.id}`);
-  const countLoaded = page.waitForResponse((response) =>
-    isQuery(response.request(), MOTHER_PLANTS_COUNT_QUERY),
-  );
+  const countLoaded = waitForQueryResponse(page, MOTHER_PLANTS_COUNT_QUERY);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await countLoaded;
-  await expect(field.locator('.q-spinner')).toHaveCount(0);
+  await expectNotLoading(field);
   await navigateInApp(page, '/plants');
   await expectDialogClosed(page);
 
@@ -182,11 +207,7 @@ test('moving a plant to another cultivar is validated with the refreshed instead
 
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await navigateInApp(page, `/plants/${plant.id}`);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await selectOption(page, field, otherGroup.display_name);
   await saveButton(page).click();
 

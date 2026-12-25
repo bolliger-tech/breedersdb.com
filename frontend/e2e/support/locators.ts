@@ -83,6 +83,10 @@ export async function selectOption(
   }
 }
 
+export async function expectNotLoading(scope: Page | Locator): Promise<void> {
+  await expect(scope.locator('.q-spinner')).toHaveCount(0);
+}
+
 // The save control in entity modals: a plain button, or the main section of a
 // split dropdown when print / new-from-template actions exist. Both expose
 // role=button named "Save" in a fresh browser context (the split button's
@@ -101,7 +105,7 @@ export function saveButton(scope: Page | Locator): Locator {
 // save-during-validation race.
 export async function save(scope: Page | Locator): Promise<void> {
   const dialog = 'page' in scope ? scope : scope.locator('.q-dialog');
-  await expect(dialog.locator('.q-spinner')).toHaveCount(0);
+  await expectNotLoading(dialog);
   await saveButton(scope).click();
 }
 

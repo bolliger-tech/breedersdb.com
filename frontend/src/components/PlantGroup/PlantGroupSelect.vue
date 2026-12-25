@@ -55,8 +55,6 @@ import { focusInView } from 'src/utils/focusInView';
 import PlantGroupSelectAutocreate from './PlantGroupSelectAutocreate.vue';
 import type { ComponentExposed } from 'vue-component-type-helpers';
 
-export type PlantGroupSelectPlantGroup = typeof plantGroup.value;
-
 export interface PlantGroupSelectProps {
   required?: boolean;
   includeId?: number | undefined;

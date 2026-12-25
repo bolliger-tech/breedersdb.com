@@ -16,9 +16,13 @@ import {
   save,
   selectOption,
 } from './support/locators';
-import { failQuery, holdQuery, isQuery } from './support/queries';
+import {
+  failQuery,
+  holdQuery,
+  openEditFormUntilQuery,
+} from './support/queries';
 
-const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsWithPlantGroupCount';
+const MOTHER_PLANTS_COUNT_QUERY = 'MotherPlantsCount';
 
 // Full CRUD through the UI: readonly label id, cultivar select, free-text
 // name segment ("Breeding name", <= 25 chars) with async uniqueness check.
@@ -87,11 +91,7 @@ test('the cultivar of a saved group is not editable while the mother plants load
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
 
   await page.goto(`/#/groups/${group.id}`);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   const input = formField(page, 'Cultivar').locator('input');
   await expectLocked(input, cultivar.display_name);
 
@@ -121,11 +121,7 @@ test('the cultivar of a saved group is not editable while a cached number of mot
 
   const release = await holdQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await navigateInApp(page, groupPath);
-  const countRequested = page.waitForRequest((request) =>
-    isQuery(request, MOTHER_PLANTS_COUNT_QUERY),
-  );
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await countRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_COUNT_QUERY);
   await expectLocked(input, cultivar.display_name);
 
   release();

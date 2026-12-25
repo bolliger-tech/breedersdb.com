@@ -64,8 +64,7 @@ import type { InputRef } from 'src/composables/useEntityForm';
 import { useEntityForm } from 'src/composables/useEntityForm';
 import { useIsUnique } from 'src/composables/useIsUnique';
 import CultivarSelect from '../Cultivar/CultivarSelect.vue';
-import { useQuery } from '@urql/vue';
-import { graphql } from 'src/graphql';
+import { useMotherPlantsCount } from 'src/composables/useMotherPlantsCount';
 import { useValidationRule } from 'src/composables/useValidationRule';
 
 export interface PollenEntityFormProps {
@@ -114,21 +113,9 @@ const { isUnique: isNameUnique, fetching: fetchingNameUnique } = useIsUnique({
   existingId: ('id' in props.pollen && props.pollen.id) || undefined,
 });
 
-const motherPlantsCountQuery = useQuery({
-  query: graphql(`
-    query MotherPlantsWithPollenCount($pollen_id: Int!) {
-      mother_plants_aggregate(where: { pollen_id: { _eq: $pollen_id } }) {
-        aggregate {
-          count
-        }
-      }
-    }
-  `),
-  variables: { pollen_id: 'id' in props.pollen ? props.pollen.id : -1 },
-  pause: !('id' in props.pollen),
-  requestPolicy: 'cache-and-network',
-  context: { additionalTypenames: ['mother_plants'] },
-});
+const motherPlantsCountQuery = useMotherPlantsCount(
+  'id' in props.pollen ? { pollen_id: { _eq: props.pollen.id } } : undefined,
+);
 
 const { fetching: fetchingMotherPlantsCount } = motherPlantsCountQuery;
 

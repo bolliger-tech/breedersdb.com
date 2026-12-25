@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import { uploadPhoto, walkToForm } from './support/attribute-flow';
 import {
@@ -8,6 +8,7 @@ import {
   save,
   selectOption,
 } from './support/locators';
+import { failQuery, holdQuery } from './support/queries';
 
 // The database enforces an attribute's cardinality (see
 // docs/adr/0001-attribute-cardinality-enforced-in-database.md); the attribution
@@ -22,17 +23,8 @@ async function saveAttribution(page: Page): Promise<void> {
   );
 }
 
-// handles the form's check for recorded values of unique attributes
-async function routeUniqueValuesCheck(
-  page: Page,
-  handle: (route: Route) => Promise<void>,
-): Promise<void> {
-  await page.route('**/api/hasura/v1/graphql', (route) =>
-    route.request().postData()?.includes('ExistingUniqueAttributionValues')
-      ? handle(route)
-      : route.fallback(),
-  );
-}
+// the form's check for recorded values of unique attributes
+const UNIQUE_VALUES_QUERY = 'ExistingUniqueAttributionValues';
 
 // after a save with repeat target 1 the stepper returns to the entity picker
 async function pickCultivarAgain(page: Page, name: string): Promise<void> {
@@ -235,15 +227,7 @@ test('a loading hint shows while the recorded values are checked', async ({
   const form = await seed.attributionForm([{ id: attribute.id }]);
   const cultivar = await seed.cultivar();
 
-  // hold the check until the loading hint was seen
-  let releaseCheck = () => {};
-  const checkReleased = new Promise<void>(
-    (resolve) => (releaseCheck = resolve),
-  );
-  await routeUniqueValuesCheck(page, async (route) => {
-    await checkReleased;
-    await route.fallback();
-  });
+  const releaseCheck = await holdQuery(page, UNIQUE_VALUES_QUERY);
 
   await walkToForm(page, form.name, cultivar.display_name);
   const hint = formField(page, attribute.name).locator(
@@ -264,10 +248,7 @@ test('a failed check shows on the unique inputs', async ({ page, seed }) => {
   const form = await seed.attributionForm([{ id: attribute.id }]);
   const cultivar = await seed.cultivar();
 
-  // a GraphQL error, as network errors are retried
-  await routeUniqueValuesCheck(page, (route) =>
-    route.fulfill({ json: { errors: [{ message: 'E2E failure' }] } }),
-  );
+  await failQuery(page, UNIQUE_VALUES_QUERY);
 
   await walkToForm(page, form.name, cultivar.display_name);
   await expect(

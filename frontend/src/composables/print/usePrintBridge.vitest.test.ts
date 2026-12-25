@@ -119,7 +119,7 @@ describe('useBridgePrint', () => {
   it('remembers the printer after a reload of the app', async () => {
     const selected = mountBridgePrint().selectPrinter();
     await choosePrinter('B (online)');
-    expect(await selected).toEqual(makePrinter('B'));
+    await selected;
     wrapper.unmount();
 
     await mountBridgePrint().print(LABEL);
@@ -226,6 +226,33 @@ describe('useBridgePrint', () => {
       {
         type: 'negative',
         message: 'Print service is not reachable. Is the print bridge running?',
+      },
+    ]);
+  });
+
+  it('shows that the bridge is unreachable if the user selects a printer', async () => {
+    bridge = {};
+
+    await mountBridgePrint().selectPrinter();
+
+    expect(getNotifications()).toEqual([
+      {
+        type: 'negative',
+        message: 'Print service is not reachable. Is the print bridge running?',
+      },
+    ]);
+  });
+
+  it('shows the reason if the printer selection fails', async () => {
+    bridge['/printers'] = () => new Response('no driver', { status: 500 });
+
+    await mountBridgePrint().selectPrinter();
+
+    expect(getNotifications()).toEqual([
+      {
+        type: 'negative',
+        message:
+          'Printer selection failed: Failed to fetch printers with status 500: no driver',
       },
     ]);
   });

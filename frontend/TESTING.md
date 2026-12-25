@@ -13,10 +13,8 @@ end-to-end system tests.
 Based on [vitest](https://vitest.dev/).
 
 ```bash
-yarn test:unit
+bun --bun run test:unit
 ```
-
-Bun is currently not supported. Use node instead.
 
 The tests are co-located with the components and have the same name as the
 component with the `.vitest.test.ts` extension.

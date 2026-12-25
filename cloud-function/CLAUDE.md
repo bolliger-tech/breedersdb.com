@@ -1,58 +1,26 @@
 # CLAUDE.md — Cloud Function
 
-This file provides guidance to Claude Code (claude.ai/code) when working in `cloud-function/`. See the root [CLAUDE.md](../CLAUDE.md) for the overall architecture.
+A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. [src/index.ts](src/index.ts) routes by the first URL segment.
 
-## What this is
+## Rules and gotchas
 
-A single Google Cloud Function (functions-framework) that is the **only imperative backend code** in the project. It serves two roles for Hasura — **auth webhook** and **action handler** — plus public image asset serving. In dev it runs on `:8090`, fronted by nginx at `/api/internal` (private) and `/api/assets` (public).
-
-## Request routing
-
-One HTTP entry point, [src/index.ts](src/index.ts), routes by the first URL segment:
-
-| Segment                       | Handler                          | Purpose                                          |
-| ----------------------------- | -------------------------------- | ------------------------------------------------ |
-| `authenticate-hasura-request` | `auth/authenticateHasuraRequest` | Hasura auth webhook — resolves session variables |
-| `actions`                     | `actions.ts` → `handleActions`   | Hasura action handler (auth/user mutations)      |
-| `events`                      | `events.ts` → `handleEvents`     | Hasura event triggers                            |
-| `upload/images`               | `images/upload`                  | Image upload                                     |
-| `upload/attachments`          | `attachments/upload`             | Attachment upload                                |
-| `images/*`                    | `images/download`                | Public image serving (resized/cached)            |
-| `attachments/*`               | `attachments/download`           | Public attachment serving                        |
-| `health`                      | inline                           | Health check (`🫛🌱🌳🍎`)                        |
-
-## Auth model
-
-- `handleActions` requires `validateBackendAuth` (the shared `CLOUD_FUNCTION_SECRET`) — actions are only callable by Hasura, not the public.
-- Actions are dispatched by `body.action.name` to handlers in [src/auth/](src/auth/): `InsertUser`, `SignIn`, `SignOut`, `Me`, `ChangePassword`, `SendPasswordResetMail`, `ResetPassword`, `CreatePersonalAccessToken`.
-- `forward_client_headers = true` is set in [../backend/metadata/actions.yaml](../backend/metadata/actions.yaml) only for actions that must know the current user (`Me`, `SignIn`, `SignOut`); the rest rely on Hasura permissions.
-- The **first user** is created by running the `InsertUser` mutation against Hasura with the admin secret (see README).
-
-## Layout
-
-- [src/auth/](src/auth/) — one file per action + the validators (`validateBackendAuth`, `validateFrontendAuth`, `validatePersonalAccessToken`).
-- [src/images/](src/images/) — `upload`, `download`, `cache`, `prune` (uses `sharp` for resizing, `@google-cloud/storage` for the bucket).
-- [src/attachments/](src/attachments/) — `upload`, `download`, `prune`. Only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).
-- The db stores the file name without the folder: images in `attribution_values.text_value` (`PHOTO` attributes) or `attribution_values.photo_note`, attachments in `attribution_values.text_value` (`ATTACHMENT` attributes).
-- [src/lib/](src/lib/) — shared helpers: `config` (env validation), `crypto`/`personalAccessToken` (`libsodium`, `jose`), `cookies`, `email` (`nodemailer`), `storage`, `rateLimited`, `errors`, `fetch`.
-- `config.ts` **fails fast on startup** if any required env var is missing (`HASURA_GRAPHQL_URL/ADMIN_SECRET`, `CLOUD_FUNCTION_SECRET/URL`, `PASSWORD_RESET_*`, `EMAIL_*`). When adding config, add the validation there too.
+- **Actions and events** are callable only by Hasura: `validateBackendAuth` checks the shared `CLOUD_FUNCTION_SECRET`. [src/actions.ts](src/actions.ts) dispatches actions by name to one file per action in [src/auth/](src/auth/).
+- **Status codes:** Hasura accepts only 2xx and 4xx from actions. Throw `ErrorWithStatus` with a 4xx code.
+- **`forward_client_headers: true`** in [../backend/metadata/actions.yaml](../backend/metadata/actions.yaml) passes the browser's `Cookie` and `Authorization` headers to the action. Set it only if the handler reads `ctx.req.headers`, e.g. to validate the session cookie. To get only the caller's id or role, use `ctx.sessionVariables`, which Hasura always sends.
+- **Config:** [src/lib/config.ts](src/lib/config.ts) fails on startup if a required env var is missing. Add the check there when you add a required variable.
+- **File names:** the db stores the file name without the folder. Images are in `attribution_values.text_value` (`PHOTO` attributes) or `attribution_values.photo_note`, attachments in `attribution_values.text_value` (`ATTACHMENT` attributes).
+- **Attachments:** only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).
 
 ## Commands
 
-Copy env with `cp .env.example .env` (`HASURA_GRAPHQL_ADMIN_SECRET` and `CLOUD_FUNCTION_SECRET` must match the backend).
+This package uses **npm**, unlike the frontend. First-time setup and creating the first user (`InsertUser`) are in the [README](README.md).
 
 ```bash
-docker compose up --watch --build   # dev with file watching
-npm run dev                          # nodemon + functions-framework on :8090
-npm run build                        # tsc → dist/
-npm test                             # build + unit tests (node:test, test/*.test.ts against dist/)
-./dev/test.sh                        # smoke test: signIn → query → PAT → image upload/resize → attachment upload/download → signOut → password reset
+docker compose up --watch --build   # dev on :8090, with mailpit and fake-gcs-server
+npm test                            # build + unit tests (node:test, test/*.test.ts against dist/)
+./dev/test.sh                       # smoke test of auth, uploads and password reset; prompts for email and password (empty = tester account)
 ```
 
-This package uses **npm** (it has its own `package-lock.json`), unlike the frontend. Health: http://localhost:8090/health. Set `LOG_REQUESTS=true` in `.env` then restart (the `.env` is not watched) to log requests/responses.
-
-After a restart of the container run `docker exec nginx nginx -s reload`.
-
-`docker compose` also starts **mailpit** (mail sink, read it at http://localhost:8025) and **fake-gcs-server** (assets bucket, `localhost:4443`, persisted in the `gcs_data` volume).
-
-Hasura only accepts 2xx/4xx responses from the function — error handling throws `ErrorWithStatus` with an appropriate code rather than 5xx.
+- After a restart of the container, run `docker exec nginx nginx -s reload`.
+- Health: http://localhost:8090/health. Set `LOG_REQUESTS=true` in `.env` to log requests and responses.
+- Sent mails land in mailpit (http://localhost:8025). The assets bucket is fake-gcs-server (`localhost:4443`).

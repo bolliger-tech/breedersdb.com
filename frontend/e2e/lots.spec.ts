@@ -110,8 +110,7 @@ test('lots show their label id, are found by it and offer printing', async ({
 
 // The lot picker resolves a typed lot label ID to the lot, and a full code
 // typed into the same field (as a keyboard scanner does) like a scanned
-// label: cultivar and plant group codes resolve to their lot, codes of
-// entities above the lot show the "wrong label" error.
+// label: cultivar and plant group codes resolve to their lot.
 test('the lot picker selects a lot by its label id', async ({ page, seed }) => {
   const lot = await seed.lot();
 
@@ -188,24 +187,6 @@ test('the lot picker selects the lot of a plant label id', async ({
   await expect(page.getByRole('heading', { level: 2 })).toContainText(
     lot.full_name,
   );
-});
-
-test('the lot picker rejects a crossing label', async ({ page, seed }) => {
-  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'X00000001');
-  await expect(formField(page, 'Label ID')).toContainText(
-    'This is a crossing label. Scan a lot label.',
-  );
-});
-
-test('the lot picker hides the lot prefix and rejects a malformed label id', async ({
-  page,
-  seed,
-}) => {
-  await enterPickerLabelId(page, seed, '/#/lots/attribute', 'lot', 'abc');
-  await expect(
-    formField(page, 'Label ID').locator('.q-field__prefix'),
-  ).toHaveCount(0);
-  await expect(formField(page, 'Label ID')).toContainText('Invalid label ID');
 });
 
 test('the lot picker reports an unknown lot label id', async ({

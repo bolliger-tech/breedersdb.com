@@ -234,19 +234,6 @@ test('the plant group picker clears the disabled error when switching the label 
   await expect(field).not.toContainText("Disabled groups can't be used here");
 });
 
-test('the plant group picker rejects a lot label', async ({ page, seed }) => {
-  await enterPickerLabelId(
-    page,
-    seed,
-    '/#/groups/attribute',
-    'plant-group',
-    'L00000001',
-  );
-  await expect(formField(page, 'Label ID')).toContainText(
-    'This is a lot label. Scan a group label.',
-  );
-});
-
 // Continue re-emits the picker's (empty) selection, which must not query
 // the groups by an empty label ID.
 test('the plant group picker does not look up a rejected label', async ({

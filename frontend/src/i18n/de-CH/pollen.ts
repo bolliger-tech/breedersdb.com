@@ -8,5 +8,7 @@ export const pollen = {
   validation: {
     immutableCultivar:
       'Cultivar kann nicht mehr geändert werden, sobald die Pollen von einer Mutterpflanze referenziert wurden.',
+    motherPlantsLoadError:
+      'Die Mutterpflanzen dieser Pollen konnten nicht geladen werden, das Cultivar kann darum nicht geändert werden.',
   },
 };

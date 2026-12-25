@@ -10,5 +10,7 @@ export const pollen = {
   validation: {
     immutableCultivar:
       'Cultivar cannot be changed, once the pollen is used in a mother plant.',
+    motherPlantsLoadError:
+      "Failed to load the pollen's mother plants, therefore the cultivar can't be changed.",
   },
 };

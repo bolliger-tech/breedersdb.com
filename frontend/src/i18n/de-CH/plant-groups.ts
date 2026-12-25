@@ -19,6 +19,8 @@ export const plantGroups = {
   hints: {
     immutableCultivar:
       'Cultivar kann nicht mehr geändert werden, sobald eine Pflanze dieser Gruppe als Mutterpflanze verwendet wird.',
+    motherPlantsLoadError:
+      'Die Mutterpflanzen dieser Gruppe konnten nicht geladen werden, dieser Wert kann darum nicht geändert werden.',
   },
   explainer: {
     examples: 'Beispiele:',

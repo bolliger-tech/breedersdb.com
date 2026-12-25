@@ -25,12 +25,7 @@
     v-model="data.cultivar_id"
     required
     :loading="fetchingMotherPlantsCount"
-    :rules="[
-      (val: CultivarSelectCultivar | null | undefined) =>
-        val?.id === pollen.cultivar_id ||
-        !motherPlantsCount ||
-        t('pollen.validation.immutableCultivar'),
-    ]"
+    :rules="[immutableCultivarRule]"
   />
   <EntityInput
     :ref="(el) => (refs.dateHarvested = el as InputRef | null)"
@@ -59,7 +54,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import { ref, computed } from 'vue';
+import { ref } from 'vue';
 import EntityInput from '../Entity/Edit/EntityInput.vue';
 import { watch } from 'vue';
 import { makeModalPersistentSymbol } from '../Entity/modalProvideSymbols';
@@ -68,10 +63,8 @@ import type { PollenModalEditProps } from './PollenModalEdit.vue';
 import type { InputRef } from 'src/composables/useEntityForm';
 import { useEntityForm } from 'src/composables/useEntityForm';
 import { useIsUnique } from 'src/composables/useIsUnique';
-import type { CultivarSelectCultivar } from '../Cultivar/CultivarSelect.vue';
 import CultivarSelect from '../Cultivar/CultivarSelect.vue';
-import { useQuery } from '@urql/vue';
-import { graphql } from 'src/graphql';
+import { useMotherPlantsCount } from 'src/composables/useMotherPlantsCount';
 import { useValidationRule } from 'src/composables/useValidationRule';
 
 export interface PollenEntityFormProps {
@@ -120,26 +113,26 @@ const { isUnique: isNameUnique, fetching: fetchingNameUnique } = useIsUnique({
   existingId: ('id' in props.pollen && props.pollen.id) || undefined,
 });
 
-const { data: motherPlantsCountData, fetching: fetchingMotherPlantsCount } =
-  useQuery({
-    query: graphql(`
-      query MotherPlantsWithPollenCount($pollen_id: Int!) {
-        mother_plants_aggregate(where: { pollen_id: { _eq: $pollen_id } }) {
-          aggregate {
-            count
-          }
-        }
-      }
-    `),
-    variables: { pollen_id: 'id' in props.pollen ? props.pollen.id : -1 },
-    pause: !('id' in props.pollen),
-    requestPolicy: 'cache-and-network',
-    context: { additionalTypenames: ['mother_plants'] },
-  });
+const motherPlantsCountQuery = useMotherPlantsCount(
+  'id' in props.pollen ? { pollen_id: { _eq: props.pollen.id } } : undefined,
+);
 
-const motherPlantsCount = computed(() => {
-  return motherPlantsCountData.value?.mother_plants_aggregate?.aggregate?.count;
-});
+const { fetching: fetchingMotherPlantsCount } = motherPlantsCountQuery;
+
+async function immutableCultivarRule(val: { id: number } | null | undefined) {
+  if (!('id' in props.pollen) || val?.id === props.pollen.cultivar_id) {
+    return true;
+  }
+
+  // resolves once the current count is loaded or failed to load
+  const { data, error } = await motherPlantsCountQuery;
+  if (error.value) return t('pollen.validation.motherPlantsLoadError');
+
+  return (
+    data.value?.mother_plants_aggregate.aggregate?.count === 0 ||
+    t('pollen.validation.immutableCultivar')
+  );
+}
 
 const { defaultDateValidationRule } = useValidationRule();
 </script>

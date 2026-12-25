@@ -3,33 +3,20 @@ import {
   expectDialogClosed,
   expectRowGone,
   expectLabelIdShownSearchableAndPrintable,
+  expectLocked,
   formField,
   listRow,
   navigateInApp,
   save,
   selectOption,
 } from './support/locators';
-import type { Locator, Page, Request } from '@playwright/test';
+import {
+  failQuery,
+  holdQuery,
+  openEditFormUntilQuery,
+} from './support/queries';
 
-function isMotherPlantsQuery(request: Request) {
-  return Boolean(request.postData()?.includes('query MotherPlants('));
-}
-
-// Holds back the mother plants of the crossing form until released.
-async function holdMotherPlantsQuery(page: Page) {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/v1/graphql', async (route) => {
-    if (isMotherPlantsQuery(route.request())) await released;
-    await route.continue();
-  });
-  return release;
-}
-
-async function expectLocked(input: Locator, value: string) {
-  await expect(input).toHaveValue(value);
-  await expect(input).toBeDisabled();
-}
+const MOTHER_PLANTS_QUERY = 'MotherPlants';
 
 // Full CRUD through the UI: mother/father cultivar selects plus a name
 // restricted to 8 chars of [-_\w] with an async uniqueness validator.
@@ -158,12 +145,10 @@ test('saved parents are not editable while the mother plants load', async ({
     motherCultivarId: mother.id,
     fatherCultivarId: father.id,
   });
-  const release = await holdMotherPlantsQuery(page);
+  const release = await holdQuery(page, MOTHER_PLANTS_QUERY);
 
   await page.goto(`/#/crossings/${crossing.id}`);
-  const mothersRequested = page.waitForRequest(isMotherPlantsQuery);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await mothersRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_QUERY);
   const motherInput = formField(page, 'Mother Cultivar').locator('input');
   const fatherInput = formField(page, 'Father Cultivar').locator('input');
   await expectLocked(motherInput, mother.display_name);
@@ -204,11 +189,9 @@ test('saved parents are not editable while cached mother plants are refreshed', 
     pollenId: pollen.id,
   });
 
-  const release = await holdMotherPlantsQuery(page);
+  const release = await holdQuery(page, MOTHER_PLANTS_QUERY);
   await navigateInApp(page, `/crossings/${crossing.id}`);
-  const mothersRequested = page.waitForRequest(isMotherPlantsQuery);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await mothersRequested;
+  await openEditFormUntilQuery(page, MOTHER_PLANTS_QUERY);
   await expectLocked(motherInput, mother.display_name);
   await expectLocked(fatherInput, father.display_name);
 
@@ -231,13 +214,7 @@ test('saved parents stay locked if the mother plants fail to load', async ({
     motherCultivarId: mother.id,
     fatherCultivarId: father.id,
   });
-  await page.route('**/v1/graphql', async (route) => {
-    if (isMotherPlantsQuery(route.request())) {
-      await route.fulfill({ json: { errors: [{ message: 'failed' }] } });
-    } else {
-      await route.continue();
-    }
-  });
+  await failQuery(page, MOTHER_PLANTS_QUERY);
 
   await page.goto(`/#/crossings/${crossing.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();

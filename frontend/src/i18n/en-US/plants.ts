@@ -40,6 +40,8 @@ export const plants = {
   validation: {
     immutableCultivar:
       'The plant is used as a mother plant. It can only be moved to a group of the same cultivar.',
+    motherPlantsLoadError:
+      "Failed to load the plant's mother plants, therefore the cultivar can't be changed.",
   },
 
   hints: {

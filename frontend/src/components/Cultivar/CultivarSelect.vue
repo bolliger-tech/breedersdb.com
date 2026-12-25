@@ -27,8 +27,6 @@ import EntitySelect from '../Entity/Edit/EntitySelect.vue';
 import { focusInView } from 'src/utils/focusInView';
 import type { ComponentExposed } from 'vue-component-type-helpers';
 
-export type CultivarSelectCultivar = typeof cultivar.value;
-
 export interface CultivarSelectProps {
   required?: boolean;
   label?: string;

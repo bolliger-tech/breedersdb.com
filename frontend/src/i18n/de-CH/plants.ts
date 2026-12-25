@@ -38,6 +38,8 @@ export const plants = {
   validation: {
     immutableCultivar:
       'Die Pflanze wird als Mutterpflanze verwendet. Sie kann nur in eine Gruppe desselben Cultivars verschoben werden.',
+    motherPlantsLoadError:
+      'Die Mutterpflanzen dieser Pflanze konnten nicht geladen werden, das Cultivar kann darum nicht geändert werden.',
   },
   hints: {
     labelId:

@@ -1,4 +1,4 @@
-import { enterPickerLabelId } from './support/attribute-flow';
+import { enterPickerLabelId, walkToEntityStep } from './support/attribute-flow';
 import { expect, test } from './support/fixtures';
 import type { Page } from '@playwright/test';
 import type { Seeder } from './support/seed';
@@ -168,19 +168,25 @@ test('the plant group picker reads a short number as a plant label id on request
     group.label_id,
   );
 
-  await enterPickerLabelId(
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  await walkToEntityStep(
     page,
-    seed,
     '/#/groups/attribute',
     'plant-group',
-    shortLabelId,
+    'label-id',
+    form.name,
   );
+  // check before the lookup: a found group advances to the next step, which
+  // removes the switch
   await expect(
     formField(page, 'Label type').getByRole('button', {
       name: 'Plant',
       exact: true,
     }),
   ).toHaveAttribute('aria-pressed', 'true');
+  await field.locator('input').fill(shortLabelId);
+  await field.locator('input').press('Enter');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     group.label_id,
   );

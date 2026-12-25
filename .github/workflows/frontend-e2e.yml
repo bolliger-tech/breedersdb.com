@@ -8,6 +8,7 @@ on:
       - 'frontend/**'
       - 'backend/**'
       - 'cloud-function/**'
+      - '!**/*.md'
       - '.github/workflows/frontend-e2e.yml'
       - '.github/actions/**'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'frontend/**'
       - 'backend/**'
       - 'cloud-function/**'
+      - '!**/*.md'
       - '.github/workflows/frontend-e2e.yml'
       - '.github/actions/**'
 
@@ -30,6 +32,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # a failure in one shard must not hide the results of the other
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     steps:
       - name: Checkout code
@@ -68,6 +75,7 @@ jobs:
         run: yarn build
         env:
           NODE_OPTIONS: '--max_old_space_size=4096'
+          SKIP_BUILD_CHECKS: 'true'
         working-directory: ./frontend
 
       # nginx reaches the frontend via host.docker.internal, so bind 0.0.0.0.
@@ -80,13 +88,13 @@ jobs:
         working-directory: ./frontend
 
       - name: Run e2e tests
-        run: yarn test:e2e
+        run: yarn test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: ./frontend
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: frontend/playwright-report
           retention-days: 7

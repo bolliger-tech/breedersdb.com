@@ -114,6 +114,8 @@ export default defineConfig((ctx) => {
         [
           'vite-plugin-checker',
           {
+            // CI runs tsc and lint as separate steps
+            enableBuild: !process.env.SKIP_BUILD_CHECKS,
             vueTsc: true,
             eslint: {
               lintCommand:

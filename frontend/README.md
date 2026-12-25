@@ -10,7 +10,7 @@ mode using the Quasar CLI with Vite and TypeScript.
 1. Install [bun](https://bun.sh) OR [node](nodejs.org) with [nvm](https://github.com/nvm-sh/nvm) and [yarn](https://yarnpkg.com/).
 
    > [!NOTE]
-   > Support for bun is experimental. Currently node and yarn are recommended.
+   > Use bun for development and yarn for production builds.
 
 1. Create `.env`:
 

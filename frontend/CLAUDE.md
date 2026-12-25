@@ -4,13 +4,13 @@ The BreedersDB PWA: Quasar CLI with Vite (Vue 3 + TypeScript), urql, gql.tada fo
 
 ## Commands
 
-Run the `package.json` scripts with **bun**, except production builds and unit tests: these are unreliable under bun, so use **yarn** (node).
+Use **bun** for development and **yarn** for production builds, which are unreliable under bun.
 
 ```bash
 bun --bun run dev          # dev server; open it through nginx at http://localhost
 bun --bun run lint
 bun --bun run tsc
-yarn test:unit:ci          # vitest, single pass (test:unit watches)
+bun --bun run test:unit:ci # vitest, single pass (test:unit watches)
 bun run test:e2e           # Playwright; needs the running dev stack
 yarn build                 # production build
 yarn build:sentry          # build + upload sourcemaps to Sentry (before deploy)

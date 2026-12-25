@@ -12,9 +12,7 @@ import {
 // (It seems like chrome writes them asynchronously to the url)
 let pendingQueryArgs: LocationQuery = {};
 
-export function useQueryArg<
-  T extends string | string[] | number | number[] | boolean | boolean[],
->({
+export function useQueryArg<T extends string | string[] | number | boolean>({
   key,
   defaultValue,
   replace = false,

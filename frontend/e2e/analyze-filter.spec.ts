@@ -3,7 +3,8 @@ import { addBaseFilterRule, openAnalyzePage } from './support/analyze';
 
 // Build a base filter rule in the UI (cultivar name equals X) and assert the
 // GraphQL query/variables the app generates, via the hidden debug block in
-// AnalyzeResult.vue. DB-independent.
+// AnalyzeResult.vue. DB-independent. The filter logic itself is unit-tested
+// (filterToQuery etc.); the e2e specs only cover the integration.
 test('a filter rule built in the UI lands in the generated query', async ({
   page,
 }) => {

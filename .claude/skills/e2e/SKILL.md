@@ -23,7 +23,7 @@ ask, don't guess.
 - `audit` — compare the app against the test titles and report the gaps; writes
   no files.
 
-## Pre-flight (every invocation)
+## Pre-flight (`fix` and `extend`)
 
 1. Read the `frontend/e2e/support/` helpers.
 2. Verify the stack is up: `curl -sf http://localhost/`,
@@ -35,10 +35,10 @@ ask, don't guess.
    A type or lint error in ANY file (including `e2e/**`) fails every test
    with the vite-plugin-checker message (`e2e/support/checker-overlay.ts`):
    fix that error first; the specs are not at fault.
-3. Establish the baseline: `cd frontend && bun run test:e2e`. For `extend` and
-   `audit` it must be green before you change anything — if it is not, switch
-   to `fix` (or report) first; never build on a red baseline. For `fix`, the
-   red baseline is the work item.
+3. Establish the baseline: `cd frontend && bun run test:e2e`. For `extend`
+   it must be green before you change anything — if it is not, switch to `fix`
+   (or report) first; never build on a red baseline. For `fix`, the red
+   baseline is the work item.
 
 ## Mode: fix
 
@@ -105,9 +105,8 @@ Report per case: what the spec covers, anything blocked, any app bugs found.
 Writes no files — the output is a gap report.
 
 1. Enumerate the app surface: routes in `frontend/src/router/routes.ts` (and
-   the pages/components they mount) vs the test titles from
-   `bunx playwright test --list`. Titles are short: open the spec before you
-   report a gap in a feature it touches.
+   the pages/components they mount) vs the listed test titles. Titles are
+   short: open the spec before you report a gap in a feature it touches.
 2. Check recent history: `git log --since='3 months ago'` on `frontend/src/` —
    features added or changed without a matching spec change are candidates.
 3. Report the gaps, most valuable first, recommending `/e2e extend <feature>`

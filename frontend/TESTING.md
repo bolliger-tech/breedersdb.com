@@ -53,9 +53,7 @@ and selector helpers from `e2e/support/locators.ts`.
 `en-US` so assertions on text do not depend on the test account's saved
 language.
 
-What is covered and what is still open is tracked in
-[e2e/COVERAGE.md](e2e/COVERAGE.md); the `e2e` skill
-(`.claude/skills/e2e/SKILL.md`) maintains and extends the suite.
+[e2e/CLAUDE.md](e2e/CLAUDE.md) has the rules for writing and fixing specs.
 
 ## Manual
 

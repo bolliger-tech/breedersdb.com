@@ -173,8 +173,8 @@ const hasMotherPlantsWithPollen = computed(
       .length,
 );
 
-// Until the current mother plants are known, a saved parent could be changed and
-// then get locked with the changed value.
+// Lock a saved parent until the current mother plants are known. Else it could
+// be changed and then get locked with the changed value.
 const areMotherPlantsUnknown = computed(
   () =>
     'id' in props.crossing &&

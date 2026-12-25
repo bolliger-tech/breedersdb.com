@@ -6,7 +6,7 @@ A single Google Cloud Function (functions-framework), the **only imperative back
 
 - **Actions and events** are callable only by Hasura: `validateBackendAuth` checks the shared `CLOUD_FUNCTION_SECRET`. [src/actions.ts](src/actions.ts) dispatches actions by name to one file per action in [src/auth/](src/auth/).
 - **Status codes:** Hasura accepts only 2xx and 4xx from actions. Throw `ErrorWithStatus` with a 4xx code.
-- **`forward_client_headers: true`** in [../backend/metadata/actions.yaml](../backend/metadata/actions.yaml) is only for actions that must know the calling user. Hasura permissions protect the others.
+- **`forward_client_headers: true`** in [../backend/metadata/actions.yaml](../backend/metadata/actions.yaml) passes the browser's `Cookie` and `Authorization` headers to the action. Set it only if the handler reads `ctx.req.headers`, e.g. to validate the session cookie. To get only the caller's id or role, use `ctx.sessionVariables`, which Hasura always sends.
 - **Config:** [src/lib/config.ts](src/lib/config.ts) fails on startup if a required env var is missing. Add the check there when you add a required variable.
 - **File names:** the db stores the file name without the folder. Images are in `attribution_values.text_value` (`PHOTO` attributes) or `attribution_values.photo_note`, attachments in `attribution_values.text_value` (`ATTACHMENT` attributes).
 - **Attachments:** only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).

@@ -23,7 +23,7 @@ type Printer = {
 
 export function useBridgePrint(url: string): UsePrintResultCommon & {
   type: typeof PRINT_SERVICE_TYPE_BRIDGE;
-  selectPrinter: () => Promise<Printer | null>;
+  selectPrinter: () => Promise<void>;
 } {
   const { fetchWithTimeout } = useFetch();
   const { t } = useI18n();
@@ -190,26 +190,41 @@ export function useBridgePrint(url: string): UsePrintResultCommon & {
         message: t('print.success', { printer: printer.id }),
       });
     } catch (error) {
-      const healthy = await bridgeIsHealthy();
-      if (!healthy) {
-        Notify.create({
-          type: 'negative',
-          message: t('print.serviceUnreachable'),
-        });
-        return;
-      }
+      await notifyFailure('print.failure', error);
+    }
+  }
+
+  async function selectPrinterWithUserFeedback() {
+    try {
+      await selectPrinter();
+    } catch (error) {
+      await notifyFailure('print.selectPrinterFailure', error);
+    }
+  }
+
+  async function notifyFailure(
+    messageKey: 'print.failure' | 'print.selectPrinterFailure',
+    error: unknown,
+  ) {
+    const healthy = await bridgeIsHealthy();
+    if (!healthy) {
       Notify.create({
         type: 'negative',
-        message: t('print.failure', {
-          error: error instanceof Error ? error.message : String(error),
-        }),
+        message: t('print.serviceUnreachable'),
       });
+      return;
     }
+    Notify.create({
+      type: 'negative',
+      message: t(messageKey, {
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    });
   }
 
   return {
     type: PRINT_SERVICE_TYPE_BRIDGE,
     print: printWithUserFeedback,
-    selectPrinter,
+    selectPrinter: selectPrinterWithUserFeedback,
   };
 }

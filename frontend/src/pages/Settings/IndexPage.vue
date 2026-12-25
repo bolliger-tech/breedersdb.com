@@ -28,7 +28,7 @@
       />
       <q-btn
         :label="t('settings.print.selectPrinter')"
-        @click="selectPrinter"
+        @click="printBridge.selectPrinter"
         color="primary"
         class="q-mt-sm"
       />
@@ -50,16 +50,6 @@ import { useQuasar } from 'quasar';
 const print = usePrint();
 
 const printBridge = print.type === PRINT_SERVICE_TYPE_BRIDGE ? print : null;
-
-async function selectPrinter() {
-  if (printBridge) {
-    try {
-      await printBridge.selectPrinter();
-    } catch (error) {
-      console.debug('No printer selected or an error occurred:', error);
-    }
-  }
-}
 
 const qrLabelTemplate = import.meta.env.VITE_LABEL_TEMPLATE_QR;
 const printBridgeUrl = import.meta.env.VITE_PRINT_SERVICE_URL;

@@ -17,7 +17,8 @@ import type { Seeder } from './support/seed';
 
 // Full CRUD through the UI: the form is composed via the "Add Field"
 // attribute picker; each picked field row carries a required flag
-// ("Warn if not filled out") and can be reordered by drag and drop.
+// ("Warn if not filled out"). Reordering is not exercised: it uses native HTML5
+// drag and drop.
 test('attribution forms can be created, viewed, edited and deleted', async ({
   page,
   seed,

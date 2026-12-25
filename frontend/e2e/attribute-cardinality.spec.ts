@@ -12,7 +12,8 @@ import {
 // The database enforces an attribute's cardinality (see
 // docs/adr/0001-attribute-cardinality-enforced-in-database.md); the attribution
 // form only hints at a collision: a blocked input is disabled, a replacing one
-// announces the replacement.
+// announces the replacement. A disabled input is `inert` with `aria-disabled`
+// on a wrapper, which toBeDisabled() on the control inside respects.
 
 async function saveAttribution(page: Page): Promise<void> {
   await page.locator('.attribute-form-save-btn .q-btn').click();

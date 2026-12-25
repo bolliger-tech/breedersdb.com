@@ -132,7 +132,9 @@ export async function addBaseFilterRule(
 // `search` narrows the option list (it must be a substring of the option's
 // internal label — the attribute name works); `name` is the exact visible
 // option text to pick, since attribute columns come with aggregation
-// variants like "Attribute > x Count". `name` defaults to `search`.
+// variants like "Attribute > x Count". `name` defaults to `search`. Does not
+// find disabled attributes: their "Disabled" badge is part of the option's
+// accessible name. Use searchResultColumn for them.
 export async function addResultColumn(
   page: Page,
   search: string,

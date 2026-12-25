@@ -29,5 +29,5 @@ The dev server needs the running backend and `.env.dev` (`cp .env.example .env.d
 ## Testing
 
 - **Unit tests** are co-located with the code as `*.vitest.test.ts`.
-- **E2e tests** live in [e2e/](e2e/) and seed their own data. Use the `e2e` skill to fix or extend them. [e2e/COVERAGE.md](e2e/COVERAGE.md) tracks what is covered, [TESTING.md](TESTING.md) describes the setup.
+- **E2e tests** live in [e2e/](e2e/) and seed their own data. Use the `e2e` skill to fix or extend them. [TESTING.md](TESTING.md) describes the setup.
 - **Analyze** is the most complex module. The manual plan in [TESTING.md](TESTING.md) is the source of truth for its behavior and for attributions.

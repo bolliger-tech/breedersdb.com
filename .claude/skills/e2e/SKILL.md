@@ -7,8 +7,8 @@ description: Maintain/extend the frontend Playwright e2e suite. Args:(fix|extend
 
 Maintain the frontend e2e suite: keep it green as the app evolves (`fix`),
 grow coverage for new or changed features (`extend`), and find coverage gaps
-(`audit`). The durable registry of what is covered is
-[frontend/e2e/COVERAGE.md](../../../frontend/e2e/COVERAGE.md).
+(`audit`). The specs are the only record of what is covered: list their titles
+with `bunx playwright test --list` in `frontend/` (needs no running stack).
 **Read [frontend/CLAUDE.md](../../../frontend/CLAUDE.md) and the e2e section of
 [frontend/TESTING.md](../../../frontend/TESTING.md) first** — they own the
 stack, commands and harness setup.
@@ -17,15 +17,15 @@ stack, commands and harness setup.
 ask, don't guess.
 
 - `fix` — run the suite, triage every failure, repair or report.
-- `extend <feature> [count]` — add coverage for a feature (a COVERAGE.md row,
-  an app feature name, or a described new case). `count` = how many coverage
-  rows to process this invocation (default 1).
-- `audit` — compare the app against COVERAGE.md and update the backlog; writes
-  no specs.
+- `extend <feature> [count]` — add coverage for a feature (an app feature name
+  or a described case). `count` = how many cases to process this invocation
+  (default 1).
+- `audit` — compare the app against the test titles and report the gaps; writes
+  no files.
 
 ## Pre-flight (every invocation)
 
-1. Read `frontend/e2e/COVERAGE.md` and the `frontend/e2e/support/` helpers.
+1. Read the `frontend/e2e/support/` helpers.
 2. Verify the stack is up: `curl -sf http://localhost/`,
    `http://localhost/api/hasura/healthz`, `http://localhost/api/internal/health`.
    When `localhost/` fails, start the nginx proxy: `docker compose up -d nginx`
@@ -51,28 +51,27 @@ ask, don't guess.
      per-spec waits. Reproduce flakes with `--repeat-each=6` (or repeated full
      runs) before the fix and prove the fix the same way.
    - **Intentional app change** — confirm it via `git log` / `git diff` on the
-     touched frontend source, then update the spec to assert the new behavior
-     and refresh the COVERAGE.md row's notes.
-   - **App regression** — do NOT code around it: record it under "App bugs
-     found by the loop" in COVERAGE.md (one-line repro), mark the row
-     `blocked (<reason>)` if the spec cannot run, and report. The human
-     decides.
+     touched frontend source, then update the spec to assert the new behavior.
+   - **App regression** — do NOT code around it: record it as a GitHub issue
+     with the repro and the failing test, unless an open issue already covers
+     it (see [issue-tracker.md](../../../docs/agents/issue-tracker.md); labels
+     `bug` and `needs-triage`), and report it. The human decides.
 3. Re-run fixed specs in isolation, then the full suite; `bun --bun run lint`
    and `bun --bun run tsc` clean.
 
 **Done when:** full suite green (or every remaining failure classified as app
-regression and reported), COVERAGE.md truthful.
+regression, with a GitHub issue, and reported).
 
 ## Mode: extend
 
-1. Locate or create the COVERAGE.md row(s): pick the matching section, add new
-   rows as `todo` (or set an existing row to `partial` when adding cases to
-   it). Respect the "Explicitly out of scope" list unless the user overrides.
-2. Then run the loop below, one row at a time, `count` rows max.
+1. Choose the cases: a described case is taken as is. For a feature name,
+   compare the feature's source with the specs that touch it and list the
+   missing cases, most valuable first.
+2. Then run the loop below, one case at a time, `count` cases max.
 
 ### The loop (non-negotiable rules)
 
-1. **One coverage row at a time.** Pick it, announce it, finish it (or mark it
+1. **One case at a time.** Pick it, announce it, finish it (or report it as
    blocked) before touching the next.
 2. **Read the page/component source before writing locators.** Follow the
    selector strategy in `e2e/support/locators.ts` (roles, pinned en-US label
@@ -95,28 +94,27 @@ regression and reported), COVERAGE.md truthful.
    (matching the existing convention in `src/components/Analyze/`) as a
    separate, minimal change — and flag it in your report.
 
-**Done when (per row):** spec green in isolation AND full suite green,
-`bun --bun run lint` and `bun --bun run tsc` clean, COVERAGE.md row updated
-(status, spec path, gotchas worth keeping).
-Report per row: what the spec covers, anything blocked, any app bugs found.
+**Done when (per case):** spec green in isolation AND full suite green,
+`bun --bun run lint` and `bun --bun run tsc` clean, gotchas worth keeping
+recorded in a comment at the helper or spec, or below if they apply to several
+specs.
+Report per case: what the spec covers, anything blocked, any app bugs found.
 
 ## Mode: audit
 
-Writes no specs — backlog upkeep and a gap report only.
+Writes no files — the output is a gap report.
 
 1. Enumerate the app surface: routes in `frontend/src/router/routes.ts` (and
-   the pages/components they mount) vs the features covered in COVERAGE.md.
-2. Check recent history: `git log` on `frontend/src/` since the newest spec
-   commit — features added or changed without a matching spec/COVERAGE.md
-   update are candidates.
-3. Update COVERAGE.md: add `todo` rows for uncovered features, flag rows whose
-   feature changed or disappeared (fix the row or note the mismatch). Respect
-   the "Explicitly out of scope" list.
-4. Report the gaps, most valuable first, recommending `/e2e extend <feature>`
+   the pages/components they mount) vs the test titles from
+   `bunx playwright test --list`. Titles are short: open the spec before you
+   report a gap in a feature it touches.
+2. Check recent history: `git log --since='3 months ago'` on `frontend/src/` —
+   features added or changed without a matching spec change are candidates.
+3. Report the gaps, most valuable first, recommending `/e2e extend <feature>`
    for each.
 
-**Done when:** COVERAGE.md reflects the current app and the report is
-delivered.
+**Done when:** every route and every candidate commit is either matched to a
+test or in the delivered report.
 
 ## Harness contract
 
@@ -156,7 +154,9 @@ delivered.
   "new analysis" filters seed themselves from localStorage. Fresh contexts
   start clean; within a test, earlier steps can prefill later ones.
 - **Required fields**: `formField()` does not match the label of a required
-  field (the label text is `"name *"`).
+  field (the label text is `"name *"`). The edit dialog of a recorded value
+  always marks its field as required: find the input in `.q-dialog`.
+- **Link buttons**: a `q-btn` with `to` has the role `link`, not `button`.
 - **Screenshots**: to look at a result, take a screenshot of the element
   (`locator.screenshot()`), not of the full page.
 - **Backend schema changes are out of scope** — report them instead.

@@ -1,4 +1,9 @@
-import { mount as VTUmount, type VueWrapper } from '@vue/test-utils';
+import {
+  flushPromises,
+  mount as VTUmount,
+  type VueWrapper,
+} from '@vue/test-utils';
+import type { DocumentNode, OperationDefinitionNode } from 'graphql';
 import { vi } from 'vitest';
 import {
   never,
@@ -15,6 +20,8 @@ import { i18n } from 'src/boot/i18n';
 import urql, { Client, CombinedError } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { LocalStorage, SessionStorage } from 'quasar';
+import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
+import { makeModalPersistentSymbol } from 'src/components/Entity/modalProvideSymbols';
 
 export type AsyncComponentWrapper = Omit<VueWrapper, 'exists'>;
 
@@ -51,6 +58,45 @@ export function mount(
   });
 }
 
+export function mountEntityForm(
+  EntityForm: Component,
+  options: {
+    urqlMock: Parameters<typeof createUrqlMockClient>[0];
+    props: Record<string, unknown>;
+  },
+) {
+  const TestComponent = defineComponent({
+    components: { EntityForm },
+    provide: { [makeModalPersistentSymbol as symbol]: () => {} },
+    data: () => ({ props: options.props }),
+    template: '<EntityForm v-bind="props" />',
+  });
+  return mount(TestComponent, { urqlMock: options.urqlMock }).getComponent(
+    EntityForm,
+  );
+}
+
+// Returns once all loaded responses are processed. The result stays pending if
+// the validation waits for a query.
+export async function startValidation(form: AsyncComponentWrapper) {
+  const validation: { result: boolean | 'pending' } = { result: 'pending' };
+  const { validate } = form.vm as unknown as {
+    validate: () => Promise<boolean>;
+  };
+  void validate().then((isValid) => (validation.result = isValid));
+  await flushPromises();
+  return validation;
+}
+
+// A form field by its label.
+export function getField(wrapper: AsyncComponentWrapper, label: string) {
+  const field = wrapper
+    .findAllComponents(BaseInputLabel)
+    .find((field) => field.get('.text-weight-bold').text() === label);
+  if (!field) throw new Error(`No field with label: ${label}`);
+  return field;
+}
+
 export function urqlResp<T = unknown>(data?: T): () => MockFnReturnType<T> {
   if (data instanceof CombinedError) {
     return () => fromValue({ error: data });
@@ -81,6 +127,25 @@ export type MockSubscription<T = unknown> = (
   query: Parameters<Client['executeQuery']>[0],
   opts?: Parameters<Client['executeQuery']>[1],
 ) => MockFnReturnType<T>;
+
+export function getOperationName({ query }: { query: DocumentNode }) {
+  return (query.definitions[0] as OperationDefinitionNode).name?.value;
+}
+
+// Answers each query by its operation name.
+export function mockQueries(responses: Record<string, MockQuery>): MockQuery {
+  return (request, opts) => {
+    const name = getOperationName(request);
+    const response = name && responses[name];
+    if (!response) throw new Error(`missing query mock for: ${name}`);
+    return response(request, opts);
+  };
+}
+
+// The response of useMotherPlantsCount().
+export function motherPlantsCount(count: number) {
+  return { mother_plants_aggregate: { aggregate: { count } } };
+}
 
 export function mockQuery(
   wrapper: VueWrapper | AsyncComponentWrapper,

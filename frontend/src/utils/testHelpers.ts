@@ -164,30 +164,6 @@ export function makeAttribute(overrides: Record<string, unknown> = {}) {
   };
 }
 
-export function mockQuery(
-  wrapper: VueWrapper | AsyncComponentWrapper,
-  mockFn: MockQuery,
-) {
-  const client = wrapper.vm.$.appContext.provides.$urql.value;
-  client.executeQuery = vi.fn(withPromise(mockFn));
-}
-
-export function mockMutation(
-  wrapper: VueWrapper | AsyncComponentWrapper,
-  mockFn: MockMutation,
-) {
-  const client = wrapper.vm.$.appContext.provides.$urql.value;
-  client.executeMutation = vi.fn(withPromise(mockFn));
-}
-
-export function mockSubscription(
-  wrapper: VueWrapper | AsyncComponentWrapper,
-  mockFn: MockSubscription,
-) {
-  const client = wrapper.vm.$.appContext.provides.$urql.value;
-  client.executeSubscription = vi.fn(withPromise(mockFn));
-}
-
 /**
  * urql decorates the sources returned by `executeQuery` / `executeMutation` /
  * `executeSubscription` with `toPromise()`, `then()` and `subscribe()` (see

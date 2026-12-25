@@ -8,6 +8,7 @@ on:
       - 'frontend/**'
       - 'backend/**'
       - 'cloud-function/**'
+      - '!**/*.md'
       - '.github/workflows/frontend-e2e.yml'
       - '.github/actions/**'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'frontend/**'
       - 'backend/**'
       - 'cloud-function/**'
+      - '!**/*.md'
       - '.github/workflows/frontend-e2e.yml'
       - '.github/actions/**'
 

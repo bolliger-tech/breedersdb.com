@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { walkToForm } from './support/attribute-flow';
+import { saveAttribution, walkToForm } from './support/attribute-flow';
 import {
   escapeRegExp,
   expectDialogClosed,
@@ -66,10 +66,7 @@ test('attachments are uploaded and linked on the entity view', async ({
     await field.locator('input[type="file"]').setInputFiles(file);
     await expect(field).toContainText(file.name);
   }
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const dialog = page.locator('.q-dialog');
@@ -179,10 +176,7 @@ async function recordAttachment(
   const field = formField(page, attributeName);
   await field.locator('input[type="file"]').setInputFiles(file);
   await expect(field).toContainText(file.name);
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 }
 
 test('the edit modal keeps, replaces and clears an attachment', async ({
@@ -281,10 +275,7 @@ test('editing an attribution in the form keeps its attachment', async ({
   const existingHref = await attachmentLink(field).getAttribute('href');
   const storedFile = existingHref!.match(/\?file=[0-9a-f]{64}\.pdf$/)?.[0];
   expect(storedFile).toBeTruthy();
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification').last()).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   const row = listRow(page, attribute.name);

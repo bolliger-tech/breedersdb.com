@@ -178,3 +178,9 @@ export async function selectFilterTerm(
   await expect(page.locator('.q-menu')).toHaveCount(0);
   return offered.map((text) => text.trim());
 }
+
+// The popup with the details of an attribution value in the result table. It
+// opens on hover or click of the value.
+export function valueDetails(page: Page): Locator {
+  return page.locator('.result-table-cell-attribution__overlay');
+}

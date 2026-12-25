@@ -1,5 +1,9 @@
 import { expect, test } from './support/fixtures';
-import { walkToForm } from './support/attribute-flow';
+import {
+  attributionSaveButton,
+  saveAttribution,
+  walkToForm,
+} from './support/attribute-flow';
 import { formField } from './support/locators';
 
 // In the field, the connection can drop while the user records attributions.
@@ -29,7 +33,7 @@ test('a failed save offline tells the user and keeps the entered value', async (
   await walkToForm(page, form.name, cultivar.display_name);
   const input = formField(page, attribute.name).locator('textarea');
   await input.fill(value);
-  const saveButton = page.locator('.attribute-form-save-btn .q-btn');
+  const saveButton = attributionSaveButton(page);
 
   await context.setOffline(true);
   await saveButton.click();
@@ -40,10 +44,7 @@ test('a failed save offline tells the user and keeps the entered value', async (
   await expect(page.locator('.q-notification')).toHaveCount(0);
 
   await context.setOffline(false);
-  await saveButton.click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   await expect(page.locator('.q-dialog')).toContainText(value);

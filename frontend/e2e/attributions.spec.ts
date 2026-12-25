@@ -1,5 +1,9 @@
 import { expect, test } from './support/fixtures';
-import { walkToForm } from './support/attribute-flow';
+import {
+  attributionSaveButton,
+  saveAttribution,
+  walkToForm,
+} from './support/attribute-flow';
 import {
   expectDialogClosed,
   expectRowGone,
@@ -126,10 +130,7 @@ test('editing an attribution in the form keeps its photo note', async ({
   await (await fileChooser).setFiles('e2e/assets/test.jpg');
   const preview = field.locator('.attribute-form-input-photo__preview');
   await expect(preview).toBeVisible();
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page
     .locator('.q-notification')
@@ -138,10 +139,7 @@ test('editing an attribution in the form keeps its photo note', async ({
   // the stored photo note is loaded into the form
   await expect(preview).toBeVisible();
   await expect(preview).toHaveAttribute('src', /\/api\/assets\/images\//);
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification').last()).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
   const row = listRow(page, attribute.name);
@@ -172,7 +170,7 @@ test('clearing a value keeps its note and blocks the save', async ({
   await expect(page.locator('.q-dialog')).toHaveCount(0);
   await expect(note).toHaveValue('hail damage');
 
-  await page.locator('.attribute-form-save-btn .q-btn').click();
+  await attributionSaveButton(page).click();
   const error = field.getByRole('alert');
   await expect(error).toHaveText(
     'Add a value or remove the note / photo for this attribute.',

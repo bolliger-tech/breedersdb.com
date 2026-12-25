@@ -1,6 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { uploadPhoto, walkToForm } from './support/attribute-flow';
+import {
+  saveAttribution,
+  uploadPhoto,
+  walkToForm,
+} from './support/attribute-flow';
 
 // View-modal content beyond the plain field table, exercised on the cultivar
 // view modal (the richest one): attributions incl. the photo gallery, and
@@ -26,10 +30,7 @@ test('attributions and photos render on the cultivar view modal', async ({
   // the photo can only be attributed through the UI upload
   await walkToForm(page, form.name, cultivar.display_name);
   await uploadPhoto(page, photo.name, 'e2e/assets/test.jpg');
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const dialog = page.locator('.q-dialog');

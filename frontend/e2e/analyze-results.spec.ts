@@ -5,12 +5,17 @@ import {
   addResultColumn,
   openAnalyzePage,
   selectFilterTerm,
+  valueDetails,
 } from './support/analyze';
-import { uploadPhoto, walkToForm } from './support/attribute-flow';
+import {
+  saveAttribution,
+  uploadPhoto,
+  walkToForm,
+} from './support/attribute-flow';
 import { listRow } from './support/locators';
 
-// Cultivars: filter by name, and by attribution text value with the exclusive (default) and non-exclusive ("include cultivars
-// without attributions") predicate.
+// The attribution filter is exclusive by default. The non-exclusive one includes
+// cultivars without attributions.
 
 test('name filter shows only the matching cultivar', async ({ page, seed }) => {
   const target = await seed.cultivar();
@@ -123,7 +128,6 @@ test('attribution values render and the column filter applies', async ({
     );
   }
 
-  // every typed value renders in its cell
   const row = listRow(page, cultivar.display_name);
   await expect(row).toHaveCount(1);
   await expect(
@@ -157,10 +161,7 @@ test('a photo value shows its photo', async ({ page, seed }) => {
   const cultivar = await seed.cultivar();
   await walkToForm(page, form.name, cultivar.display_name);
   await uploadPhoto(page, photo.name, 'e2e/assets/test.jpg');
-  await page.locator('.attribute-form-save-btn .q-btn').click();
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
+  await saveAttribution(page);
 
   await openAnalyzePage(page, '/#/cultivars/analyze/new');
   await addBaseFilterRule(
@@ -175,7 +176,7 @@ test('a photo value shows its photo', async ({ page, seed }) => {
   await expect(row).toHaveCount(1);
   await row.getByText('Photo', { exact: true }).click();
 
-  const image = page.locator('.result-table-cell-attribution__overlay img');
+  const image = valueDetails(page).locator('img');
   await expect(image).toBeVisible();
   // a broken image is visible too, but has no width
   await expect
@@ -265,7 +266,7 @@ test('group and plant attributions roll up to the cultivar', async ({
   const row = listRow(page, cultivar.display_name);
   await expect(row).toHaveCount(1);
   // the details of each value name the entity that it was recorded on
-  const details = page.locator('.result-table-cell-attribution__overlay');
+  const details = valueDetails(page);
   for (const [value, entityName] of [
     [cultivarText, cultivar.display_name],
     [groupText, groups[0]!.display_name],

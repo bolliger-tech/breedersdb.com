@@ -217,13 +217,16 @@ describe('useBridgePrint', () => {
     ]);
   });
 
-  it('shows an error if the bridge does not run', async () => {
+  it('shows that the bridge is unreachable if it does not run', async () => {
     bridge = {};
 
     await mountBridgePrint().print(LABEL);
 
     expect(getNotifications()).toEqual([
-      { type: 'negative', message: 'Print failed: Failed to fetch' },
+      {
+        type: 'negative',
+        message: 'Print service is not reachable. Is the print bridge running?',
+      },
     ]);
   });
 

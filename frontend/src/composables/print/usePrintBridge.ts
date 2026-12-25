@@ -179,30 +179,11 @@ export function useBridgePrint(url: string): UsePrintResultCommon & {
   }
 
   async function printWithUserFeedback(str: string) {
-    let printer: Printer | null;
     try {
-      printer = await getSelectedPrinter();
-      if (!printer) {
-        printer = await selectPrinter();
-      }
+      const printer = (await getSelectedPrinter()) ?? (await selectPrinter());
       if (!printer) {
         return;
       }
-    } catch (error) {
-      Notify.create({
-        type: 'negative',
-        message: t('print.failure', {
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      });
-      return;
-    }
-
-    if (!printer) {
-      return;
-    }
-
-    try {
       await print(str, printer.id);
       Notify.create({
         type: 'positive',

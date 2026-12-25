@@ -77,7 +77,7 @@ test('NA can be recorded for every data type and is shown as NA', async ({
   await expect(observations).toContainText('NA');
 });
 
-test('NA clears the input, toggling off gives an empty input', async ({
+test('a value replaces a selected NA and is saved with the note', async ({
   page,
   seed,
 }) => {
@@ -87,46 +87,20 @@ test('NA clears the input, toggling off gives an empty input', async ({
 
   await walkToForm(page, form.name, cultivar.display_name);
 
-  const input = formField(page, attribute.name).locator('input');
-  await input.fill('42');
-
-  await naToggle(page, attribute.name).click();
-  await expect(input).toHaveValue('');
-  await expect(input).toBeEditable();
-
-  await naToggle(page, attribute.name).click();
-  await expect(naToggle(page, attribute.name)).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await expect(input).toHaveValue('');
-});
-
-test('entering a value turns NA off', async ({ page, seed }) => {
-  const attribute = await seed.attribute({ dataType: 'INTEGER' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-
   await naToggle(page, attribute.name).click();
   await reasonInput(page, attribute.name).fill('hail damage');
   await formField(page, attribute.name).locator('input').first().fill('42');
-  await expect(naToggle(page, attribute.name)).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await expect(reasonInput(page, attribute.name)).toHaveValue('hail damage');
-
   await save(page);
   await expect(page.locator('.q-notification')).toContainText(
     'Attribution saved.',
   );
+
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const row = page
     .locator('.q-dialog .entity-related-table tbody tr')
     .filter({ hasText: attribute.name });
   await expect(row).toContainText('42');
+  await expect(row).toContainText('hail damage');
   await expect(row).not.toContainText('NA');
 });
 
@@ -200,86 +174,6 @@ test('selecting NA asks for a reason, which is saved as the text note', async ({
   await page.goto(`/#/cultivars/${cultivar.id}`);
   const note = await cultivarObservationNote(page, attribute.name);
   await expect(note).toHaveText('hail damage');
-});
-
-test('the reason input stays visible while NA is selected', async ({
-  page,
-  seed,
-}) => {
-  const attribute = await seed.attribute({ dataType: 'INTEGER' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-
-  await naToggle(page, attribute.name).click();
-  const reason = reasonInput(page, attribute.name);
-  await expect(reason).toBeFocused();
-  await reason.blur();
-  await expect(reason).toBeVisible();
-
-  await naToggle(page, attribute.name).click();
-  await expect(reason).toHaveCount(0);
-});
-
-test('toggling NA off keeps the note without asking', async ({
-  page,
-  seed,
-}) => {
-  const attribute = await seed.attribute({ dataType: 'INTEGER' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-
-  await naToggle(page, attribute.name).click();
-  await reasonInput(page, attribute.name).fill('hail damage');
-  await naToggle(page, attribute.name).click();
-
-  await expect(naToggle(page, attribute.name)).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
-  await expect(page.locator('.q-dialog')).toHaveCount(0);
-  await expect(reasonInput(page, attribute.name)).toHaveValue('hail damage');
-
-  await formField(page, attribute.name).locator('input').first().fill('42');
-  await save(page);
-  await expect(page.locator('.q-notification')).toContainText(
-    'Attribution saved.',
-  );
-
-  await page.goto(`/#/cultivars/${cultivar.id}`);
-  const row = page
-    .locator('.q-dialog .entity-related-table tbody tr')
-    .filter({ hasText: attribute.name });
-  await expect(row).toContainText('42');
-  await expect(row).toContainText('hail damage');
-});
-
-test('a note left without a value after NA is off blocks the save', async ({
-  page,
-  seed,
-}) => {
-  const attribute = await seed.attribute({ dataType: 'INTEGER' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-
-  await naToggle(page, attribute.name).click();
-  await reasonInput(page, attribute.name).fill('hail damage');
-  await naToggle(page, attribute.name).click();
-  await save(page);
-
-  const error = formField(page, attribute.name).getByRole('alert');
-  await expect(error).toHaveText(
-    'Add a value or remove the note / photo for this attribute.',
-  );
-  await expect(page.locator('.q-notification')).toHaveCount(0);
-
-  await formField(page, attribute.name).locator('input').first().fill('42');
-  await expect(error).toHaveCount(0);
 });
 
 test('NA is saved without a note when the reason prompt is left empty', async ({

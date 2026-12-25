@@ -147,6 +147,23 @@ export function motherPlantsCount(count: number) {
   return { mother_plants_aggregate: { aggregate: { count } } };
 }
 
+export function makeAttribute(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    name: 'Fruit count',
+    description: null,
+    data_type: 'INTEGER',
+    validation_rule: { min: 0, max: 100, step: 1 },
+    attribute_type: 'OBSERVATION',
+    cardinality: 'REPEATABLE',
+    disabled: false,
+    default_value: null,
+    legend: null,
+    enum_options: [],
+    ...overrides,
+  };
+}
+
 export function mockQuery(
   wrapper: VueWrapper | AsyncComponentWrapper,
   mockFn: MockQuery,

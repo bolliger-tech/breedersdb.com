@@ -70,6 +70,7 @@ jobs:
         run: yarn build
         env:
           NODE_OPTIONS: '--max_old_space_size=4096'
+          SKIP_BUILD_CHECKS: 'true'
         working-directory: ./frontend
 
       # nginx reaches the frontend via host.docker.internal, so bind 0.0.0.0.

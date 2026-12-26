@@ -1,7 +1,7 @@
 // ⚠️ EMAIL_REGEX is also used in cloud-function/src/lib/validation.ts
 // https://owasp.org/www-community/OWASP_Validation_Regex_Repository
 const EMAIL_REGEX =
-  /^[a-zA-Z0-9_+&-]+(?:\.[a-zA-Z0-9_+&-]+)*@(?:[a-zA-Z0-9-]+\.)*[a-zA-Z]{2,7}$/;
+  /^[a-zA-Z0-9_+&-]+(?:\.[a-zA-Z0-9_+&-]+)*@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,63}$/;
 
 // ⚠️ PASSWORD_REGEX is also used in cloud-function/src/lib/validation.ts
 // 8 characters if: uppercase+lowercase+number+special character

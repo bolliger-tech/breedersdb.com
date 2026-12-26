@@ -22,7 +22,7 @@ import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-v
 import { LocalStorage, QBtn, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import type { EntityPickerProps } from 'src/components/Entity/EntityPicker.vue';
-import { toKebabCase } from 'src/utils/stringUtils';
+import { getEntityPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
 import {
   closeModalSymbol,
   makeModalPersistentSymbol,
@@ -166,7 +166,7 @@ export function selectLabelIdInput(
   entityType: EntityPickerProps['entityType'],
 ) {
   LocalStorage.set(
-    `breedersdb-${toKebabCase(entityType)}-selector-input-method`,
+    getEntityPickerInputMethodStorageKey(entityType),
     'label-id',
   );
 }

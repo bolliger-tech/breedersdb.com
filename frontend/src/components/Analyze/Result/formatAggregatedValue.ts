@@ -98,7 +98,11 @@ function getMin(
   attributions: AnalyzeCachedAttributionsFields[],
   type: ColumnTypes,
 ) {
-  const min = Math.min(...getValuesAsNumbers(attributions, type));
+  const values = getValuesAsNumbers(attributions, type);
+  if (!values.length) {
+    return null;
+  }
+  const min = Math.min(...values);
   return type === ColumnTypes.Date ? new Date(min) : min;
 }
 
@@ -106,8 +110,12 @@ function getMax(
   attributions: AnalyzeCachedAttributionsFields[],
   type: ColumnTypes,
 ) {
-  const min = Math.max(...getValuesAsNumbers(attributions, type));
-  return type === ColumnTypes.Date ? new Date(min) : min;
+  const values = getValuesAsNumbers(attributions, type);
+  if (!values.length) {
+    return null;
+  }
+  const max = Math.max(...values);
+  return type === ColumnTypes.Date ? new Date(max) : max;
 }
 
 function getMean(

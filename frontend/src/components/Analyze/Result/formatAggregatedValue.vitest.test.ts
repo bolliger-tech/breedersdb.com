@@ -123,20 +123,13 @@ describe('formatAggregatedValue', () => {
     expect(aggregate('INTEGER', [4, NA], aggregation)).toBe(expected);
   });
 
-  it.each([Mean, Median, StdDev])(
+  it.each([Min, Max, Mean, Median, StdDev])(
     'is empty if all values are NA: %s',
     (aggregation) => {
       expect(aggregate('INTEGER', [NA, NA], aggregation)).toBe('');
+      expect(aggregate('RATING', [NA, NA], aggregation)).toBe('');
       expect(aggregate('FLOAT', [NA, NA], aggregation)).toBe('');
       expect(aggregate('DATE', [NA, NA], aggregation)).toBe('');
-    },
-  );
-
-  it.each([Min, Max])(
-    'is empty if all values of a number are NA: %s',
-    (aggregation) => {
-      expect(aggregate('INTEGER', [NA, NA], aggregation)).toBe('');
-      expect(aggregate('FLOAT', [NA, NA], aggregation)).toBe('');
     },
   );
 });

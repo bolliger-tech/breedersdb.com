@@ -21,7 +21,7 @@ entity "**analysis_base_tables**" {
   --
 }
 
-entity "**attribute_cardinalities**" {
+entity "**attribute_cardinalities**" #00ff0012 ##008800 {
   + ""enum"": //text [PK]//
   --
 }

@@ -1,23 +1,25 @@
-name: Backend Test
+name: API Test
 
 on:
   push:
     branches:
       - main
     paths:
+      - 'api-tests/**'
       - 'backend/**'
       - 'cloud-function/**'
       - '!**/*.md'
-      - '.github/workflows/backend-test.yml'
+      - '.github/workflows/api-test.yml'
       - '.github/actions/**'
   pull_request:
     branches:
       - main
     paths:
+      - 'api-tests/**'
       - 'backend/**'
       - 'cloud-function/**'
       - '!**/*.md'
-      - '.github/workflows/backend-test.yml'
+      - '.github/workflows/api-test.yml'
       - '.github/actions/**'
 
 # A push to a PR branch fires the pull_request event only; superseding pushes
@@ -44,8 +46,8 @@ jobs:
       - name: Install bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Install dependencies for backend/tests
-        run: bun install --cwd=backend/tests
+      - name: Install dependencies for api-tests
+        run: bun install --cwd=api-tests
 
-      - name: Run backend tests
-        run: ./backend/tests/run.sh --keep-test-db
+      - name: Run API tests
+        run: ./api-tests/run.sh --keep-test-db

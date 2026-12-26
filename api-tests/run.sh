@@ -27,7 +27,7 @@ Options:
   *           Any other options are passed to 'bun test'
 
 Description:
-  This script runs the tests for the backend service. It sets up a test
+  This script runs the tests against the running API. It sets up a test
   environment with a PostgreSQL database and a Hasura instance, applies the
   migrations, and runs the tests.
 
@@ -41,7 +41,7 @@ Description:
   '--keep-test-db' or '--quick' is given. This way, repeated '--quick' runs
   start the tests right away.
 
-  Test files can be given as paths (e.g. tests/tests/cultivars.test.js)
+  Test files can be given as paths (e.g. api-tests/database/cultivars.test.js)
   from any directory; they are rewritten to the path 'bun test' expects.
 
   It is just a wrapper around the 'bun test' command, so all the options for
@@ -65,7 +65,7 @@ function check_bun_installed() {
 }
 
 function ensure_postgres_is_running() {
-  cd "${base_dir}/.."
+  cd "${base_dir}/../backend"
 
   if ! docker compose ps | grep -q postgres; then
     echo "Starting PostgreSQL..."
@@ -83,10 +83,10 @@ EOF
 function prepare_test_environment() {
   echo "Preparing test environment..."
 
-  cd "${base_dir}/.."
+  cd "${base_dir}/../backend"
 
   # starting cloud function
-  docker compose --file="${base_dir}/../../cloud-function/docker-compose.yaml" up --build -d
+  docker compose --file="${base_dir}/../cloud-function/docker-compose.yaml" up --build -d
 
   # stop hasura
   docker compose stop hasura
@@ -119,7 +119,7 @@ EOF
 }
 
 function connect_hasura_to_test_database() {
-  cd "${base_dir}/.."
+  cd "${base_dir}/../backend"
   POSTGRES_DB=${postgresql_database} docker compose up -d hasura
   wait_for_hasura
 }
@@ -127,7 +127,7 @@ function connect_hasura_to_test_database() {
 # without POSTGRES_DB, docker compose falls back to the regular database
 function connect_hasura_to_regular_database() {
   echo "Switching Hasura back to the regular database..."
-  cd "${base_dir}/.."
+  cd "${base_dir}/../backend"
   env -u POSTGRES_DB docker compose up -d hasura
   wait_for_hasura
 }
@@ -153,10 +153,10 @@ function run_tests() {
 
   # only this variable, because others, such as NODE_ENV, would change the tests
   local password_reset_secret
-  password_reset_secret=$(bun --env-file="${base_dir}/../../cloud-function/.env" \
+  password_reset_secret=$(bun --env-file="${base_dir}/../cloud-function/.env" \
     --print 'process.env.PASSWORD_RESET_SECRET ?? ""')
   PASSWORD_RESET_SECRET="$password_reset_secret" \
-    bun --env-file="${base_dir}/../.env" test "${bun_args[@]}"
+    bun --env-file="${base_dir}/../backend/.env" test "${bun_args[@]}"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -165,7 +165,7 @@ while [ "$#" -gt 0 ]; do
     --quick) quick=1; keep_test_db=1; shift 1;;
     --keep-test-db) keep_test_db=1; shift 1;;
     *)
-      # bun test runs in tests/ and reads a path only if it starts with ./
+      # bun test runs in api-tests/ and reads a path only if it starts with ./
       arg_path=$([ -e "$1" ] && realpath "$1" || true)
       if [[ "$arg_path" == "${base_dir}"/* ]]; then
         bun_args+=(".${arg_path#"${base_dir}"}")
@@ -184,7 +184,7 @@ if [ "$keep_test_db" -eq 0 ]; then
   trap connect_hasura_to_regular_database EXIT
 fi
 
-cd "${base_dir}/.."
+cd "${base_dir}/../backend"
 if [ ! -d "${base_dir}/node_modules" ] \
   || [ "$quick" -eq 0 ] \
   || ! test_database_exists; then

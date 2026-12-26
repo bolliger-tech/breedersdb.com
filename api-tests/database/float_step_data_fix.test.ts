@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 // Tests the one-time data fix of the migration that adds the FLOAT step check (#378). It seeds the off-step FLOAT
 // values of the live data into a scratch database, migrated to the state before that migration, then applies it.
 
-const backendDir = `${import.meta.dir}/../..`;
+const backendDir = `${import.meta.dir}/../../backend`;
 const migrationsDir = `${backendDir}/migrations/Postgres`;
 const migration = '1797760853922_check_float_step';
 const database = 'float_step_data_fix';

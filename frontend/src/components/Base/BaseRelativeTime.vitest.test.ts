@@ -4,7 +4,6 @@ import { addQuasarPlugins, mount } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
-const MAX_TIMER_DELAY = 2_147_483_647;
 const ONE_MINUTE = 60 * 1000;
 const ONE_HOUR = 60 * ONE_MINUTE;
 const ONE_DAY = 24 * ONE_HOUR;
@@ -32,12 +31,12 @@ describe('BaseRelativeTime', () => {
     { age: 60 * ONE_DAY, expectedText: '2 mo. ago' },
     { age: 720 * ONE_DAY, expectedText: '2 yr. ago' },
   ])(
-    'limits the refresh delay to the maximum of a timer for "$expectedText"',
+    'limits the refresh delay to one day for "$expectedText"',
     ({ age, expectedText }) => {
       const { text, delay } = mountWithAge(age);
 
       expect(text).toBe(expectedText);
-      expect(delay).toBe(MAX_TIMER_DELAY);
+      expect(delay).toBe(ONE_DAY);
     },
   );
 

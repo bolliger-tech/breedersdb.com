@@ -35,9 +35,9 @@ const date = computed(() => {
   return props.timestamp ?? null;
 });
 
-// Timers store the delay as a signed 32-bit integer. A larger delay overflows,
-// and the timer can fire continuously.
-const MAX_TIMER_DELAY = 2_147_483_647;
+// Timers store the delay as a signed 32-bit integer. A delay of more than about
+// 24.8 days overflows, and the timer can fire continuously.
+const MAX_TIMER_DELAY = 24 * 60 * 60 * 1000;
 
 const { registerInterval, removeInterval } = useInterval();
 const refreshKey = ref(0);

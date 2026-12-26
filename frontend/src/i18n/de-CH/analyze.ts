@@ -14,9 +14,9 @@ export const analyze = {
   },
   filter: {
     attributionFilter:
-      'Kriterien filtern, um die Attribute (Zellenwerte) auszuwählen',
+      'Filterkriterien, um die Attributierungen (Zellenwerte) auszuwählen',
     baseFilter:
-      'Kriterien filtern, um die {entityName} (Tabellenzeilen) auszuwählen',
+      'Filterkriterien, um die {entityName} (Tabellenzeilen) auszuwählen',
     attribute: 'Attribut',
     noFilter:
       'Kein Filter definiert. Alle {entity} werden angezeigt. Klicke auf den Plus-Button, um Filterkriterien hinzuzufügen.',
@@ -49,7 +49,7 @@ export const analyze = {
       operator: 'Bitte Operator auswählen.',
       term: 'Bitte gültigen Wert eingeben.',
     },
-    column: 'Zeile',
+    column: 'Spalte',
     operator: 'Operator',
     term: 'Wert',
     withNoAttributions:
@@ -75,8 +75,8 @@ export const analyze = {
       notAttributable: 'ist NA',
       notNotAttributable: 'ist nicht NA',
       add: 'Hinzufügen',
-      andFilter: 'UND Kriterium',
-      orFilter: 'ODER Kriterium',
+      andFilter: 'UND-Kriterium',
+      orFilter: 'ODER-Kriterium',
       and: 'und',
       or: 'oder',
     },
@@ -95,7 +95,7 @@ export const analyze = {
       min: 'Min',
       mean: 'Durchschnitt',
       median: 'Median',
-      stdDev: 'Var',
+      stdDev: 'SD',
       theCount: 'die Anzahl',
       theMax: 'das Maximum',
       theMin: 'das Minimum',

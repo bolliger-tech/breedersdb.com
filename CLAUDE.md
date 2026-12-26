@@ -9,32 +9,19 @@ BreedersDB is a PWA for plant breeding (fruit trees): field data collection, pla
 
 ## How the services fit together
 
-In development, nginx ([backend/dev-nginx.conf](backend/dev-nginx.conf)) serves everything on `localhost:80`:
-
-| Path            | Target                 | Notes                                            |
-| --------------- | ---------------------- | ------------------------------------------------ |
-| `/api/hasura`   | Hasura                 | GraphQL at `/v1/graphql`, admin UI at `/console` |
-| `/api/internal` | cloud-function `:8090` | Private; Hasura's auth webhook and actions       |
-| `/api/assets`   | cloud-function `:8090` | Public; images and attachments                   |
-| `/*`            | frontend `:9200`       | The PWA                                          |
-
-The browser calls the **print bridge** directly, not through nginx: it runs on the user's machine.
+In development, open everything through nginx on `localhost:80`; [backend/dev-nginx.conf](backend/dev-nginx.conf) has the routes. `/api/internal` is private: only Hasura calls it, for the auth webhook and actions. The browser calls the **print bridge** directly, because it runs on the user's machine.
 
 **Start order:** cloud-function, backend, frontend. Nginx needs the cloud-function to be reachable when it starts. If you started the backend first, run `docker compose up -d` in `backend/` again. If you restarted the cloud-function container, run `docker exec nginx nginx -s reload`.
 
 **Shared secrets:** `CLOUD_FUNCTION_SECRET` must match in `backend/.env` and `cloud-function/.env`. `HASURA_GRAPHQL_ADMIN_SECRET` must match in the same two files and in the `x-hasura-admin-secret` header in `frontend/tsconfig.json`.
 
-**GraphQL types:** the frontend's types are generated from the live Hasura schema. After any backend schema change (migration or metadata), run `bun --bun run graphql:output` in `frontend/` with the backend running. Stale types are the usual cause of frontend type errors after a backend change.
+**GraphQL types:** after any backend schema change (migration or metadata), run `bun --bun run graphql:output` in `frontend/` with the backend running. Stale types are the usual cause of frontend type errors after a backend change.
 
 ## Tests
 
-| Level      | Where                                                    | Checks                                                                                                       |
-| ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Unit       | in each service: `frontend/src/`, `cloud-function/test/` | The code of one service, without running services                                                            |
-| API        | [api-tests/](api-tests/)                                 | The running API: `database/` (schema, triggers, permissions, demo data) and `cloud-function/` (auth, assets) |
-| End to end | [frontend/e2e/](frontend/e2e/)                           | The UI of the frontend on the running stack                                                                  |
-
-Run the API tests with `./api-tests/run.sh`. The options are in [backend/CLAUDE.md](backend/CLAUDE.md#tests).
+- **Unit tests** are in each service and need no running services.
+- **API tests** are in [api-tests/](api-tests/) and check the running API: `database/` for the schema, triggers and permissions, `cloud-function/` for auth and assets. Run them with `./api-tests/run.sh` ([options](backend/CLAUDE.md#tests)).
+- **E2e tests** are in [frontend/e2e/](frontend/e2e/) and drive the UI on the running stack.
 
 ## Domain model
 
@@ -53,14 +40,6 @@ Before reviewing a diff or addressing review comments, read [CODING_STANDARDS.md
 
 ## Agent skills
 
-### Issue tracker
-
-Issues are tracked as GitHub issues, using the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), applied as GitHub labels. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+- **Issue tracker:** GitHub issues, through the `gh` CLI. Read [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) before you work with issues or PRs.
+- **Triage labels:** [docs/agents/triage-labels.md](docs/agents/triage-labels.md) maps the triage roles to our labels.
+- **Domain docs:** single-context. [docs/agents/domain.md](docs/agents/domain.md) says how to use the glossary and the ADRs.

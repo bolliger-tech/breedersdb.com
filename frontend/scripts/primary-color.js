@@ -1,6 +1,5 @@
 // this script is used by the ansible deployment. don't remove it.
 
-import { config } from 'dotenv';
 import { hslToRgb } from './hsl-to-rgb.js';
 
 const envPath = process.argv[2];
@@ -12,7 +11,7 @@ if (!envPath) {
   process.exit(1);
 }
 
-config({ path: envPath });
+process.loadEnvFile(envPath);
 
 const hue = parseInt(process.env.VITE_PRIMARY_COLOR_HUE || '');
 const saturation = parseInt(process.env.VITE_PRIMARY_COLOR_SATURATION || '');

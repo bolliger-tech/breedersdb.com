@@ -21,7 +21,11 @@ import urql, { Client, CombinedError } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { LocalStorage, QBtn, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
-import { makeModalPersistentSymbol } from 'src/components/Entity/modalProvideSymbols';
+import {
+  closeModalSymbol,
+  makeModalPersistentSymbol,
+} from 'src/components/Entity/modalProvideSymbols';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 export type AsyncComponentWrapper = Omit<VueWrapper, 'exists'>;
 
@@ -97,6 +101,35 @@ export function mountEntityForm(
   return mount(TestComponent, { urqlMock: options.urqlMock }).getComponent(
     EntityForm,
   );
+}
+
+// Mounts a component that the app shows in the modal of a route.
+export async function mountModal(
+  Modal: Component,
+  options: {
+    urqlMock: Parameters<typeof createUrqlMockClient>[0];
+    props: Record<string, unknown>;
+  },
+) {
+  const TestComponent = defineComponent({
+    components: { Modal },
+    provide: {
+      [closeModalSymbol as symbol]: () => {},
+      [makeModalPersistentSymbol as symbol]: () => {},
+    },
+    data: () => ({ props: options.props }),
+    template: '<Suspense><Modal v-bind="props" /></Suspense>',
+  });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:path(.*)', component: TestComponent }],
+  });
+  const wrapper = mount(TestComponent, {
+    urqlMock: options.urqlMock,
+    plugins: [router],
+  });
+  await flushPromises();
+  return wrapper;
 }
 
 // Returns once all loaded responses are processed. The result stays pending if

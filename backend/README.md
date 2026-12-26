@@ -56,17 +56,17 @@ See [database.md](./docs/database.md).
 
 ## Tests
 
-Test the GraphQL API with [bun.sh](https://bun.sh/)'s test runner
+Test the GraphQL API ([api-tests](../api-tests)) with [bun.sh](https://bun.sh/)'s test runner
 ([jest](https://jestjs.io/) compatible). Uses a separate test database, which is
 created / cleared by the test script.
 
 ```bash
 # regular test run
-./tests/run.sh
+../api-tests/run.sh
 
 # reuse the test database
-./tests/run.sh --quick
+../api-tests/run.sh --quick
 
 # help
-./tests/run.sh --help
+../api-tests/run.sh --help
 ```

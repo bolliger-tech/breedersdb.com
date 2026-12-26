@@ -28,7 +28,7 @@ Queries with the admin secret work without the cloud-function; everything that n
 2. Update the metadata YAML: `metadata/databases/Postgres/tables/` for table tracking, relationships and permissions, `metadata/actions.*` for actions.
 3. Put GraphQL descriptions in the metadata (`configuration.comment` / `configuration.column_config.<column>.comment` in the table YAML). Hasura ≥2.51 does not expose Postgres `COMMENT ON` to API consumers.
 4. Apply with `hasura migrate apply` and `hasura metadata apply`.
-5. Add or adjust the test of the table in [tests/tests/](tests/tests/), also when only permissions change.
+5. Add or adjust the test of the table in [../api-tests/database/](../api-tests/database/), also when only permissions change.
 6. Regenerate the frontend's GraphQL types (see the root [CLAUDE.md](../CLAUDE.md)).
 
 CI regenerates the database UML on push; don't run `docs/generate-uml.sh` locally.
@@ -43,10 +43,10 @@ Read [docs/demo-data.md](docs/demo-data.md) before you touch `seeds/` or `demo/`
 
 ## Tests
 
-The tests run with bun's test runner against a **separate test database** that the script creates and clears.
+The tests are in [../api-tests/](../api-tests/). They run with bun's test runner against a **separate test database** that the script creates and clears.
 
 ```bash
-./tests/run.sh           # full run
-./tests/run.sh --quick   # reuse the test DB: faster, but not after schema changes; leaves Hasura on the test DB
-./tests/run.sh tests/tests/cultivars.test.js   # one file; other args also pass through to `bun test`
+../api-tests/run.sh           # full run
+../api-tests/run.sh --quick   # reuse the test DB: faster, but not after schema changes; leaves Hasura on the test DB
+../api-tests/run.sh ../api-tests/database/cultivars.test.js   # one file; other args also pass through to `bun test`
 ```

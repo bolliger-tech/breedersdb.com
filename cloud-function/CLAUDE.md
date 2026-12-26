@@ -21,7 +21,7 @@ npm test                            # build + unit tests (node:test, test/*.test
 ./dev/test.sh                       # smoke test of auth, uploads and password reset; prompts for email and password (empty = tester account)
 ```
 
-- The integration tests of the actions, the auth webhook, uploads and downloads are in [../backend/tests](../backend/tests/).
+- The integration tests of the actions, the auth webhook, uploads and downloads are in [../api-tests/cloud-function](../api-tests/cloud-function/).
 - After a restart of the container, run `docker exec nginx nginx -s reload`.
 - Health: http://localhost:8090/health. Set `LOG_REQUESTS=true` in `.env` to log requests and responses.
 - Sent mails land in mailpit (http://localhost:8025). The assets bucket is fake-gcs-server (`localhost:4443`).

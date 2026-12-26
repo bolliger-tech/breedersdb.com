@@ -26,6 +26,12 @@ The browser calls the **print bridge** directly, not through nginx: it runs on t
 
 **GraphQL types:** the frontend's types are generated from the live Hasura schema. After any backend schema change (migration or metadata), run `bun --bun run graphql:output` in `frontend/` with the backend running. Stale types are the usual cause of frontend type errors after a backend change.
 
+## Tests
+
+- **Unit tests** are in the services and need no running services.
+- **API tests** are in [api-tests/](api-tests/) and check the running API: `database/` for the schema, triggers and permissions, `cloud-function/` for auth and assets. Run them with `./api-tests/run.sh` ([options](backend/CLAUDE.md#tests)).
+- **E2e tests** are in [frontend/e2e/](frontend/e2e/) and drive the UI on the running stack.
+
 ## Domain model
 
 Use the terms of [GLOSSARY.md](GLOSSARY.md). Before you change something that an ADR in [docs/adr/](docs/adr/) covers, read that ADR.

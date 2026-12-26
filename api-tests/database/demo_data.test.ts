@@ -5,7 +5,7 @@ import { config } from '../config';
 // Guards the demo data (backend/seeds, backend/demo) against migrations that
 // break it, by loading it exactly as the local demo and the deploy play do.
 
-const demoDir = `${import.meta.dir}/../../demo`;
+const demoDir = `${import.meta.dir}/../../backend/demo`;
 
 const countQuery = /* GraphQL */ `
   query DemoDataCounts {

@@ -71,7 +71,7 @@ const uniqueFile = () => Buffer.from(`test ${randomUUID()}`);
 
 async function uniqueJpeg() {
   const jpeg = await Bun.file(
-    new URL('../../../cloud-function/dev/smoke.jpg', import.meta.url),
+    new URL('../../cloud-function/dev/smoke.jpg', import.meta.url),
   ).bytes();
   // decoders ignore data after the end of the image
   return Buffer.concat([jpeg, uniqueFile()]);

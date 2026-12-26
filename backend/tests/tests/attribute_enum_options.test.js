@@ -91,6 +91,31 @@ async function createAttribution() {
   return resp.data.insert_attributions_one.id;
 }
 
+async function recordFirstOption(labels) {
+  const attr = await postOrFail({
+    query: insertEnumAttributeMutation,
+    variables: {
+      name: 'Fruit shape',
+      attribute_type: 'OBSERVATION',
+      options: labels.map((label, position) => ({ label, position })),
+    },
+  });
+  const attributeId = attr.data.insert_attributes_one.id;
+  const optionIds = attr.data.insert_attributes_one.enum_options.map(
+    (o) => o.id,
+  );
+  const attributionId = await createAttribution();
+  const resp = await postOrFail({
+    query: insertEnumValueMutation,
+    variables: {
+      attribute_id: attributeId,
+      attribution_id: attributionId,
+      attribute_enum_option_id: optionIds[0],
+    },
+  });
+  return { attributeId, attributionId, optionIds, resp };
+}
+
 afterEach(async () => {
   await postOrFail({
     query: /* GraphQL */ `
@@ -237,26 +262,11 @@ test('at most one default option per attribute', async () => {
 });
 
 test('insert ENUM attribution value and cache the label', async () => {
-  const attr = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Fruit shape',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'Round' }, { label: 'Oblong' }],
-    },
-  });
-  const attributeId = attr.data.insert_attributes_one.id;
-  const optionId = attr.data.insert_attributes_one.enum_options[0].id;
-  const attributionId = await createAttribution();
-
-  const resp = await postOrFail({
-    query: insertEnumValueMutation,
-    variables: {
-      attribute_id: attributeId,
-      attribution_id: attributionId,
-      attribute_enum_option_id: optionId,
-    },
-  });
+  const {
+    attributionId,
+    optionIds: [optionId],
+    resp,
+  } = await recordFirstOption(['Round', 'Oblong']);
   expect(resp.data.insert_attribution_values_one.attribute_enum_option_id).toBe(
     optionId,
   );
@@ -376,27 +386,9 @@ test('an option from another attribute is rejected (composite FK)', async () => 
 });
 
 test('an in-use option cannot be deleted, an unused one can', async () => {
-  const attr = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Fruit shape',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'Used' }, { label: 'Unused' }],
-    },
-  });
-  const attributeId = attr.data.insert_attributes_one.id;
-  const usedId = attr.data.insert_attributes_one.enum_options[0].id;
-  const unusedId = attr.data.insert_attributes_one.enum_options[1].id;
-  const attributionId = await createAttribution();
-
-  await postOrFail({
-    query: insertEnumValueMutation,
-    variables: {
-      attribute_id: attributeId,
-      attribution_id: attributionId,
-      attribute_enum_option_id: usedId,
-    },
-  });
+  const {
+    optionIds: [usedId, unusedId],
+  } = await recordFirstOption(['Used', 'Unused']);
 
   const deleteUsed = await post({
     query: /* GraphQL */ `
@@ -426,26 +418,10 @@ test('an in-use option cannot be deleted, an unused one can', async () => {
 });
 
 test('renaming an in-use option keeps the reference and updates the cache', async () => {
-  const attr = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Fruit shape',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'Round' }],
-    },
-  });
-  const attributeId = attr.data.insert_attributes_one.id;
-  const optionId = attr.data.insert_attributes_one.enum_options[0].id;
-  const attributionId = await createAttribution();
-
-  await postOrFail({
-    query: insertEnumValueMutation,
-    variables: {
-      attribute_id: attributeId,
-      attribution_id: attributionId,
-      attribute_enum_option_id: optionId,
-    },
-  });
+  const {
+    attributionId,
+    optionIds: [optionId],
+  } = await recordFirstOption(['Round']);
 
   await postOrFail({
     query: /* GraphQL */ `
@@ -475,4 +451,61 @@ test('renaming an in-use option keeps the reference and updates the cache', asyn
     variables: { attribution_id: attributionId },
   });
   expect(cached.data.cached_attributions[0].text_value).toBe('Spherical');
+});
+
+test('a recorded value can be saved again while its option is disabled', async () => {
+  const {
+    attributeId,
+    attributionId,
+    optionIds: [optionId],
+  } = await recordFirstOption(['Round', 'Oblong']);
+
+  const disabled = await postOrFail({
+    query: /* GraphQL */ `
+      mutation Disable($id: Int!) {
+        update_attribute_enum_options_by_pk(
+          pk_columns: { id: $id }
+          _set: { disabled: true }
+        ) {
+          disabled
+        }
+      }
+    `,
+    variables: { id: optionId },
+  });
+  expect(disabled.data.update_attribute_enum_options_by_pk.disabled).toBe(true);
+
+  const resp = await postOrFail({
+    query: /* GraphQL */ `
+      mutation EditAttributions(
+        $attributionId: Int!
+        $attributionValues: [attribution_values_insert_input!]!
+      ) {
+        delete_attribution_values(
+          where: { attribution_id: { _eq: $attributionId } }
+        ) {
+          affected_rows
+        }
+        insert_attribution_values(objects: $attributionValues) {
+          returning {
+            attribute_enum_option_id
+          }
+        }
+      }
+    `,
+    variables: {
+      attributionId,
+      attributionValues: [
+        {
+          attribute_id: attributeId,
+          attribution_id: attributionId,
+          attribute_enum_option_id: optionId,
+        },
+      ],
+    },
+  });
+  expect(resp.data.delete_attribution_values.affected_rows).toBe(1);
+  expect(resp.data.insert_attribution_values.returning).toEqual([
+    { attribute_enum_option_id: optionId },
+  ]);
 });

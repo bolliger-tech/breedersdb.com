@@ -35,6 +35,10 @@ const date = computed(() => {
   return props.timestamp ?? null;
 });
 
+// Timers store the delay as a signed 32-bit integer. A larger delay overflows,
+// and the timer can fire continuously.
+const MAX_TIMER_DELAY = 2_147_483_647;
+
 const { registerInterval, removeInterval } = useInterval();
 const refreshKey = ref(0);
 
@@ -42,7 +46,10 @@ function startRefreshTimer() {
   if (!date.value) {
     return;
   }
-  const refreshInterval = getRelativeTimeInterval(date.value);
+  const refreshInterval = Math.min(
+    getRelativeTimeInterval(date.value),
+    MAX_TIMER_DELAY,
+  );
   registerInterval(() => {
     refreshKey.value++;
   }, refreshInterval);

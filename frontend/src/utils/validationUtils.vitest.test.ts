@@ -72,6 +72,7 @@ describe('isValidEmail', () => {
   it.each([
     'jane@example.com',
     'jane.doe+trees@mail.example-farm.ch',
+    'jane@example.photography',
     `${'a'.repeat(242)}@example.com`, // 254 characters
   ])('accepts %s', (value) => {
     expect(isValidEmail(value)).toBe(true);
@@ -81,6 +82,8 @@ describe('isValidEmail', () => {
     '',
     'jane',
     'jane@example.c',
+    'jane@example',
+    'admin@localhost',
     '@example.com',
     'jane doe@example.com',
     'jane..doe@example.com',

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { QBtn, QCard } from 'quasar';
-import { CombinedError } from '@urql/core';
+import { CombinedError } from '@urql/vue';
 import EntityButtonDelete from './EntityButtonDelete.vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import { addQuasarPlugins } from 'src/utils/testHelpers';

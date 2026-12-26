@@ -61,7 +61,7 @@ import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
 import { type MessageSchema } from 'src/boot/i18n';
 import { type QBtnProps } from 'quasar';
-import type { CombinedError } from '@urql/core';
+import type { CombinedError } from '@urql/vue';
 
 export interface EntityButtonEliminateProps {
   label?: string | undefined;

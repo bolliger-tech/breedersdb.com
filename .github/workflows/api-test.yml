@@ -9,6 +9,8 @@ on:
       - 'backend/**'
       - 'cloud-function/**'
       - '!**/*.md'
+      # the API tests run its example queries
+      - 'cloud-function/src/mcp/guide.md'
       - '.github/workflows/api-test.yml'
       - '.github/actions/**'
   pull_request:
@@ -19,6 +21,8 @@ on:
       - 'backend/**'
       - 'cloud-function/**'
       - '!**/*.md'
+      # the API tests run its example queries
+      - 'cloud-function/src/mcp/guide.md'
       - '.github/workflows/api-test.yml'
       - '.github/actions/**'
 

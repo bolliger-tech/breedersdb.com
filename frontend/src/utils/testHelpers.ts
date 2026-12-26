@@ -19,7 +19,7 @@ import { defineComponent, type Component, type Plugin } from 'vue';
 import { i18n } from 'src/boot/i18n';
 import urql, { Client, CombinedError } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
-import { LocalStorage, SessionStorage } from 'quasar';
+import { LocalStorage, QBtn, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { makeModalPersistentSymbol } from 'src/components/Entity/modalProvideSymbols';
 
@@ -117,6 +117,18 @@ export function getField(wrapper: AsyncComponentWrapper, label: string) {
     .find((field) => field.get('.text-weight-bold').text() === label);
   if (!field) throw new Error(`No field with label: ${label}`);
   return field;
+}
+
+// The label of an icon button is the name of its icon.
+export function getButton(
+  wrapper: Pick<VueWrapper, 'findAllComponents'>,
+  label: string,
+) {
+  const button = wrapper
+    .findAllComponents(QBtn)
+    .find((button) => button.text() === label);
+  if (!button) throw new Error(`No button with label: ${label}`);
+  return button;
 }
 
 export function urqlResp<T = unknown>(data?: T): () => MockFnReturnType<T> {

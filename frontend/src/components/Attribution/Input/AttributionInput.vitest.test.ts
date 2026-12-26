@@ -6,6 +6,7 @@ import AttributionInput, {
 } from './AttributionInput.vue';
 import {
   addQuasarPlugins,
+  getButton,
   makeAttribute,
   mount,
   waitPromise,
@@ -13,14 +14,20 @@ import {
 
 addQuasarPlugins();
 
-function mountInput() {
+function mountInput({
+  attribute = makeAttribute(),
+  value,
+}: {
+  attribute?: ReturnType<typeof makeAttribute>;
+  value?: AttributionInputValue;
+} = {}) {
   // toggling NA off changes the model value in place, so it must be reactive
   const wrapper = mount(
     defineComponent({
       components: { AttributionInput },
       setup: () => ({
-        attribute: makeAttribute(),
-        value: ref<AttributionInputValue>(),
+        attribute,
+        value: ref<AttributionInputValue>(value),
       }),
       template: `
         <AttributionInput
@@ -46,6 +53,7 @@ function mountInput() {
       await naToggle().trigger('click');
       await flushPromises();
     },
+    openNote: () => getButton(wrapper, 'Add note').trigger('click'),
     enterNote: (text: string) => note().setValue(text),
     leaveNote: async () => {
       // q-input emits blur with a delay after these events
@@ -60,12 +68,29 @@ function mountInput() {
     },
     isNa: () => naToggle().attributes('aria-pressed') === 'true',
     value: () => valueInput().element.value,
+    selectedOption: () =>
+      wrapper.get<HTMLInputElement>('.q-select input').element.value,
     // the component disables its controls on a wrapper
     isEditable: () => !valueInput().element.closest('[aria-disabled="true"]'),
     hasNoteInput: () => note().exists(),
     note: () => note().element.value,
     error: () => wrapper.find('.attribution-input__error'),
   };
+}
+
+function makeEnumAttribute(
+  options: { id: number; label: string; is_default?: true; disabled?: true }[],
+) {
+  return makeAttribute({
+    data_type: 'ENUM',
+    validation_rule: null,
+    enum_options: options.map((option, position) => ({
+      position,
+      is_default: false,
+      disabled: false,
+      ...option,
+    })),
+  });
 }
 
 describe('AttributionInput', () => {
@@ -139,5 +164,52 @@ describe('AttributionInput', () => {
     await input.enterValue('42');
     expect(input.error().exists()).toBe(false);
     expect(await input.validate()).toBe(true);
+  });
+
+  it('keeps the note of a cleared value, but rejects it', async () => {
+    const input = mountInput();
+    await input.enterValue('42');
+    await input.openNote();
+    await input.enterNote('hail damage');
+
+    await input.enterValue('');
+    expect(input.note()).toBe('hail damage');
+    expect(await input.validate()).toBe(false);
+    expect(input.error().text()).toBe(
+      'Add a value or remove the note / photo for this attribute.',
+    );
+  });
+
+  describe('pre-selected option', () => {
+    it('is preset', async () => {
+      const attribute = makeEnumAttribute([
+        { id: 1, label: 'round' },
+        { id: 2, label: 'oblong', is_default: true },
+      ]);
+      const input = mountInput({ attribute });
+      await flushPromises();
+      expect(input.selectedOption()).toBe('oblong');
+    });
+
+    it('is not preset if it is disabled', async () => {
+      const attribute = makeEnumAttribute([
+        { id: 1, label: 'round' },
+        { id: 2, label: 'oblong', is_default: true, disabled: true },
+      ]);
+      const input = mountInput({ attribute });
+      await flushPromises();
+      expect(input.selectedOption()).toBe('');
+    });
+
+    it('does not replace a recorded option that is disabled', async () => {
+      const attribute = makeEnumAttribute([
+        { id: 1, label: 'round', disabled: true },
+        { id: 2, label: 'oblong', is_default: true },
+      ]);
+      const value = { attribute_enum_option_id: 1, not_attributable: false };
+      const input = mountInput({ attribute, value });
+      await flushPromises();
+      expect(input.selectedOption()).toBe('round');
+    });
   });
 });

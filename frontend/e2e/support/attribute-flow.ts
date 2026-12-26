@@ -82,7 +82,7 @@ export async function saveAttribution(page: Page): Promise<void> {
 }
 
 // The toast of an earlier save can still be visible.
-export async function expectAttributionSaved(page: Page): Promise<void> {
+async function expectAttributionSaved(page: Page): Promise<void> {
   await expect(page.locator('.q-notification').last()).toContainText(
     'Attribution saved.',
   );

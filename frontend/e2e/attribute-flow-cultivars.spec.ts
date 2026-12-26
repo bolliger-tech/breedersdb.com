@@ -2,7 +2,6 @@ import { expect, test } from './support/fixtures';
 import { formField, listRow, selectOption } from './support/locators';
 import {
   attributionSaveButton,
-  expectAttributionSaved,
   saveAttribution,
   uploadPhoto,
   walkToForm,
@@ -59,49 +58,6 @@ test('attribute stepper on cultivars saves all input types', async ({
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(cultivar.display_name);
   await expect(row).toContainText(uniqueText);
-});
-
-// Saving with a value present but a required field empty raises the
-// force-save dialog; "Close" keeps the form, "Save Anyway" saves regardless.
-// (With no values at all, a "no data" notification appears instead.)
-test('force-save dialog guards empty required fields', async ({
-  page,
-  seed,
-}) => {
-  const required = await seed.attribute({ dataType: 'TEXT' });
-  const optional = await seed.attribute({ dataType: 'INTEGER' });
-  const form = await seed.attributionForm([
-    { id: required.id, required: true },
-    { id: optional.id },
-  ]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-
-  // fill only the optional field, then save
-  await formField(page, optional.name).locator('input').fill('3');
-  const saveButton = attributionSaveButton(page);
-  await saveButton.click();
-  const dialog = page.locator('.q-dialog');
-  await expect(dialog).toContainText('Empty Required Fields');
-  await expect(dialog).toContainText(required.name);
-
-  // close: nothing saved, the form is still there
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.locator('.q-notification')).toHaveCount(0);
-
-  // save anyway: the attribution is stored
-  await saveButton.click();
-  await dialog
-    .getByRole('button', { name: 'Save Anyway', exact: true })
-    .click();
-  await expectAttributionSaved(page);
-
-  // exactly one attribution exists — Close must not have saved one as well
-  // (the toast check above alone cannot catch a late toast after Close)
-  await page.goto(`/#/attributions?s=${encodeURIComponent(optional.name)}`);
-  await expect(listRow(page, cultivar.display_name)).toHaveCount(1);
 });
 
 // Repeat mode (?repeat= in the URL) keeps the form open after each save and

@@ -28,13 +28,9 @@ The browser calls the **print bridge** directly, not through nginx: it runs on t
 
 ## Tests
 
-| Level      | Where                                                    | Checks                                                                                                       |
-| ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Unit       | in each service: `frontend/src/`, `cloud-function/test/` | The code of one service, without running services                                                            |
-| API        | [api-tests/](api-tests/)                                 | The running API: `database/` (schema, triggers, permissions, demo data) and `cloud-function/` (auth, assets) |
-| End to end | [frontend/e2e/](frontend/e2e/)                           | The UI of the frontend on the running stack                                                                  |
-
-Run the API tests with `./api-tests/run.sh`. The options are in [backend/CLAUDE.md](backend/CLAUDE.md#tests).
+- **Unit tests** are in the services and need no running services.
+- **API tests** are in [api-tests/](api-tests/) and check the running API: `database/` for the schema, triggers and permissions, `cloud-function/` for auth and assets. Run them with `./api-tests/run.sh` ([options](backend/CLAUDE.md#tests)).
+- **E2e tests** are in [frontend/e2e/](frontend/e2e/) and drive the UI on the running stack.
 
 ## Domain model
 

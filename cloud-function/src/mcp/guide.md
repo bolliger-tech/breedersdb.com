@@ -122,7 +122,7 @@ query {
 }
 ```
 
-Which cultivars are best for one or several attributes, such as for organic farming or the best fruits? At least 10 values for each attribute:
+Which cultivars are best for one or several attributes, such as for organic farming or the best fruits? Only cultivars with values for each attribute:
 
 ```graphql
 query (
@@ -137,19 +137,11 @@ query (
 ) {
   cultivars(
     where: {
-      _and: [
-        {
-          cached_attributions_aggregate: {
-            count: { predicate: { _gte: 10 }, filter: $scab }
-          }
-        }
-        {
-          cached_attributions_aggregate: {
-            count: { predicate: { _gte: 10 }, filter: $taste }
-          }
-        }
-      ]
+      _and: [{ cached_attributions: $scab }, { cached_attributions: $taste }]
     }
+    order_by: { id: asc }
+    limit: 400
+    offset: 0
   ) {
     display_name
     is_variety

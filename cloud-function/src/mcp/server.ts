@@ -62,8 +62,7 @@ export function createServer(authorization: string) {
     'query',
     {
       title: 'Run query',
-      description:
-        'Runs a GraphQL query and returns the JSON result. Mutations and subscriptions are rejected. Prefer aggregates over raw rows.',
+      description: `Runs a GraphQL query and returns the JSON result. Mutations and subscriptions are rejected. Results of more than ${MAX_RESULT_LENGTH} characters are rejected too. Prefer aggregates over raw rows.`,
       inputSchema: z.object({
         query: z.string().describe('A GraphQL document with one query'),
         variables: z.record(z.string(), z.unknown()).optional(),

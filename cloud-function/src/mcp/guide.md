@@ -14,7 +14,7 @@ crossing → lot → cultivar → plant group → plant
 - **Lot** (`lots`): the seeds of one crossing sown together, and their seedlings.
 - **Cultivar** (`cultivars`): a distinct genotype. Users may also say "breed" or "crop". There are two kinds:
   - **Breeder's cultivar** (`is_variety: false`): came out of this breeding programme.
-  - **Variety** (`is_variety: true`): an established cultivar, for example a commercial one used as a parent. Its crossing and lot exist only to hold it. They are not real breeding work, so exclude them (`is_variety: false`) when you analyze crossings or lots.
+  - **Variety** (`is_variety: true`): an established cultivar, for example a commercial one used as a parent. Its crossing and lot exist only to hold it. They are not real breeding work, so exclude them (`is_variety: false`) when you analyze crossings or lots. Some varieties are placeholders for an unknown parent, for example for open pollination. One variety can also exist several times under similar names: search with `_ilike` and compare the numbers of values.
 - **Plant group** (`plant_groups`): the plants of one cultivar that are managed together.
 - **Plant** (`plants`): one physical tree. `disabled: true` means that it was eliminated, that is, removed from the field.
 - **Mother plant** (`mother_plants`): a plant used as the mother in a crossing, with the numbers of flowers, fruits and seeds. **Pollen** (`pollen`) is a harvested batch of pollen of one cultivar.
@@ -31,15 +31,17 @@ From a cultivar, `crossingsByMotherCultivarId` are the crossings in which it is 
 
 Query attribution values from **`cached_attributions`**. It has one row per attribution value, together with its attribute, author, date and entity. Its value is in one column, depending on the `data_type`:
 
-| `data_type`           | Column          | Notes                                                                           |
-| --------------------- | --------------- | ------------------------------------------------------------------------------- |
-| `RATING`              | `integer_value` | Whole number within 0 to 9. The `legend` of the attribute may explain the steps |
-| `INTEGER`             | `integer_value` |                                                                                 |
-| `FLOAT`               | `float_value`   |                                                                                 |
-| `BOOLEAN`             | `boolean_value` |                                                                                 |
-| `DATE`                | `date_value`    |                                                                                 |
-| `TEXT`, `ENUM`        | `text_value`    | For `ENUM`, one of the options in `attribute_enum_options`                      |
-| `PHOTO`, `ATTACHMENT` | `text_value`    | A file name for the tool `get_file`                                             |
+| `data_type`           | Column          | Notes                                                                            |
+| --------------------- | --------------- | -------------------------------------------------------------------------------- |
+| `RATING`              | `integer_value` | Whole number within 0 to 9. The `legend` of the attribute may explain the values |
+| `INTEGER`             | `integer_value` |                                                                                  |
+| `FLOAT`               | `float_value`   |                                                                                  |
+| `BOOLEAN`             | `boolean_value` |                                                                                  |
+| `DATE`                | `date_value`    |                                                                                  |
+| `TEXT`, `ENUM`        | `text_value`    | For `ENUM`, one of the options in `attribute_enum_options`                       |
+| `PHOTO`, `ATTACHMENT` | `text_value`    | A file name for the tool `get_file`                                              |
+
+The entries of a `legend` have the same order as the rating values: the first entry belongs to the `min` of the `validation_rule`, the next one to `min + 1`, and so on. An empty entry also counts: it belongs to a value without an explanation.
 
 Every value can also have a `text_note` and a `photo_note` (a file name for `get_file`).
 
@@ -56,6 +58,8 @@ The relationship `cached_attributions` includes the values of the levels below:
 
 The relationship `attributions`, in contrast, includes only what was recorded directly on the entity.
 
+In `cached_attributions`, `combined_cultivar_id` is the cultivar that a value belongs to, also if it was recorded on a plant group or a plant. `combined_plant_group_id` is the same for plant groups. `cultivar_id` and `plant_group_id` are only set if the value was recorded directly on that entity.
+
 ## Rules for the analysis
 
 1. **Find the attributes first.** Attributes and their names differ per instance and can be in any language. Search in the language of the names, and list all attributes if you find none. Several attributes can match a question.
@@ -66,8 +70,10 @@ The relationship `attributions`, in contrast, includes only what was recorded di
 6. **Include varieties in comparisons of cultivars and mark them.** They are the reference for the breeder's cultivars.
 7. **"This year" is the calendar year of `date_attributed`**, not of `created`. If the current year is not over, say so when you compare it with a complete year.
 8. **Never calculate with incomplete data.** If you page through a result, fetch all pages first.
-9. Authors can rate differently, and ratings differ between years. Check this if a small difference decides the answer.
-10. Answer in the language of the user.
+9. **Compare within the same years.** Ratings can differ more between years than between cultivars. Use only years that all compared entities have, or the deviation from the mean of the year.
+10. Authors can rate differently. Check this if a small difference decides the answer.
+11. **Consider the selection.** Cultivars in the field are often only the seedlings that survived a selection. Their ratings can make a parent look better than it is.
+12. Answer in the language of the user.
 
 ## Working with GraphQL
 
@@ -265,6 +271,37 @@ query {
 }
 ```
 
+How good are the offspring of a cultivar, as mother or as father?
+
+```graphql
+query {
+  cached_attributions_aggregate(
+    where: {
+      attribute_name: { _eq: "Scab" }
+      not_attributable: { _eq: false }
+      cultivar: {
+        is_variety: { _eq: false }
+        lot: {
+          crossing: {
+            _or: [
+              { mother_cultivar: { display_name: { _eq: "Gala" } } }
+              { father_cultivar: { display_name: { _eq: "Gala" } } }
+            ]
+          }
+        }
+      }
+    }
+  ) {
+    aggregate {
+      count
+      avg {
+        integer_value
+      }
+    }
+  }
+}
+```
+
 Which authors recorded an attribute?
 
 ```graphql
@@ -408,6 +445,49 @@ query {
           float_value
         }
       }
+    }
+  }
+}
+```
+
+How did the same plants change from last year to this year? Only plants with values in both years. A plant can have several values per year, so calculate its mean per year first:
+
+```graphql
+query {
+  plants(
+    where: {
+      _and: [
+        {
+          cached_attributions: {
+            attribute_name: { _eq: "Scab" }
+            not_attributable: { _eq: false }
+            date_attributed: { _gte: "2025-01-01", _lt: "2026-01-01" }
+          }
+        }
+        {
+          cached_attributions: {
+            attribute_name: { _eq: "Scab" }
+            not_attributable: { _eq: false }
+            date_attributed: { _gte: "2026-01-01", _lt: "2027-01-01" }
+          }
+        }
+      ]
+    }
+    order_by: { id: asc }
+    limit: 500
+    offset: 0
+  ) {
+    label_id
+    cached_attributions(
+      where: {
+        attribute_name: { _eq: "Scab" }
+        not_attributable: { _eq: false }
+        date_attributed: { _gte: "2025-01-01", _lt: "2027-01-01" }
+      }
+    ) {
+      date_attributed
+      author
+      integer_value
     }
   }
 }

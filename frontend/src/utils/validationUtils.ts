@@ -10,6 +10,8 @@ const EMAIL_REGEX =
 const PASSWORD_REGEX =
   /(^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$|^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,}$|^.{32,}$)/;
 
+const DECIMAL_NUMBER_REGEX = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+
 export function isValidEmail(val: string): boolean {
   return !!val?.length && val.length <= 254 && EMAIL_REGEX.test(val);
 }
@@ -44,8 +46,10 @@ export function isValidInteger({
   value: number | string;
   validation: { min: number; max: number; step: number };
 }) {
-  if (parseFloat(value.toString()) !== parseInt(value.toString())) return false;
-  return validateNumber({ value: parseInt(value.toString()), validation });
+  const number = parseNumber(value);
+  // also rejects '1e2', which callers that use parseInt() would read as 1
+  if (number !== parseInt(value.toString())) return false;
+  return validateNumber({ value: number, validation });
 }
 
 export function isValidFloat({
@@ -55,7 +59,13 @@ export function isValidFloat({
   value: number | string;
   validation: { min: number; max: number; step: number };
 }) {
-  return validateNumber({ value: parseFloat(value.toString()), validation });
+  return validateNumber({ value: parseNumber(value), validation });
+}
+
+// parseFloat() ignores trailing text, and Number() accepts '' and '0x10'.
+function parseNumber(value: number | string) {
+  const text = value.toString();
+  return DECIMAL_NUMBER_REGEX.test(text) ? parseFloat(text) : NaN;
 }
 
 function validateNumber({
@@ -116,12 +126,16 @@ function modulo(n: number, d: number) {
 }
 
 export function isValidDate({ value }: { value: string }) {
-  return !isNaN(Date.parse(`${value}T00:00:00.000Z`));
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (isNaN(date.getTime())) return false;
+  // Date moves a day that does not exist to the next month
+  return date.toISOString().split('T')[0] === value;
 }
 
 export function isValidDateTime({ value }: { value: string }) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?/.test(value))
     return false;
+  if (!isValidDate({ value: value.slice(0, 10) })) return false;
   return !isNaN(Date.parse(value));
 }
 

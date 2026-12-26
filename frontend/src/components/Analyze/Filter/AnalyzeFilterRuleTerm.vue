@@ -43,7 +43,7 @@
       v-else
       :bg-color="disabled ? 'transparent' : inputBgColor"
       :disable="disabled"
-      :error="modelValue?.isValid === false && inputUpdated"
+      :error="showInputError"
       :error-message="t('analyze.filter.error.term')"
       :label="t('analyze.filter.term')"
       :max="maxValue"
@@ -94,6 +94,14 @@ const props = defineProps<AnalyzeFilterRuleTermProps>();
 
 const enumUpdated = ref(false);
 const inputUpdated = ref(false);
+
+// A number or date field looks empty if its value is, for example, a text. So
+// show the error of such a value even if the user did not edit it.
+const showInputError = computed(
+  () =>
+    props.modelValue?.isValid === false &&
+    (inputUpdated.value || props.modelValue.value !== ''),
+);
 
 function updateTerm(value: string | number | null) {
   const term = props.modelValue ?? new FilterRuleTerm({ value: '' });

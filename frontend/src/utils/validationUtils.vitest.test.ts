@@ -21,6 +21,15 @@ describe('isValidInteger', () => {
     expect(isValidInteger({ value, validation })).toBe(false);
   });
 
+  it.each(['12abc', '3abc', '1,5', '5 6', '0x10', '1e2'])(
+    'rejects %j, which is not a whole number in digits',
+    (value) => {
+      const validation = { min: 0, max: 100, step: 1 };
+
+      expect(isValidInteger({ value, validation })).toBe(false);
+    },
+  );
+
   it('counts the steps from the minimum', () => {
     const validation = { min: -3, max: 9, step: 5 };
 
@@ -45,6 +54,9 @@ describe('isValidFloat', () => {
     // JavaScript writes numbers below 1e-6 in scientific notation
     { value: 3e-7, min: 0, max: 1, step: 1e-7 },
     { value: '3e-7', min: 0, max: 1, step: 1e-7 },
+    { value: '1.5', min: 0, max: 100, step: 0.1 },
+    { value: '1e2', min: 0, max: 100, step: 0.1 },
+    { value: '-.5', min: -1, max: 1, step: 0.1 },
   ])(
     'accepts $value from $min to $max in steps of $step',
     ({ value, ...validation }) => {
@@ -60,6 +72,8 @@ describe('isValidFloat', () => {
     { value: 1.1, min: 0, max: 1, step: 0.1 },
     { value: '', min: 0, max: 1, step: 0.1 },
     { value: 'abc', min: 0, max: 1, step: 0.1 },
+    { value: '1.5abc', min: 0, max: 100, step: 0.1 },
+    { value: '1,5', min: 0, max: 100, step: 0.1 },
   ])(
     'rejects $value from $min to $max in steps of $step',
     ({ value, ...validation }) => {
@@ -152,12 +166,20 @@ describe('isValidDate', () => {
     expect(isValidDate({ value })).toBe(true);
   });
 
-  it.each(['', 'abc', '2025-13-01', '2025-01-32', '31.01.2025'])(
-    'rejects %j',
-    (value) => {
-      expect(isValidDate({ value })).toBe(false);
-    },
-  );
+  it.each([
+    '',
+    'abc',
+    '2025-13-01',
+    '2025-01-32',
+    '31.01.2025',
+    '2025-02-31',
+    '2025-02-29',
+    '2025-04-31',
+    '2025',
+    '2025-02',
+  ])('rejects %j', (value) => {
+    expect(isValidDate({ value })).toBe(false);
+  });
 });
 
 describe('isValidDateTime', () => {
@@ -170,12 +192,17 @@ describe('isValidDateTime', () => {
     expect(isValidDateTime({ value })).toBe(true);
   });
 
-  it.each(['', '2025-01-31', '2025-01-31T25:00', '2025-13-01T13:45', '13:45'])(
-    'rejects %j',
-    (value) => {
-      expect(isValidDateTime({ value })).toBe(false);
-    },
-  );
+  it.each([
+    '',
+    '2025-01-31',
+    '2025-01-31T25:00',
+    '2025-13-01T13:45',
+    '13:45',
+    '2025-02-31T10:00',
+    '2025-01-31T10:00abc',
+  ])('rejects %j', (value) => {
+    expect(isValidDateTime({ value })).toBe(false);
+  });
 });
 
 describe('isValidTime', () => {

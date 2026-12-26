@@ -3,12 +3,7 @@ title Database Schema
 hide circle
 skinparam linetype ortho
 
-entity "**analyze_filter_base_tables**" {
-  + ""enum"": //text [PK]//
-  --
-}
-
-entity "**analyze_filters**" {
+entity "**analyses**" {
   + ""id"": //integer [PK]//
   --
   *""name"": //citext //
@@ -19,6 +14,11 @@ entity "**analyze_filters**" {
   *""visible_columns"": //text[] //
   *""created"": //timestamp with time zone //
   *""modified"": //timestamp with time zone //
+}
+
+entity "**analysis_base_tables**" {
+  + ""enum"": //text [PK]//
+  --
 }
 
 entity "**attribute_cardinalities**" {
@@ -359,7 +359,7 @@ entity "**users**" {
   ""last_seen"": //timestamp with time zone //
 }
 
-"**analyze_filters**"   }--  "**analyze_filter_base_tables**"
+"**analyses**"   }--  "**analysis_base_tables**"
 
 "**attribute_enum_options**"   }--  "**attributes**"
 

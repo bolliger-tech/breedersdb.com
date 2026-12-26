@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { getPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
+import { getEntityPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
 import type { PickerEntityType } from 'src/utils/scannedCodeUtils';
 
 // Preseed an entity picker's input method via localStorage: the default QR
@@ -13,6 +13,9 @@ export async function preseedPickerInputMethod(
 ): Promise<void> {
   await page.addInitScript(
     ([key, value]) => localStorage.setItem(key!, value!),
-    [getPickerInputMethodStorageKey(entityType), `__q_strn|${inputMethod}`],
+    [
+      getEntityPickerInputMethodStorageKey(entityType),
+      `__q_strn|${inputMethod}`,
+    ],
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getPickerInputMethodStorageKey } from './entityPickerUtils';
+import { getEntityPickerInputMethodStorageKey } from './entityPickerUtils';
 
-describe('getPickerInputMethodStorageKey', () => {
+describe('getEntityPickerInputMethodStorageKey', () => {
   // users lose their selected input method if a key changes
   it.each([
     ['plant', 'breedersdb-plant-selector-input-method'],
@@ -9,6 +9,6 @@ describe('getPickerInputMethodStorageKey', () => {
     ['lot', 'breedersdb-lot-selector-input-method'],
     ['cultivar', 'breedersdb-cultivar-selector-input-method'],
   ] as const)('keeps the key of %s', (entityType, key) => {
-    expect(getPickerInputMethodStorageKey(entityType)).toBe(key);
+    expect(getEntityPickerInputMethodStorageKey(entityType)).toBe(key);
   });
 });

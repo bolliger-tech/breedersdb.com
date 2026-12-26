@@ -21,6 +21,7 @@ const MCP_URL = `${config.ASSETS_URL}/mcp`;
 const user = { email: 'mcp@breedersdb.com', password: 'Asdfasdf1!' };
 const MAX_RESULT_LENGTH = 150_000;
 const ORCHARD_PREFIX = 'MCP test orchard ';
+const ORCHARD_PATTERN = `${ORCHARD_PREFIX}%`;
 const ORCHARD_COUNT = 200;
 
 let cookie: string;
@@ -55,7 +56,7 @@ async function deleteOrchards() {
           }
         }
       `,
-      variables: { name: `${ORCHARD_PREFIX}%` },
+      variables: { name: ORCHARD_PATTERN },
     },
     adminHeaders,
   );
@@ -227,7 +228,7 @@ describe('query', () => {
           }
         }
       `,
-      { name: `${ORCHARD_PREFIX}%` },
+      { name: ORCHARD_PATTERN },
     );
     return data.orchards_aggregate.aggregate.count;
   };
@@ -283,17 +284,22 @@ describe('query', () => {
         ) { id ${fields.join(' ')} }
       }
     `;
-    const name = `${ORCHARD_PREFIX}%`;
 
     await expectToolError(
       'query',
-      { query: document, variables: { name } },
-      /\d{6,} characters, the limit is 150000.*"limit" and "offset"/,
+      { query: document, variables: { name: ORCHARD_PATTERN } },
+      new RegExp(
+        `\\d{6,} characters, the limit is ${MAX_RESULT_LENGTH}.*"limit" and "offset"`,
+      ),
     );
 
     const ids = new Set<number>();
     for (let offset = 0; offset < ORCHARD_COUNT; offset += 50) {
-      const page = await query(document, { name, limit: 50, offset });
+      const page = await query(document, {
+        name: ORCHARD_PATTERN,
+        limit: 50,
+        offset,
+      });
       page.orchards.forEach(({ id }: { id: number }) => ids.add(id));
     }
     expect(ids.size).toBe(ORCHARD_COUNT);

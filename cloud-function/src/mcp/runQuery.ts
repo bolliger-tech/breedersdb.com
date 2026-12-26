@@ -1,5 +1,6 @@
 import { Kind, OperationTypeNode, parse } from 'graphql';
 import { config } from '../lib/config';
+import { fetchWithRetry } from '../lib/fetch';
 
 /**
  * Runs a query with the permissions of the user. Don't use fetchGraphQL() here:
@@ -12,7 +13,7 @@ export async function runQuery(
 ) {
   assertReadOnly(query);
 
-  const response = await fetch(config.HASURA_GRAPHQL_URL, {
+  const response = await fetchWithRetry(config.HASURA_GRAPHQL_URL, {
     method: 'POST',
     headers: { Authorization: authorization },
     body: JSON.stringify({ query, variables }),

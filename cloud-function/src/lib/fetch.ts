@@ -13,7 +13,7 @@ function shouldRetry(status: number): boolean {
   return [429, 502, 503, 504].includes(status);
 }
 
-async function fetchWithRetry(
+export async function fetchWithRetry(
   input: Parameters<typeof fetch>[0],
   init?: Parameters<typeof fetch>[1],
 ): Promise<Response> {

@@ -167,18 +167,13 @@ export class Seeder {
     );
   }
 
-  async plantRow(
-    opts: { orchardId?: number; dateDisabled?: string; note?: string } = {},
-  ): Promise<IdRow & { label_id: string; name: string }> {
-    const orchardId = opts.orchardId ?? (await this.orchard()).id;
+  async plantRow(): Promise<IdRow & { label_id: string; name: string }> {
     return this.insertOne(
       'plant_rows',
       'plant_rows_insert_input',
       {
         name: `E2E Row ${this.uid()}`,
-        orchard_id: orchardId,
-        date_disabled: opts.dateDisabled,
-        note: opts.note,
+        orchard_id: (await this.orchard()).id,
       },
       'id name label_id',
     );
@@ -235,7 +230,6 @@ export class Seeder {
     opts: {
       cultivarId?: number;
       nameSegment?: string;
-      disabled?: boolean;
     } = {},
   ): Promise<
     IdRow & { label_id: string; name_segment: string; display_name: string }
@@ -248,7 +242,6 @@ export class Seeder {
         name_segment:
           opts.nameSegment ?? `E2E-${String(this.created.length % 1000)}`,
         cultivar_id: cultivarId,
-        disabled: opts.disabled ?? false,
       },
       'id name_segment display_name label_id',
     );
@@ -257,25 +250,21 @@ export class Seeder {
   async plant(
     opts: {
       plantGroupId?: number;
-      dateEliminated?: string;
       // a leading zero, so the label ID can be typed short: 09wSSSSS
       leadingZero?: boolean;
     } = {},
   ): Promise<IdRow & { label_id: string }> {
     const plantGroupId = opts.plantGroupId ?? (await this.plantGroup()).id;
     const seeded = this.labelId();
-    const digits = opts.leadingZero
+    const labelId = opts.leadingZero
       ? '0' + seeded.slice(0, 2) + seeded.slice(3)
       : seeded;
-    // the DB's #-prefix trigger runs on update only, so prefix on insert here
-    const labelId = (opts.dateEliminated ? '#' : '') + digits;
     return this.insertOne(
       'plants',
       'plants_insert_input',
       {
         label_id: labelId,
         plant_group_id: plantGroupId,
-        date_eliminated: opts.dateEliminated,
       },
       'id label_id',
     );
@@ -356,10 +345,8 @@ export class Seeder {
       cardinality?: AttributeCardinality;
       disabled?: boolean;
       validationRule?: { min: number; max: number; step: number };
-      // plain labels, or objects to set the disabled / pre-selected flags
-      enumOptions?: (
-        string | { label: string; disabled?: boolean; isDefault?: boolean }
-      )[];
+      // plain labels, or objects to set the pre-selected flag
+      enumOptions?: (string | { label: string; isDefault?: boolean })[];
     } = {},
   ): Promise<
     IdRow & { name: string; enum_options: (IdRow & { label: string })[] }
@@ -392,7 +379,6 @@ export class Seeder {
                     return {
                       label: o.label,
                       position,
-                      disabled: o.disabled ?? false,
                       is_default: o.isDefault ?? false,
                     };
                   },

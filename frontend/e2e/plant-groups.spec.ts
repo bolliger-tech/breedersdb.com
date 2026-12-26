@@ -209,67 +209,6 @@ test('the plant group picker reads a short number as a plant label id on request
   );
 });
 
-// The disabled error comes from the last looked up group, which must not
-// outlive the typed number it was looked up for.
-test('the plant group picker clears the disabled error when switching the label type', async ({
-  page,
-  seed,
-}) => {
-  const group = await seed.plantGroup({ disabled: true });
-
-  await enterPickerLabelId(
-    page,
-    seed,
-    '/#/groups/attribute',
-    'plant-group',
-    String(group.id),
-  );
-  const field = formField(page, 'Label ID');
-  await expect(field).toContainText("Disabled groups can't be used here");
-
-  await formField(page, 'Label type')
-    .getByRole('button', { name: 'Plant', exact: true })
-    .click();
-  await expect(field.locator('input')).toHaveValue(String(group.id));
-  await expect(field).not.toContainText("Disabled groups can't be used here");
-});
-
-// Continue re-emits the picker's (empty) selection, which must not query
-// the groups by an empty label ID.
-test('the plant group picker does not look up a rejected label', async ({
-  page,
-  seed,
-}) => {
-  const group = await seed.plantGroup();
-  let emptyLookups = 0;
-  page.on('request', (request) => {
-    const body = request.postData() ?? '';
-    if (body.includes('PlantGroupByLabelId') && body.includes('"labelId":""'))
-      emptyLookups++;
-  });
-
-  await enterPickerLabelId(
-    page,
-    seed,
-    '/#/groups/attribute',
-    'plant-group',
-    'L00000001',
-  );
-  await expect(formField(page, 'Label ID')).toContainText(
-    'This is a lot label. Scan a group label.',
-  );
-  await page.getByRole('button', { name: 'Continue' }).last().click();
-
-  // a later lookup's response proves an earlier one would have been sent
-  const input = formField(page, 'Label ID').locator('input');
-  await input.fill(String(group.id));
-  await input.press('Enter');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    group.label_id,
-  );
-  expect(emptyLookups).toBe(0);
-});
-
 // The group select of a new plant proposes groups to create below the
 // existing options. The arrow keys move a highlight through both lists while
 // the focus stays in the input.

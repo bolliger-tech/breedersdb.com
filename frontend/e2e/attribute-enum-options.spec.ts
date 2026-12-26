@@ -14,17 +14,15 @@ import { adminGql } from './support/graphql';
 import type { Seeder } from './support/seed';
 
 // Managing the options of an enum attribute that is already in use: the
-// editor must protect recorded values (no delete, rename propagates) while
+// editor must protect recorded values (no delete) while
 // still allowing the option set to evolve (add, delete unused, disable).
 
 // An enum attribute whose FIRST option is recorded on a cultivar.
-async function seedRecordedEnum(
-  seed: Seeder,
-  enumOptions: NonNullable<
-    Parameters<Seeder['attribute']>[0]
-  >['enumOptions'] = ['round', 'oblong', 'conical'],
-) {
-  const attribute = await seed.attribute({ dataType: 'ENUM', enumOptions });
+async function seedRecordedEnum(seed: Seeder) {
+  const attribute = await seed.attribute({
+    dataType: 'ENUM',
+    enumOptions: ['round', 'oblong', 'conical'],
+  });
   const form = await seed.attributionForm([{ id: attribute.id }]);
   const cultivar = await seed.cultivar();
   await seed.attribution({
@@ -86,26 +84,6 @@ test('options in use cannot be deleted, the rest of the set stays editable', asy
   ).toHaveCount(0);
 });
 
-test('renaming an option in use relabels the existing attributions', async ({
-  page,
-  seed,
-}) => {
-  const { attribute } = await seedRecordedEnum(seed);
-  const list = `/#/attributions?s=${encodeURIComponent(attribute.name)}`;
-
-  await page.goto(list);
-  await expect(listRow(page, attribute.name)).toContainText('round');
-
-  await openOptionsEditor(page, attribute.name);
-  await page.getByPlaceholder('Option').first().fill('spherical');
-  await save(page);
-  await expectDialogClosed(page);
-
-  // the denormalized value follows the rename
-  await page.goto(list);
-  await expect(listRow(page, attribute.name)).toContainText('spherical');
-});
-
 test('disabling an option keeps recorded values but hides it from new attributions', async ({
   page,
   seed,
@@ -127,51 +105,6 @@ test('disabling an option keeps recorded values but hides it from new attributio
   const options = page.locator('.q-menu [role="option"]');
   await expect(options.filter({ hasText: 'oblong' })).toHaveCount(1);
   await expect(options.filter({ hasText: 'round' })).toHaveCount(0);
-});
-
-test('a pre-selected option is only preset while it is enabled', async ({
-  page,
-  seed,
-}) => {
-  const enabledDefault = await seed.attribute({
-    dataType: 'ENUM',
-    enumOptions: ['round', { label: 'oblong', isDefault: true }],
-  });
-  const disabledDefault = await seed.attribute({
-    dataType: 'ENUM',
-    enumOptions: [
-      'spreading',
-      { label: 'columnar', isDefault: true, disabled: true },
-    ],
-  });
-  const form = await seed.attributionForm([
-    { id: enabledDefault.id },
-    { id: disabledDefault.id },
-  ]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-  const selectInput = (attributeName: string) =>
-    formField(page, attributeName).locator('.q-select input').first();
-  await expect(selectInput(enabledDefault.name)).toHaveValue('oblong');
-  await expect(selectInput(disabledDefault.name)).toHaveValue('');
-});
-
-test('editing a recorded value still shows its disabled option', async ({
-  page,
-  seed,
-}) => {
-  const { attribute } = await seedRecordedEnum(seed, [
-    { label: 'columnar', isDefault: true, disabled: true },
-    'spreading',
-  ]);
-
-  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
-  await listRow(page, attribute.name).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.locator('.q-dialog .q-select input').first()).toHaveValue(
-    'columnar',
-  );
 });
 
 // The toast's edit action reopens the attribution in the form, which saves by

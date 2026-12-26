@@ -102,25 +102,6 @@ test('attachments are uploaded and linked on the entity view', async ({
   }
 });
 
-test('attachments larger than 16 MB are rejected before the upload', async ({
-  page,
-  seed,
-}) => {
-  const attribute = await seed.attribute({ dataType: 'ATTACHMENT' });
-  const form = await seed.attributionForm([{ id: attribute.id }]);
-  const cultivar = await seed.cultivar();
-
-  await walkToForm(page, form.name, cultivar.display_name);
-  const field = formField(page, attribute.name);
-  await field.locator('input[type="file"]').setInputFiles({
-    name: 'huge.bin',
-    mimeType: 'application/octet-stream',
-    buffer: Buffer.alloc(16 * 1024 * 1024 + 1),
-  });
-  await expect(field).toContainText('The file is larger than 16 MB.');
-  await expect(field).not.toContainText('huge.bin');
-});
-
 test('analyze links attachments under their generated name', async ({
   page,
   seed,

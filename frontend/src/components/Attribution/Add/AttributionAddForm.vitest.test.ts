@@ -1,13 +1,14 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { flushPromises } from '@vue/test-utils';
-import { LocalStorage, QLayout } from 'quasar';
+import { LocalStorage, QCard, QLayout } from 'quasar';
 import { makeSubject } from 'wonka';
 import AttributionAddForm from './AttributionAddForm.vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import type { AttributeCardinalities } from 'src/graphql';
 import {
   addQuasarPlugins,
+  getButton,
   getField,
   makeAttribute,
   mockQueries,
@@ -22,9 +23,11 @@ addQuasarPlugins();
 async function mountForm({
   cardinality,
   existingValues,
+  requiredAttribute,
 }: {
   cardinality: AttributeCardinalities;
   existingValues?: MockQuery;
+  requiredAttribute?: ReturnType<typeof makeAttribute>;
 }) {
   const attribute = makeAttribute({ cardinality });
   const executeMutation = vi.fn(urqlResp());
@@ -46,6 +49,16 @@ async function mountForm({
           formId: 20,
           fields: [
             { attribute, priority: 0, exceptional: false, required: false },
+            ...(requiredAttribute
+              ? [
+                  {
+                    attribute: requiredAttribute,
+                    priority: 1,
+                    exceptional: false,
+                    required: true,
+                  },
+                ]
+              : []),
           ],
           values: {},
           date: '2026-01-01',
@@ -70,7 +83,14 @@ async function mountForm({
     },
   );
   await flushPromises();
+  // the dialog is rendered outside of the form's element
+  const dialog = () => wrapper.findComponent(QCard);
   return {
+    dialog,
+    clickInDialog: async (label: string) => {
+      await getButton(dialog(), label).trigger('click');
+      await flushPromises();
+    },
     field: getField(wrapper, attribute.name),
     save: async () => {
       await wrapper.get('.attribute-form-save-btn .q-btn').trigger('click');
@@ -127,6 +147,25 @@ describe('AttributionAddForm', () => {
 
     await field.get('input[type="number"]').setValue('42');
     await save();
+    expect(executeMutation).toHaveBeenCalledOnce();
+  });
+
+  it('saves without a value of a required attribute only if confirmed', async () => {
+    const { field, save, dialog, clickInDialog, executeMutation } =
+      await mountForm({
+        cardinality: 'REPEATABLE',
+        requiredAttribute: makeAttribute({ id: 2, name: 'Fruit weight' }),
+      });
+    await field.get('input[type="number"]').setValue('42');
+
+    await save();
+    expect(dialog().text()).toContain('Empty Required Fields');
+    expect(dialog().text()).toContain('Fruit weight');
+    await clickInDialog('Close');
+    expect(executeMutation).not.toHaveBeenCalled();
+
+    await save();
+    await clickInDialog('Save Anyway');
     expect(executeMutation).toHaveBeenCalledOnce();
   });
 });

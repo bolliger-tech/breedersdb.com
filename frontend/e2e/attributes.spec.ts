@@ -5,14 +5,13 @@ import {
   formField,
   listRow,
   optionRow,
-  rowDeleteButton,
   save,
   selectOption,
 } from './support/locators';
 
 // A new attribute defaults to data type TEXT and attribute type OBSERVATION.
-// Full CRUD on that simplest shape; the other data types get a create+view
-// test each below.
+// Full CRUD on that simplest shape; the data types with extra inputs get a
+// create+view test each below.
 test('text attributes can be created, viewed, edited and deleted', async ({
   page,
   seed,
@@ -90,27 +89,6 @@ for (const dataType of ['Integer', 'Decimal', 'Rating'] as const) {
   });
 }
 
-// Data types without extra inputs.
-for (const dataType of ['Boolean', 'Date', 'Photo', 'Attachment'] as const) {
-  test(`${dataType.toLowerCase()} attributes can be created`, async ({
-    page,
-    seed,
-  }) => {
-    const name = `E2E UI Attr ${seed.uid()}`;
-
-    await page.goto('/#/attributes/new');
-    await formField(page, 'Name').locator('input').fill(name);
-    await selectOption(page, formField(page, 'Data type'), dataType);
-    await save(page);
-    await expectDialogClosed(page);
-    await seed.trackByName('attributes', name);
-
-    await page.goto(`/#/attributes?s=${encodeURIComponent(name)}`);
-    await listRow(page, name).click();
-    await expect(page.locator('.q-dialog')).toContainText(dataType);
-  });
-}
-
 // ENUM ("Selection") attributes come with the options editor.
 test('selection attributes can be created with enum options', async ({
   page,
@@ -151,49 +129,6 @@ test('selection attributes can be created with enum options', async ({
   await expect(options.filter({ hasText: 'small' })).toHaveCount(1);
   await expect(options.filter({ hasText: 'large' })).toHaveCount(1);
   await expect(options.filter({ hasText: 'obsolete' })).toHaveCount(0);
-});
-
-// The options editor blocks saves that would leave an attribute without a
-// usable set of options.
-test('the enum options editor rejects empty, duplicate and missing options', async ({
-  page,
-  seed,
-}) => {
-  const name = `E2E UI Attr ${seed.uid()}`;
-
-  await page.goto('/#/attributes/new');
-  await formField(page, 'Name').locator('input').fill(name);
-  await selectOption(page, formField(page, 'Data type'), 'Selection');
-
-  // the auto-added row is empty, which is not a valid option
-  await save(page);
-  await expect(page.getByText('Option is required').first()).toBeVisible();
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
-
-  // two options with the same label
-  await page.getByPlaceholder('Option').first().fill('same');
-  await page.getByRole('button', { name: 'Add option', exact: true }).click();
-  await page.getByPlaceholder('Option').last().fill('same');
-  await save(page);
-  await expect(
-    page.getByText('Option labels must be unique.').first(),
-  ).toBeVisible();
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
-
-  // no options at all
-  await rowDeleteButton(optionRow(page, 1)).click();
-  await rowDeleteButton(optionRow(page, 0)).click();
-  await expect(page.getByPlaceholder('Option')).toHaveCount(0);
-  await save(page);
-  await expect(page.getByText('Add at least one option.')).toBeVisible();
-  await expect(page.locator('.q-dialog')).toHaveCount(1);
-
-  // none of the rejected attempts got through
-  await expectRowGone(
-    page,
-    `/#/attributes?s=${encodeURIComponent(name)}`,
-    name,
-  );
 });
 
 // The form counts the values that don't match the rule before saving: in

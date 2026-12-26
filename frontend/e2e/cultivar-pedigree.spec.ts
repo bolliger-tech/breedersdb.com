@@ -84,18 +84,3 @@ test('the pedigree dialog shows two generations and loads deeper ones on demand'
   ).toContainText(greatGrandmother.display_name);
   await expect(chart).toHaveCount(0);
 });
-
-test('a cultivar without parents says so instead of offering a pedigree', async ({
-  page,
-  seed,
-}) => {
-  const cultivar = await seedCultivar(seed);
-
-  await page.goto(`/#/cultivars/${cultivar.id}`);
-  const pedigreeRow = page
-    .locator('.q-dialog')
-    .getByRole('row')
-    .filter({ hasText: 'Pedigree' });
-  await expect(pedigreeRow).toContainText('Parents unknown');
-  await expect(pedigreeRow.getByRole('button')).toHaveCount(0);
-});

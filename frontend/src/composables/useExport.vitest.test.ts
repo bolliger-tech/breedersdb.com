@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ref, watch } from 'vue';
 import { CombinedError, gql } from '@urql/vue';
 import { fromValue } from 'wonka';
@@ -241,63 +249,83 @@ describe('useExport', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  describe.each(['exportData', 'exportDataAndWriteNewXLSX'] as const)(
-    '%s',
-    (exportFn) => {
-      it.each([0, 500])(
-        'can start again after the query at offset %i failed',
-        async (failingOffset) => {
-          const { isExporting, requests, server, ...treeExport } = mountExport(
-            makeTrees(501),
-            {},
-          );
-          server.failingOffset = failingOffset;
-
-          await expect(treeExport[exportFn]()).rejects.toBe(queryError);
-
-          expect(isExporting.value).toBe(false);
-          expect(XLSX.writeFile).not.toHaveBeenCalled();
-
-          server.failingOffset = undefined;
-          requests.length = 0;
-          const exported = await treeExport[exportFn]();
-
-          expect(requests).toHaveLength(2);
-          expect(exported!.formattedData).toHaveLength(501);
-        },
+  it.each([0, 500])(
+    'can start again after the query at offset %i failed',
+    async (failingOffset) => {
+      const { exportData, isExporting, requests, server } = mountExport(
+        makeTrees(501),
+        {},
       );
+      server.failingOffset = failingOffset;
+
+      await expect(exportData()).rejects.toBe(queryError);
+
+      expect(isExporting.value).toBe(false);
+
+      server.failingOffset = undefined;
+      requests.length = 0;
+      expect((await exportData())!.formattedData).toHaveLength(501);
+      expect(requests).toHaveLength(2);
     },
   );
 
-  it('notifies the user once if a query fails', async () => {
-    const { exportDataAndWriteNewXLSX, notify, server } = mountExport(
-      makeTrees(501),
-      {},
-    );
-    server.failingOffset = 500;
+  describe('if writing a new file fails', () => {
+    let logError: MockInstance<typeof console.error>;
 
-    await expect(exportDataAndWriteNewXLSX()).rejects.toBe(queryError);
-
-    expect(notify.mock.calls).toEqual([
-      [{ type: 'negative', message: 'Export failed. Please try again.' }],
-    ]);
-  });
-
-  it('notifies the user once if the file cannot be written', async () => {
-    const { exportDataAndWriteNewXLSX, isExporting, notify } = mountExport(
-      makeTrees(1),
-      {},
-    );
-    const writeError = new Error('disk full');
-    vi.mocked(XLSX.writeFile).mockImplementationOnce(() => {
-      throw writeError;
+    beforeEach(() => {
+      logError = vi.spyOn(console, 'error').mockImplementation(() => {});
     });
 
-    await expect(exportDataAndWriteNewXLSX()).rejects.toBe(writeError);
+    afterEach(() => logError.mockRestore());
 
-    expect(isExporting.value).toBe(false);
-    expect(notify.mock.calls).toEqual([
-      [{ type: 'negative', message: 'Export failed. Please try again.' }],
-    ]);
+    const failureNotification = {
+      type: 'negative',
+      message: 'Export failed. Please try again.',
+    };
+
+    it.each([0, 500])(
+      'tells the user and can start again after the query at offset %i failed',
+      async (failingOffset) => {
+        const {
+          exportDataAndWriteNewXLSX,
+          isExporting,
+          notify,
+          requests,
+          server,
+        } = mountExport(makeTrees(501), {});
+        server.failingOffset = failingOffset;
+
+        // a rejection would replace the page with an error, see BaseSuspense
+        await expect(exportDataAndWriteNewXLSX()).resolves.toBeUndefined();
+
+        expect(isExporting.value).toBe(false);
+        expect(notify.mock.calls).toEqual([[failureNotification]]);
+        expect(logError.mock.calls).toEqual([[queryError]]);
+        expect(XLSX.writeFile).not.toHaveBeenCalled();
+
+        server.failingOffset = undefined;
+        requests.length = 0;
+        await exportDataAndWriteNewXLSX();
+        expect(requests).toHaveLength(2);
+        expect(XLSX.writeFile).toHaveBeenCalledOnce();
+      },
+    );
+
+    it('tells the user if the file cannot be written', async () => {
+      const { exportDataAndWriteNewXLSX, isExporting, notify } = mountExport(
+        makeTrees(1),
+        {},
+      );
+      const writeError = new Error('disk full');
+      vi.mocked(XLSX.writeFile).mockImplementationOnce(() => {
+        throw writeError;
+      });
+
+      await expect(exportDataAndWriteNewXLSX()).resolves.toBeUndefined();
+
+      expect(isExporting.value).toBe(false);
+      expect(notify.mock.calls).toEqual([[failureNotification]]);
+      expect(logError.mock.calls).toEqual([[writeError]]);
+    });
   });
 });

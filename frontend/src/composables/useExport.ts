@@ -3,6 +3,7 @@ import { ref, type MaybeRef, toValue } from 'vue';
 // parser: don't parse user files with it, see #342.
 import * as XLSX from 'xlsx';
 import { Notify } from 'quasar';
+import { captureException } from '@sentry/vue';
 import {
   useClientHandle,
   type AnyVariables,
@@ -315,7 +316,9 @@ export function useExport<T, Q extends DocumentInput, V extends AnyVariables>(
       } catch (error) {
         isExporting.value = false;
         Notify.create({ type: 'negative', message: t('base.exportFailed') });
-        throw error; // so it's logged to the console and reported by sentry
+        // Not rethrown: BaseSuspense would replace the page with an error.
+        captureException(error);
+        console.error(error);
       }
     },
   };

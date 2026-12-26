@@ -1,8 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ref, watch } from 'vue';
-import { gql } from '@urql/vue';
+import { CombinedError, gql } from '@urql/vue';
 import { fromValue } from 'wonka';
+import { Notify } from 'quasar';
 import * as XLSX from 'xlsx';
+import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import type { EntityListTableColum } from 'src/components/Entity/List/types';
 import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
 import { useExport } from './useExport';
@@ -12,10 +22,14 @@ vi.mock('xlsx', async (importOriginal) => ({
   writeFile: vi.fn(),
 }));
 
+installQuasarPlugin({ plugins: { Notify } });
+
 // The name of the file has the local time.
 process.env.TZ = 'Europe/Zurich';
 
 type Tree = Record<string, unknown>;
+
+const queryError = new CombinedError({ networkError: new Error('offline') });
 
 const query = gql`
   query Trees($limit: Int!, $offset: Int!, $where: trees_bool_exp) {
@@ -53,9 +67,13 @@ describe('useExport', () => {
     >,
   ) {
     const requests: Record<string, unknown>[] = [];
+    const server: { failingOffset?: number | undefined } = {};
     const executeQuery: MockQuery = ({ variables }) => {
       const { limit, offset } = variables as { limit: number; offset: number };
       requests.push(variables as Record<string, unknown>);
+      if (offset === server.failingOffset) {
+        return fromValue({ error: queryError });
+      }
       return fromValue({
         data: {
           trees: trees.slice(offset, offset + limit),
@@ -77,11 +95,13 @@ describe('useExport', () => {
         }),
       { urqlMock: { executeQuery } },
     );
+    // each mount installs Notify again, which removes an earlier spy
+    const notify = vi.spyOn(Notify, 'create').mockReturnValue(() => {});
     const progress: number[] = [];
     watch(treeExport.exportProgress, (value) => progress.push(value), {
       flush: 'sync',
     });
-    return { ...treeExport, requests, progress };
+    return { ...treeExport, requests, server, notify, progress };
   }
 
   function makeTrees(count: number) {
@@ -209,7 +229,7 @@ describe('useExport', () => {
   });
 
   it('writes a file that is named after the content and the local time', async () => {
-    const { exportDataAndWriteNewXLSX, exportProgress, isExporting } =
+    const { exportDataAndWriteNewXLSX, exportProgress, isExporting, notify } =
       mountExport(makeTrees(1), { subsetLabel: 'Active' });
 
     await exportDataAndWriteNewXLSX();
@@ -226,5 +246,86 @@ describe('useExport', () => {
     expect(isExporting.value).toBe(true);
     vi.advanceTimersByTime(800);
     expect(isExporting.value).toBe(false);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 500])(
+    'can start again after the query at offset %i failed',
+    async (failingOffset) => {
+      const { exportData, isExporting, requests, server } = mountExport(
+        makeTrees(501),
+        {},
+      );
+      server.failingOffset = failingOffset;
+
+      await expect(exportData()).rejects.toBe(queryError);
+
+      expect(isExporting.value).toBe(false);
+
+      server.failingOffset = undefined;
+      requests.length = 0;
+      expect((await exportData())!.formattedData).toHaveLength(501);
+      expect(requests).toHaveLength(2);
+    },
+  );
+
+  describe('if writing a new file fails', () => {
+    let logError: MockInstance<typeof console.error>;
+
+    beforeEach(() => {
+      logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => logError.mockRestore());
+
+    const failureNotification = {
+      type: 'negative',
+      message: 'Export failed. Please try again.',
+    };
+
+    it.each([0, 500])(
+      'tells the user and can start again after the query at offset %i failed',
+      async (failingOffset) => {
+        const {
+          exportDataAndWriteNewXLSX,
+          isExporting,
+          notify,
+          requests,
+          server,
+        } = mountExport(makeTrees(501), {});
+        server.failingOffset = failingOffset;
+
+        // a rejection would replace the page with an error, see BaseSuspense
+        await expect(exportDataAndWriteNewXLSX()).resolves.toBeUndefined();
+
+        expect(isExporting.value).toBe(false);
+        expect(notify.mock.calls).toEqual([[failureNotification]]);
+        expect(logError.mock.calls).toEqual([[queryError]]);
+        expect(XLSX.writeFile).not.toHaveBeenCalled();
+
+        server.failingOffset = undefined;
+        requests.length = 0;
+        await exportDataAndWriteNewXLSX();
+        expect(requests).toHaveLength(2);
+        expect(XLSX.writeFile).toHaveBeenCalledOnce();
+      },
+    );
+
+    it('tells the user if the file cannot be written', async () => {
+      const { exportDataAndWriteNewXLSX, isExporting, notify } = mountExport(
+        makeTrees(1),
+        {},
+      );
+      const writeError = new Error('disk full');
+      vi.mocked(XLSX.writeFile).mockImplementationOnce(() => {
+        throw writeError;
+      });
+
+      await expect(exportDataAndWriteNewXLSX()).resolves.toBeUndefined();
+
+      expect(isExporting.value).toBe(false);
+      expect(notify.mock.calls).toEqual([[failureNotification]]);
+      expect(logError.mock.calls).toEqual([[writeError]]);
+    });
   });
 });

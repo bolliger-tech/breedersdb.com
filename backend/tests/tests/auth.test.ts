@@ -7,7 +7,7 @@ import {
   afterEach,
 } from 'bun:test';
 import { createHmac } from 'node:crypto';
-import { post, postOrFail, postOrFailRaw } from '../fetch';
+import { adminHeaders, post, postOrFail, postOrFailRaw } from '../fetch';
 import { config } from '../config';
 
 const UserFields = `
@@ -150,10 +150,6 @@ const user2 = {
 };
 let user2CookiesReqHeader: string;
 let user2Id: number;
-
-const adminHeaders = {
-  'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
-};
 
 beforeAll(async () => {
   await postOrFail({ query: deleteAllUsersMutation }, adminHeaders);

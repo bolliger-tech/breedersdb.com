@@ -1,6 +1,6 @@
 import { test, describe, expect, beforeAll, afterAll } from 'bun:test';
 import { createHash, randomUUID } from 'node:crypto';
-import { postOrFail, postOrFailRaw } from '../fetch';
+import { adminHeaders, postOrFail, postOrFailRaw } from '../fetch';
 import { config } from '../config';
 
 type AssetType = 'images' | 'attachments';
@@ -9,10 +9,6 @@ const MAX_SIZE_BYTES = 16 * 1024 * 1024;
 
 const user = { email: 'uploader@breedersdb.com', password: 'Asdfasdf1!' };
 let cookie: string;
-
-const adminHeaders = {
-  'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
-};
 
 async function deleteUser() {
   await postOrFail(

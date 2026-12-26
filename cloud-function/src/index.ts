@@ -36,6 +36,11 @@ ff.http('func', (req: ff.Request, res: ff.Response) => {
       return handleImageDownload(req, res);
     case 'attachments':
       return handleAttachmentDownload(req, res);
+    case 'mcp':
+      // loaded on demand, as it would nearly double the load time at cold start
+      return import('./mcp/handleMcp').then(({ handleMcp }) =>
+        handleMcp(req, res),
+      );
     default:
       return res.status(404).send('Not Found');
   }

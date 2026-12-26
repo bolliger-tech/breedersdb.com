@@ -1,6 +1,8 @@
 import type { CacheConfig } from '../lib/image';
 import { IMAGE_STORAGE_PREFIX } from './fileName';
 
+export const MEDIUM_IMAGE_WIDTH = 1024;
+
 export const imageCacheConfig: CacheConfig = {
   allowedDimensions: [
     // ⚠ must correspond to /frontend/src/utils/imageSizes.ts
@@ -11,7 +13,7 @@ export const imageCacheConfig: CacheConfig = {
     { width: 564, height: null },
     { width: 320, height: null },
     { width: 768, height: null },
-    { width: 1024, height: null },
+    { width: MEDIUM_IMAGE_WIDTH, height: null },
     { width: 2560, height: null },
     { width: 3840, height: null },
     { width: null, height: 200 },

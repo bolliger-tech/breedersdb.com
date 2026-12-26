@@ -5,10 +5,9 @@ import { splitPersonalAccessToken } from '../lib/personalAccessToken';
 
 export const LOG_ACCESS_EVERY_SECONDS = 15;
 
-// validates requests using personal access tokens from Authorization header
-export async function validatePersonalAccessToken(
-  authorizationHeader: string | undefined,
-): Promise<{
+const MAX_TOKEN_ID = 2 ** 31 - 1; // the db column is a 32-bit integer
+
+type PersonalAccessTokenAuth = {
   userId: number;
   dbToken: {
     id: number;
@@ -18,7 +17,30 @@ export async function validatePersonalAccessToken(
     last_verify: string | null;
     expires: string | null;
   };
-} | null> {
+};
+
+export class TokenLookupError extends Error {}
+
+// validates requests using personal access tokens from Authorization header
+export async function validatePersonalAccessToken(
+  authorizationHeader: string | undefined,
+): Promise<PersonalAccessTokenAuth | null> {
+  try {
+    return await validatePersonalAccessTokenOrThrow(authorizationHeader);
+  } catch (e) {
+    if (e instanceof TokenLookupError) {
+      return null;
+    }
+    throw e;
+  }
+}
+
+/**
+ * @throws {TokenLookupError} if Hasura can't tell whether the token exists
+ */
+export async function validatePersonalAccessTokenOrThrow(
+  authorizationHeader: string | undefined,
+): Promise<PersonalAccessTokenAuth | null> {
   if (!authorizationHeader) {
     return null;
   }
@@ -35,14 +57,21 @@ export async function validatePersonalAccessToken(
     return null;
   }
   const { tokenId, token } = parts;
+  if (tokenId > MAX_TOKEN_ID) {
+    return null;
+  }
 
-  const dbToken = await fetchGraphQL({
+  const result = await fetchGraphQL({
     query: UserTokenQuery,
     variables: {
       token_id: tokenId,
     },
-  }).then((data) => data?.data?.user_tokens_by_pk);
+  });
+  if (result.errors) {
+    throw new TokenLookupError('Failed to look up the personal access token');
+  }
 
+  const dbToken = result.data.user_tokens_by_pk;
   if (!dbToken) {
     return null;
   }

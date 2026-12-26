@@ -16,7 +16,7 @@ _Avoid_: Batch, seed lot
 
 **Cultivar**:
 A distinct genotype: either a breeder's cultivar or a variety. Every cultivar belongs to exactly one lot.
-_Avoid_: Genotype, clone, selection
+_Avoid_: Genotype, clone, selection, breed, crop
 
 **Breeder's cultivar**:
 A cultivar that came out of the breeding programme as a seedling of one of its own lots.

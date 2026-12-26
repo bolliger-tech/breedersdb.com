@@ -21,12 +21,24 @@ const INLINE_CONTENT_TYPES: Record<string, string> = {
 };
 
 /**
+ * @returns undefined if the browser must not render the file
+ */
+export function getInlineContentType(fileName: string) {
+  const ext = getStoredExtension(fileName);
+  return ext ? INLINE_CONTENT_TYPES[ext] : undefined;
+}
+
+function getStoredExtension(fileName: string) {
+  return fileName.match(ATTACHMENT_FILE_NAME_REGEX)?.[1];
+}
+
+/**
  * @param fileName the storage file name, must match ATTACHMENT_FILE_NAME_REGEX
  * @param displayName the file name suggested to the browser
  */
 export function getContentHeaders(fileName: string, displayName: string) {
-  const ext = fileName.match(ATTACHMENT_FILE_NAME_REGEX)?.[1];
-  const inlineContentType = ext ? INLINE_CONTENT_TYPES[ext] : undefined;
+  const ext = getStoredExtension(fileName);
+  const inlineContentType = getInlineContentType(fileName);
 
   const name = getDownloadName(displayName, ext) || fileName;
   const asciiName = name.replace(/[^\x20-\x7e]|"/g, '_');

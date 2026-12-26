@@ -15,8 +15,8 @@ if (!process.env.CLOUD_FUNCTION_URL) {
 if (!process.env.PASSWORD_RESET_SECRET) {
   throw new Error('PASSWORD_RESET_SECRET is not set');
 }
-if (!process.env.PASSWORD_RESET_URL) {
-  throw new Error('PASSWORD_RESET_URL is not set');
+if (!process.env.PUBLIC_URL) {
+  throw new Error('PUBLIC_URL is not set');
 }
 if (!process.env.EMAIL_HOST) {
   throw new Error('EMAIL_HOST is not set');
@@ -56,7 +56,9 @@ export const config = {
   CLOUD_FUNCTION_SECRET: process.env.CLOUD_FUNCTION_SECRET,
   CLOUD_FUNCTION_URL: process.env.CLOUD_FUNCTION_URL,
   PASSWORD_RESET_SECRET: process.env.PASSWORD_RESET_SECRET,
-  PASSWORD_RESET_URL: process.env.PASSWORD_RESET_URL,
+  // {jwt} will be dynamically replaced
+  PASSWORD_RESET_URL: `${process.env.PUBLIC_URL}/#/reset-password?token={jwt}`,
+  PUBLIC_URL: process.env.PUBLIC_URL,
   NODE_ENV: process.env.NODE_ENV || 'production',
   LOG_REQUESTS: process.env.LOG_REQUESTS === 'true',
   EMAIL_HOST: process.env.EMAIL_HOST,

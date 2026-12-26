@@ -1,6 +1,6 @@
 # CLAUDE.md — Cloud Function
 
-A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. [src/index.ts](src/index.ts) routes by the first URL segment.
+A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. It is also the read-only MCP server for Claude ([user docs](https://breedersdb.com/docs/api/claude/)). [src/index.ts](src/index.ts) routes by the first URL segment.
 
 ## Rules and gotchas
 
@@ -10,6 +10,9 @@ A single Google Cloud Function (functions-framework), the **only imperative back
 - **Config:** [src/lib/config.ts](src/lib/config.ts) fails on startup if a required env var is missing. Add the check there when you add a required variable.
 - **File names:** the db stores the file name without the folder. Images are in `attribution_values.text_value` (`PHOTO` attributes) or `attribution_values.photo_note`, attachments in `attribution_values.text_value` (`ATTACHMENT` attributes).
 - **Attachments:** only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).
+- **MCP server:** queries from [src/mcp/](src/mcp/) must run with the user's personal access token (`runQuery`), never with `fetchGraphQL`, which sends the admin secret ([ADR 0007](../docs/adr/0007-mcp-server-passes-graphql-through-read-only.md)).
+- **MCP guide:** [src/mcp/guide.md](src/mcp/guide.md) tells Claude how to analyze the data. Update it when the data model changes. The API tests run its example queries.
+- **MCP server in development:** only Claude Code can reach `http://localhost/api/mcp`. claude.ai and Claude Desktop connect from the servers of Anthropic.
 
 ## Commands
 
@@ -21,7 +24,7 @@ npm test                            # build + unit tests (node:test, test/*.test
 ./dev/test.sh                       # smoke test of auth, uploads and password reset; prompts for email and password (empty = tester account)
 ```
 
-- The integration tests of the actions, the auth webhook, uploads and downloads are in [../api-tests/cloud-function](../api-tests/cloud-function/).
+- The integration tests of the actions, the auth webhook, uploads, downloads and the MCP server are in [../api-tests/cloud-function](../api-tests/cloud-function/).
 - After a restart of the container, run `docker exec nginx nginx -s reload`.
 - Health: http://localhost:8090/health. Set `LOG_REQUESTS=true` in `.env` to log requests and responses.
 - Sent mails land in mailpit (http://localhost:8025). The assets bucket is fake-gcs-server (`localhost:4443`).

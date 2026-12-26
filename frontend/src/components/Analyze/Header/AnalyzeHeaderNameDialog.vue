@@ -62,7 +62,7 @@ import type { AnalysisBaseTables } from 'src/graphql';
 import { useIsUnique } from 'src/composables/useIsUnique';
 
 export interface AnalyzeHeaderNameDialogProps {
-  analyzeId: 'new' | number;
+  analysisId: 'new' | number;
   baseTable: AnalysisBaseTables;
 }
 
@@ -80,7 +80,8 @@ const additionalWhere = computed(() => ({
 
 const { isUnique, fetching: isUniqueFetching } = useIsUnique({
   tableName: 'analyses',
-  existingId: typeof props.analyzeId === 'number' ? props.analyzeId : undefined,
+  existingId:
+    typeof props.analysisId === 'number' ? props.analysisId : undefined,
   additionalWhere,
 });
 

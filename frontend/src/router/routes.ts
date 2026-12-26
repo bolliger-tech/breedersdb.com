@@ -30,20 +30,20 @@ function createAttributeAndAnalyzeRoutes(entity: string) {
             component: () => import(`pages/${entity}/AnalyzeIndexPage.vue`),
           },
           {
-            path: ':analyzeId(\\d+)',
+            path: ':analysisId(\\d+)',
             component: () => import(`pages/${entity}/AnalyzePage.vue`),
             props: (route: RouteLocationNormalized) => ({
-              analyzeId: parseInt(
-                route.params.analyzeId?.toString() ?? '-1',
+              analysisId: parseInt(
+                route.params.analysisId?.toString() ?? '-1',
                 10,
               ),
-              key: route.params.analyzeId,
+              key: route.params.analysisId,
             }),
           },
           {
             path: 'new',
             component: () => import(`pages/${entity}/AnalyzePage.vue`),
-            props: { analyzeId: 'new', key: 'new' },
+            props: { analysisId: 'new', key: 'new' },
           },
         ],
       },

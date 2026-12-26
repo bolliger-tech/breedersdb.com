@@ -38,7 +38,7 @@
       @click="$emit('duplicate')"
     />
     <q-fab-action
-      v-if="analyzeId !== 'new'"
+      v-if="analysisId !== 'new'"
       :label="t('base.delete')"
       icon="delete_outline"
       label-position="left"
@@ -90,7 +90,7 @@ import { useExplainFilters } from '../useExplainFilters';
 
 const props = defineProps<{
   saving: boolean;
-  analyzeId: number | 'new';
+  analysisId: number | 'new';
 }>();
 
 const emit = defineEmits<{
@@ -123,17 +123,17 @@ const {
 );
 
 async function deleteAnalysis() {
-  if (props.analyzeId === 'new') {
+  if (props.analysisId === 'new') {
     // this should never happen
     throw new Error("Can't delete an unsaved analysis");
   }
 
-  await urql.executeMutation({ id: props.analyzeId }).then((result) => {
+  await urql.executeMutation({ id: props.analysisId }).then((result) => {
     // in case no analysis is found (which shouldn't happen) we don't get an error
     // currently the error is not displayed as creating a
     // GraphQL error is cumbersome
     if (!result.data?.delete_analyses_by_pk) {
-      console.error(`Failed to delete analysis ${props.analyzeId}`);
+      console.error(`Failed to delete analysis ${props.analysisId}`);
     }
     emit('deleted');
   });

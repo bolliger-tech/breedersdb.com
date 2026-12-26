@@ -30,7 +30,7 @@ import {
 import BaseNotFound from 'src/components/Base/BaseNotFound.vue';
 
 export interface AnalyzeViewPageProps {
-  analyzeId: 'new' | number;
+  analysisId: 'new' | number;
   baseTable: Exclude<BaseTable, BaseTable.Attributions>;
 }
 
@@ -56,22 +56,22 @@ const query = graphql(
 );
 
 const variables = computed(() => ({
-  id: parseInt(props.analyzeId.toString()),
+  id: parseInt(props.analysisId.toString()),
 }));
 
 const { data, error } = await useQuery({
   query,
   variables,
-  pause: props.analyzeId === 'new',
+  pause: props.analysisId === 'new',
   context: { additionalTypenames: ['analyses'] },
 });
 
 const show404 =
-  props.analyzeId !== 'new' && !error.value && !data.value?.analyses_by_pk;
+  props.analysisId !== 'new' && !error.value && !data.value?.analyses_by_pk;
 
 const initialData = computed(() => {
   return {
-    id: props.analyzeId,
+    id: props.analysisId,
     name: data.value?.analyses_by_pk?.name || '',
     note: data.value?.analyses_by_pk?.note || null,
     baseFilter: getBaseFilter(),
@@ -82,7 +82,7 @@ const initialData = computed(() => {
 
 function getBaseFilter() {
   const filter =
-    (props.analyzeId === 'new'
+    (props.analysisId === 'new'
       ? $q.localStorage.getItem(BASE_FILTER_KEY)
       : data.value?.analyses_by_pk?.base_filter) ||
     FilterNode.FilterRoot({
@@ -98,7 +98,7 @@ function getBaseFilter() {
 }
 function getAttributionFilter() {
   const filter =
-    (props.analyzeId === 'new'
+    (props.analysisId === 'new'
       ? $q.localStorage.getItem(ATTRIBUTION_FILTER_KEY)
       : data.value?.analyses_by_pk?.attribution_filter) ||
     FilterNode.FilterRoot({
@@ -114,7 +114,7 @@ function getAttributionFilter() {
 }
 function getVisibleColumns() {
   const columns =
-    props.analyzeId === 'new'
+    props.analysisId === 'new'
       ? $q.localStorage.getItem<string[]>(VISIBLE_COLUMNS_KEY)
       : data.value?.analyses_by_pk?.visible_columns;
 

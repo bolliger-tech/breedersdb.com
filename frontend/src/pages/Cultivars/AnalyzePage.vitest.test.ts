@@ -130,7 +130,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 'new' },
+        props: { analysisId: 'new' },
       });
 
       expect(
@@ -149,7 +149,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 'new' },
+        props: { analysisId: 'new' },
       });
 
       // click + button
@@ -199,7 +199,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 999 },
+        props: { analysisId: 999 },
       });
 
       await addAndRule(wrapper);

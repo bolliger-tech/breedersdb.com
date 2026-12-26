@@ -1,7 +1,7 @@
 <template>
   <div class="row items-center justify-between no-wrap">
     <h1 class="q-mr-lg">
-      <template v-if="analyzeId !== 'new'">{{ name }}</template>
+      <template v-if="analysisId !== 'new'">{{ name }}</template>
       <template v-else>{{ t('analyze.header.new') }}</template>
     </h1>
     <div class="row no-wrap justify-center content-center">
@@ -16,7 +16,7 @@
         @click="save"
       />
       <AnalyzeHeaderMoreMenu
-        :analyze-id="analyzeId"
+        :analysis-id="analysisId"
         :saving="saving"
         @rename="showNameDialog = true"
         @duplicate="onDuplicate"
@@ -39,7 +39,7 @@
   <AnalyzeHeaderNameDialog
     v-model:show="showNameDialog"
     v-model:name="name"
-    :analyze-id="analyzeId"
+    :analysis-id="analysisId"
     :base-table="baseTable"
     @save="save"
   />
@@ -64,7 +64,7 @@ import type { InitialAnalyzeData } from 'src/components/Analyze/AnalyzeView.vue'
 import { is } from 'quasar';
 
 export interface AnalyzeHeaderProps {
-  analyzeId: 'new' | number;
+  analysisId: 'new' | number;
   name: string;
   note: string | null;
   baseTable: Exclude<BaseTable, BaseTable.Attributions>;
@@ -203,13 +203,13 @@ async function save() {
   let newId: number | undefined = undefined;
   let respData: AnalysisFragment | undefined;
 
-  if (props.analyzeId === 'new') {
+  if (props.analysisId === 'new') {
     const resp = await urqlInsert.executeMutation(getMutationVariables());
     newId = resp.data?.insert_analyses_one?.id;
     respData = resp.data?.insert_analyses_one || undefined;
   } else {
     const resp = await urqlEdit.executeMutation(
-      getMutationVariables(props.analyzeId) as Required<
+      getMutationVariables(props.analysisId) as Required<
         ReturnType<typeof getMutationVariables>
       >,
     );
@@ -235,7 +235,7 @@ async function save() {
     };
   }
 
-  if (props.analyzeId === 'new') {
+  if (props.analysisId === 'new') {
     if (newId) {
       await router.replace({
         path: `${pathWithoutId.value}/${newId.toString()}`,
@@ -285,8 +285,8 @@ function isDirty() {
 onBeforeRouteLeave((to, from) => {
   const isDuplication = to.path.endsWith('/new');
   const isInitialSave =
-    typeof to.params.analyzeId === 'string' &&
-    to.path === from.path.replace(/\/new$/, `/${to.params.analyzeId}`);
+    typeof to.params.analysisId === 'string' &&
+    to.path === from.path.replace(/\/new$/, `/${to.params.analysisId}`);
   const dirty = isDirty();
 
   if (!isDuplication && !isInitialSave && dirty) {

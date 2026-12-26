@@ -22,7 +22,7 @@ $$
                                 'attribute_data_types',
                                 'attribute_types',
                                 'attribute_cardinalities',
-                                'analyze_filter_base_tables',
+                                'analysis_base_tables',
                                 'spatial_ref_sys'
             );
 

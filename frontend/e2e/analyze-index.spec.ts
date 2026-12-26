@@ -20,7 +20,7 @@ test('saved analyses can be created, listed, opened and deleted', async ({
   await expect(page.locator('.q-dialog')).toContainText('Save as …');
   await saveNameDialog(page, name);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
-  await seed.trackByName('analyze_filters', name); // cleanup even if the test fails below
+  await seed.trackByName('analyses', name); // cleanup even if the test fails below
 
   // list + search
   await page.goto(`/#/cultivars/analyze?s=${encodeURIComponent(name)}`);

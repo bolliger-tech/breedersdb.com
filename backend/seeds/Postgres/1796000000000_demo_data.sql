@@ -7,9 +7,9 @@
 -- The photos and attachments referenced here are in backend/demo/assets/.
 ------------------------------------------------------------------------------------------------------------------------
 
--- Data for Name: analyze_filters; Type: TABLE DATA; Schema: public; Owner: -
+-- Data for Name: analyses; Type: TABLE DATA; Schema: public; Owner: -
 
-INSERT INTO public.analyze_filters (id, name, note, base_table, base_filter, attribution_filter, visible_columns, created, modified) OVERRIDING SYSTEM VALUE VALUES
+INSERT INTO public.analyses (id, name, note, base_table, base_filter, attribution_filter, visible_columns, created, modified) OVERRIDING SYSTEM VALUE VALUES
 	(1, 'Diseases & Fruits', NULL, 'CULTIVARS', '{"children": [{"filterRule": {"term": {"value": ""}, "column": {"tableName": "attributes", "tableColumnName": "2"}, "operator": {"value": "notEmpty"}, "includeEntitiesWithoutAttributions": false}}, {"filterRule": {"term": {"value": "1"}, "column": {"tableName": "attributes", "tableColumnName": "5"}, "operator": {"value": ">="}, "includeEntitiesWithoutAttributions": false}}, {"filterRule": {"term": {"value": "1"}, "column": {"tableName": "attributes", "tableColumnName": "1"}, "operator": {"value": ">="}, "includeEntitiesWithoutAttributions": false}}, {"filterRule": {"term": {"value": "0"}, "column": {"tableName": "attributes", "tableColumnName": "3"}, "operator": {"value": ">="}, "includeEntitiesWithoutAttributions": false}}], "baseTable": "cultivars", "childrensConjunction": "or"}', '{"children": [], "baseTable": "attributions", "childrensConjunction": "and"}', '{cultivars.id,cultivars.display_name,attributes.5,attributes.5.median,attributes.1,attributes.1.stddev,attributes.2,attributes.3}', '2024-11-01 19:38:59.741781+00', '2024-11-01 19:41:07.440906+00'),
 	(2, 'Demo analysis', NULL, 'PLANTS', '{"children": [{"filterRule": {"term": {"value": "Row_5"}, "column": {"tableName": "plants.plant_rows", "tableColumnName": "name"}, "operator": {"value": "==="}}}, {"filterRule": {"term": {"value": "2022-01-01"}, "column": {"tableName": "plants", "tableColumnName": "date_planted"}, "operator": {"value": ">"}}}, {"filterRule": {"term": {"value": ""}, "column": {"tableName": "attributes", "tableColumnName": "4"}, "operator": {"value": "false"}, "includeEntitiesWithoutAttributions": true}}], "baseTable": "plants", "childrensConjunction": "and"}', '{"children": [{"filterRule": {"term": {"value": "2025-01-01"}, "column": {"tableName": "cached_attributions", "tableColumnName": "date_attributed"}, "operator": {"value": ">"}}}, {"filterRule": {"term": {"value": "2025-12-31"}, "column": {"tableName": "cached_attributions", "tableColumnName": "date_attributed"}, "operator": {"value": "<"}}}], "baseTable": "attributions", "childrensConjunction": "and"}', '{plants.id,plants.label_id,plants.cultivar_name,plants.plant_group_name,plants.plant_rows.name,attributes.14,attributes.5}', '2026-04-25 14:43:51.725278+00', '2026-04-25 15:10:28.404828+00');
 
@@ -986,9 +986,9 @@ big vital seeds', 20, 3, 2, '2026-04-22 15:47:19.329613+00', '2026-04-22 15:51:4
 	(1, 'TopRes_2020', '2020-04-18', '2020-09-24', 100, 32, 75, 'only upper part of the tree impregnated
 Seeds: lots of small, non vital seeds', 12, 1, 4, '2026-04-22 15:36:23.945758+00', '2026-04-22 15:52:42.708049+00');
 
--- Name: analyze_filters_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+-- Name: analyses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 
-SELECT pg_catalog.setval('public.analyze_filters_id_seq', 2, true);
+SELECT pg_catalog.setval('public.analyses_id_seq', 2, true);
 
 -- Name: attribute_enum_options_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 

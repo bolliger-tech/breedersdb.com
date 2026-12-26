@@ -20,7 +20,7 @@ import { graphql } from 'src/graphql';
 import { computed, type Ref, ref, watch, type UnwrapRef } from 'vue';
 import { useQuery } from '@urql/vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
-import { analyzeFiltersFragment } from 'src/components/Analyze/analyzeFiltersFragment';
+import { analysisFragment } from 'src/components/Analyze/analysisFragment';
 import { useQuasar } from 'quasar';
 import {
   BaseTable,
@@ -30,7 +30,7 @@ import {
 import BaseNotFound from 'src/components/Base/BaseNotFound.vue';
 
 export interface AnalyzeViewPageProps {
-  analyzeId: 'new' | number;
+  analysisId: 'new' | number;
   baseTable: Exclude<BaseTable, BaseTable.Attributions>;
 }
 
@@ -46,36 +46,34 @@ const $q = useQuasar();
 
 const query = graphql(
   `
-    query AnalyzeFilters($id: Int!) {
-      analyze_filters_by_pk(id: $id) {
-        ...analyzeFiltersFragment
+    query Analysis($id: Int!) {
+      analyses_by_pk(id: $id) {
+        ...analysisFragment
       }
     }
   `,
-  [analyzeFiltersFragment],
+  [analysisFragment],
 );
 
 const variables = computed(() => ({
-  id: parseInt(props.analyzeId.toString()),
+  id: parseInt(props.analysisId.toString()),
 }));
 
 const { data, error } = await useQuery({
   query,
   variables,
-  pause: props.analyzeId === 'new',
-  context: { additionalTypenames: ['analyze_filters'] },
+  pause: props.analysisId === 'new',
+  context: { additionalTypenames: ['analyses'] },
 });
 
 const show404 =
-  props.analyzeId !== 'new' &&
-  !error.value &&
-  !data.value?.analyze_filters_by_pk;
+  props.analysisId !== 'new' && !error.value && !data.value?.analyses_by_pk;
 
 const initialData = computed(() => {
   return {
-    id: props.analyzeId,
-    name: data.value?.analyze_filters_by_pk?.name || '',
-    note: data.value?.analyze_filters_by_pk?.note || null,
+    id: props.analysisId,
+    name: data.value?.analyses_by_pk?.name || '',
+    note: data.value?.analyses_by_pk?.note || null,
     baseFilter: getBaseFilter(),
     attributionFilter: getAttributionFilter(),
     visibleColumns: getVisibleColumns(),
@@ -84,9 +82,9 @@ const initialData = computed(() => {
 
 function getBaseFilter() {
   const filter =
-    (props.analyzeId === 'new'
+    (props.analysisId === 'new'
       ? $q.localStorage.getItem(BASE_FILTER_KEY)
-      : data.value?.analyze_filters_by_pk?.base_filter) ||
+      : data.value?.analyses_by_pk?.base_filter) ||
     FilterNode.FilterRoot({
       childrensConjunction: FilterConjunction.And,
       baseTable: props.baseTable,
@@ -100,9 +98,9 @@ function getBaseFilter() {
 }
 function getAttributionFilter() {
   const filter =
-    (props.analyzeId === 'new'
+    (props.analysisId === 'new'
       ? $q.localStorage.getItem(ATTRIBUTION_FILTER_KEY)
-      : data.value?.analyze_filters_by_pk?.attribution_filter) ||
+      : data.value?.analyses_by_pk?.attribution_filter) ||
     FilterNode.FilterRoot({
       childrensConjunction: FilterConjunction.And,
       baseTable: BaseTable.Attributions,
@@ -116,9 +114,9 @@ function getAttributionFilter() {
 }
 function getVisibleColumns() {
   const columns =
-    props.analyzeId === 'new'
+    props.analysisId === 'new'
       ? $q.localStorage.getItem<string[]>(VISIBLE_COLUMNS_KEY)
-      : data.value?.analyze_filters_by_pk?.visible_columns;
+      : data.value?.analyses_by_pk?.visible_columns;
 
   return columns || undefined;
 }

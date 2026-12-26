@@ -1,8 +1,8 @@
 table:
-  name: analyze_filters
+  name: analyses
   schema: public
 object_relationships:
-  - name: analyze_filter_base_table
+  - name: analysis_base_table
     using:
       foreign_key_constraint_on: base_table
 insert_permissions:

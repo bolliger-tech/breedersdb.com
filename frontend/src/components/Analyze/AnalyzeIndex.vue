@@ -5,7 +5,7 @@
     v-model:visible-columns="visibleColumns"
     :title="t('analyze.title', { entity: entityLabel })"
     :search-placeholder="t('entity.searchPlaceholderName')"
-    :rows="data?.analyze_filters || []"
+    :rows="data?.analyses || []"
     :loading="fetching"
     :all-columns="columns"
     :list-entities-path="`${entityPath}/analyze`"
@@ -19,7 +19,7 @@ import EntityContainer from 'src/components/Entity/EntityContainer.vue';
 import { useI18n } from 'src/composables/useI18n';
 import { useQuery } from '@urql/vue';
 import { graphql } from 'src/graphql';
-import { analyzeFiltersFragment } from 'src/components/Analyze/analyzeFiltersFragment';
+import { analysisFragment } from 'src/components/Analyze/analysisFragment';
 import { useEntityIndexHooks } from 'src/composables/useEntityIndexHooks';
 import { computed, watch } from 'vue';
 import { useQueryArg } from 'src/composables/useQueryArg';
@@ -35,28 +35,28 @@ const { t } = useI18n();
 
 const query = graphql(
   `
-    query AnalyzeFilters(
+    query Analyses(
       $limit: Int!
       $offset: Int!
-      $orderBy: [analyze_filters_order_by!]
-      $where: analyze_filters_bool_exp!
+      $orderBy: [analyses_order_by!]
+      $where: analyses_bool_exp!
     ) {
-      analyze_filters_aggregate {
+      analyses_aggregate {
         aggregate {
           count
         }
       }
-      analyze_filters(
+      analyses(
         where: $where
         limit: $limit
         offset: $offset
         order_by: $orderBy
       ) {
-        ...analyzeFiltersFragment
+        ...analysisFragment
       }
     }
   `,
-  [analyzeFiltersFragment],
+  [analysisFragment],
 );
 
 const { search, pagination, variables } = useEntityIndexHooks<typeof query>();
@@ -71,11 +71,11 @@ const variablesWithBaseTable = computed(() => ({
 const { data, fetching, error } = await useQuery({
   query,
   variables: variablesWithBaseTable,
-  context: { additionalTypenames: ['analyze_filters'] },
+  context: { additionalTypenames: ['analyses'] },
 });
 
-const analyzeFiltersCount = computed(
-  () => data.value?.analyze_filters_aggregate?.aggregate?.count || 0,
+const analysesCount = computed(
+  () => data.value?.analyses_aggregate?.aggregate?.count || 0,
 );
 
 const columns = [
@@ -106,7 +106,7 @@ watch(
 );
 
 watch(
-  analyzeFiltersCount,
+  analysesCount,
   (newValue) => {
     pagination.value.rowsNumber = newValue;
   },

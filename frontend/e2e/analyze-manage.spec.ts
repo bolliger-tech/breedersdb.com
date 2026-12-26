@@ -20,7 +20,7 @@ test('analyses support note, rename, duplicate and columns-from-form', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await saveNameDialog(page, name);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
-  await seed.trackByName('analyze_filters', name); // cleanup even if the test fails below
+  await seed.trackByName('analyses', name); // cleanup even if the test fails below
 
   // note: add, save, persists across a reload
   const noteText = `analysis note ${seed.uid()}`;
@@ -53,7 +53,7 @@ test('analyses support note, rename, duplicate and columns-from-form', async ({
     .click();
   await saveNameDialog(page, renamed);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(renamed);
-  await seed.trackByName('analyze_filters', renamed);
+  await seed.trackByName('analyses', renamed);
 
   // duplicate: keeps the state, saves under a new name
   await page.getByTitle('More', { exact: true }).click();
@@ -67,7 +67,7 @@ test('analyses support note, rename, duplicate and columns-from-form', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await saveNameDialog(page, copyName);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(copyName);
-  await seed.trackByName('analyze_filters', copyName);
+  await seed.trackByName('analyses', copyName);
 
   // add columns from form: all the form's attributes become columns
   await page.getByRole('combobox', { name: 'Add Column', exact: true }).click();

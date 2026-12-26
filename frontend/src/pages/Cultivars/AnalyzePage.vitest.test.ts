@@ -33,9 +33,9 @@ addQuasarPlugins();
 
 const queryMock: MockQuery = (params) => {
   const queryName = getOperationName(params.query);
-  if ('AnalyzeFilters' === queryName) {
+  if ('Analysis' === queryName) {
     return urqlResp({
-      analyze_filters_by_pk: {
+      analyses_by_pk: {
         id: 999,
         name: 'Query 1',
         note: 'Some description',
@@ -130,7 +130,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 'new' },
+        props: { analysisId: 'new' },
       });
 
       expect(
@@ -149,7 +149,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 'new' },
+        props: { analysisId: 'new' },
       });
 
       // click + button
@@ -199,7 +199,7 @@ describe('AnalyzePage', () => {
           executeQuery: queryMock,
           executeMutation: mutationMock,
         },
-        props: { analyzeId: 999 },
+        props: { analysisId: 999 },
       });
 
       await addAndRule(wrapper);

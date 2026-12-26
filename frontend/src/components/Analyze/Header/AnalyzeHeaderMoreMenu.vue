@@ -38,7 +38,7 @@
       @click="$emit('duplicate')"
     />
     <q-fab-action
-      v-if="analyzeId !== 'new'"
+      v-if="analysisId !== 'new'"
       :label="t('base.delete')"
       icon="delete_outline"
       label-position="left"
@@ -73,7 +73,7 @@
           :label="t('base.delete')"
           :loading="deleting"
           color="negative"
-          @click="deleteFilter"
+          @click="deleteAnalysis"
         />
       </q-card-actions>
     </q-card>
@@ -90,7 +90,7 @@ import { useExplainFilters } from '../useExplainFilters';
 
 const props = defineProps<{
   saving: boolean;
-  analyzeId: number | 'new';
+  analysisId: number | 'new';
 }>();
 
 const emit = defineEmits<{
@@ -114,26 +114,26 @@ const {
   ...urql
 } = useMutation(
   graphql(`
-    mutation DeleteAnalyzeFilter($id: Int!) {
-      delete_analyze_filters_by_pk(id: $id) {
+    mutation DeleteAnalysis($id: Int!) {
+      delete_analyses_by_pk(id: $id) {
         id
       }
     }
   `),
 );
 
-async function deleteFilter() {
-  if (props.analyzeId === 'new') {
+async function deleteAnalysis() {
+  if (props.analysisId === 'new') {
     // this should never happen
-    throw new Error("Can't delete an unsaved filter");
+    throw new Error("Can't delete an unsaved analysis");
   }
 
-  await urql.executeMutation({ id: props.analyzeId }).then((result) => {
-    // in case no analyze_filter is found (which shouldn't happen) we don't get an error
+  await urql.executeMutation({ id: props.analysisId }).then((result) => {
+    // in case no analysis is found (which shouldn't happen) we don't get an error
     // currently the error is not displayed as creating a
     // GraphQL error is cumbersome
-    if (!result.data?.delete_analyze_filters_by_pk) {
-      console.error(`Failed to delete analyze filter ${props.analyzeId}`);
+    if (!result.data?.delete_analyses_by_pk) {
+      console.error(`Failed to delete analysis ${props.analysisId}`);
     }
     emit('deleted');
   });

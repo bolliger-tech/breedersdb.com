@@ -58,12 +58,12 @@
 import { useI18n } from 'src/composables/useI18n';
 import EntityInput from 'src/components/Entity/Edit/EntityInput.vue';
 import { ref, computed } from 'vue';
-import type { AnalyzeFilterBaseTables } from 'src/graphql';
+import type { AnalysisBaseTables } from 'src/graphql';
 import { useIsUnique } from 'src/composables/useIsUnique';
 
 export interface AnalyzeHeaderNameDialogProps {
-  analyzeId: 'new' | number;
-  baseTable: AnalyzeFilterBaseTables;
+  analysisId: 'new' | number;
+  baseTable: AnalysisBaseTables;
 }
 
 const props = defineProps<AnalyzeHeaderNameDialogProps>();
@@ -79,8 +79,9 @@ const additionalWhere = computed(() => ({
 }));
 
 const { isUnique, fetching: isUniqueFetching } = useIsUnique({
-  tableName: 'analyze_filters',
-  existingId: typeof props.analyzeId === 'number' ? props.analyzeId : undefined,
+  tableName: 'analyses',
+  existingId:
+    typeof props.analysisId === 'number' ? props.analysisId : undefined,
   additionalWhere,
 });
 

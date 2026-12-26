@@ -59,7 +59,7 @@ test('a saved analysis keeps working after its attribute is disabled', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await saveNameDialog(page, name);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
-  await seed.trackByName('analyze_filters', name);
+  await seed.trackByName('analyses', name);
 
   await adminGql(
     `mutation ($id: Int!) {

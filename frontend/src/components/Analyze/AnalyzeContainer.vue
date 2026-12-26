@@ -2,7 +2,7 @@
   <BaseGraphqlError v-if="error" :error="error" />
   <template v-else>
     <AnalyzeHeader
-      :analyze-id="initialData.id"
+      :analysis-id="initialData.id"
       :name="initialData.name"
       :note="initialData.note"
       :base-filter="baseFilter"

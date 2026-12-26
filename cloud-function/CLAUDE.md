@@ -1,6 +1,6 @@
 # CLAUDE.md — Cloud Function
 
-A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. It is also the read-only [MCP server](../docs/mcp.md) for Claude. [src/index.ts](src/index.ts) routes by the first URL segment.
+A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. It is also the read-only MCP server for Claude ([user docs](https://breedersdb.com/docs/api/claude/)). [src/index.ts](src/index.ts) routes by the first URL segment.
 
 ## Rules and gotchas
 
@@ -12,6 +12,7 @@ A single Google Cloud Function (functions-framework), the **only imperative back
 - **Attachments:** only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).
 - **MCP server:** queries from [src/mcp/](src/mcp/) must run with the user's personal access token (`runQuery`), never with `fetchGraphQL`, which sends the admin secret ([ADR 0007](../docs/adr/0007-mcp-server-passes-graphql-through-read-only.md)).
 - **MCP guide:** [src/mcp/guide.md](src/mcp/guide.md) tells Claude how to analyze the data. Update it when the data model changes. The API tests run its example queries.
+- **MCP server in development:** only Claude Code can reach `http://localhost/api/mcp`. claude.ai and Claude Desktop connect from the servers of Anthropic.
 
 ## Commands
 

@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { createMemoryHistory, createRouter } from 'vue-router';
-import { mountComposable } from 'src/utils/testHelpers';
+import { makeRouter, mountComposable } from 'src/utils/testHelpers';
 import { useQueryArg } from './useQueryArg';
 
 type QueryArgOptions = Parameters<typeof useQueryArg>[0];
 
 async function mountWithQueryArgs(url: string, options: QueryArgOptions[]) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/', component: { template: '<div />' } }],
-  });
+  const router = makeRouter();
   await router.push(url);
 
   const { result: queryArgs } = mountComposable(

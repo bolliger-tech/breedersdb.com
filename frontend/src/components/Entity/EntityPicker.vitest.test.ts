@@ -1,8 +1,12 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { LocalStorage } from 'quasar';
 import EntityPicker, { type EntityPickerProps } from './EntityPicker.vue';
-import { addQuasarPlugins, getField, mount } from 'src/utils/testHelpers';
-import { toKebabCase } from 'src/utils/stringUtils';
+import {
+  addQuasarPlugins,
+  getField,
+  mount,
+  selectLabelIdInput,
+} from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
@@ -10,10 +14,7 @@ async function typeLabelId(
   entityType: EntityPickerProps['entityType'],
   text: string,
 ) {
-  LocalStorage.set(
-    `breedersdb-${toKebabCase(entityType)}-selector-input-method`,
-    'label-id',
-  );
+  selectLabelIdInput(entityType);
   const picker = mount(EntityPicker, { props: { entityType } });
   const field = getField(picker, 'Label ID');
   await field.get('input').setValue(text);

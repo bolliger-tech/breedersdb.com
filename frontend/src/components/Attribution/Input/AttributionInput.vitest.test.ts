@@ -8,6 +8,7 @@ import {
   addQuasarPlugins,
   getButton,
   makeAttribute,
+  makeEnumOption,
   mount,
   waitPromise,
 } from 'src/utils/testHelpers';
@@ -84,12 +85,9 @@ function makeEnumAttribute(
   return makeAttribute({
     data_type: 'ENUM',
     validation_rule: null,
-    enum_options: options.map((option, position) => ({
-      position,
-      is_default: false,
-      disabled: false,
-      ...option,
-    })),
+    enum_options: options.map((option, position) =>
+      makeEnumOption({ position, ...option }),
+    ),
   });
 }
 

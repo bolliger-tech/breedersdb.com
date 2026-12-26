@@ -14,7 +14,7 @@ import { adminGql } from './support/graphql';
 import type { Seeder } from './support/seed';
 
 // Managing the options of an enum attribute that is already in use: the
-// editor must protect recorded values (no delete, rename propagates) while
+// editor must protect recorded values (no delete) while
 // still allowing the option set to evolve (add, delete unused, disable).
 
 // An enum attribute whose FIRST option is recorded on a cultivar.

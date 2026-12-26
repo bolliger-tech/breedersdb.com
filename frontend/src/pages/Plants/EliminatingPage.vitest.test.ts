@@ -9,6 +9,7 @@ import {
   getField,
   mockQueries,
   mount,
+  selectLabelIdInput,
   urqlResp,
 } from 'src/utils/testHelpers';
 
@@ -31,7 +32,7 @@ const plant = {
 
 describe('EliminatingPage', () => {
   beforeEach(() => {
-    LocalStorage.set('breedersdb-plant-selector-input-method', 'label-id');
+    selectLabelIdInput('plant');
   });
 
   afterEach(() => {

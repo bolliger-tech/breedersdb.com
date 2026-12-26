@@ -6,6 +6,7 @@ import type { EnumOptionInput } from './enumOption';
 import {
   addQuasarPlugins,
   getButton,
+  makeEnumOption,
   mount,
   startValidation,
 } from 'src/utils/testHelpers';
@@ -18,13 +19,9 @@ async function mountOptions(labels: string[]) {
       components: { AttributeEnumOptionsInput },
       setup: () => ({
         options: ref<EnumOptionInput[]>(
-          labels.map((label, position) => ({
-            id: position + 1,
-            label,
-            position,
-            disabled: false,
-            is_default: false,
-          })),
+          labels.map((label, position) =>
+            makeEnumOption({ id: position + 1, label, position }),
+          ),
         ),
       }),
       template: '<AttributeEnumOptionsInput v-model="options" />',

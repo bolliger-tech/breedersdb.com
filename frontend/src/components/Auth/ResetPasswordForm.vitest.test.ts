@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { CombinedError } from '@urql/vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
 import ResetPasswordForm from './ResetPasswordForm.vue';
 import {
   addQuasarPlugins,
   getButton,
   getField,
+  makeRouter,
   mount,
   urqlResp,
 } from 'src/utils/testHelpers';
@@ -14,10 +14,7 @@ import {
 addQuasarPlugins();
 
 async function mountForm(path: string) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/:path(.*)', component: ResetPasswordForm }],
-  });
+  const router = makeRouter();
   await router.push(path);
   return mount(ResetPasswordForm, {
     plugins: [router],

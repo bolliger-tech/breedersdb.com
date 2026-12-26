@@ -230,7 +230,6 @@ export class Seeder {
     opts: {
       cultivarId?: number;
       nameSegment?: string;
-      disabled?: boolean;
     } = {},
   ): Promise<
     IdRow & { label_id: string; name_segment: string; display_name: string }
@@ -243,7 +242,6 @@ export class Seeder {
         name_segment:
           opts.nameSegment ?? `E2E-${String(this.created.length % 1000)}`,
         cultivar_id: cultivarId,
-        disabled: opts.disabled ?? false,
       },
       'id name_segment display_name label_id',
     );
@@ -347,10 +345,8 @@ export class Seeder {
       cardinality?: AttributeCardinality;
       disabled?: boolean;
       validationRule?: { min: number; max: number; step: number };
-      // plain labels, or objects to set the disabled / pre-selected flags
-      enumOptions?: (
-        string | { label: string; disabled?: boolean; isDefault?: boolean }
-      )[];
+      // plain labels, or objects to set the pre-selected flag
+      enumOptions?: (string | { label: string; isDefault?: boolean })[];
     } = {},
   ): Promise<
     IdRow & { name: string; enum_options: (IdRow & { label: string })[] }
@@ -383,7 +379,6 @@ export class Seeder {
                     return {
                       label: o.label,
                       position,
-                      disabled: o.disabled ?? false,
                       is_default: o.isDefault ?? false,
                     };
                   },

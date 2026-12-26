@@ -21,6 +21,8 @@ import urql, { Client, CombinedError } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { LocalStorage, QBtn, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
+import type { EntityPickerProps } from 'src/components/Entity/EntityPicker.vue';
+import { toKebabCase } from 'src/utils/stringUtils';
 import {
   closeModalSymbol,
   makeModalPersistentSymbol,
@@ -103,6 +105,17 @@ export function mountEntityForm(
   );
 }
 
+// Accepts every path. The tests mount their component without a router view.
+export function makeRouter() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: ['/', '/:path(.*)'].map((path) => ({
+      path,
+      component: { template: '<div />' },
+    })),
+  });
+}
+
 // Mounts a component that the app shows in the modal of a route.
 export async function mountModal(
   Modal: Component,
@@ -120,13 +133,9 @@ export async function mountModal(
     data: () => ({ props: options.props }),
     template: '<Suspense><Modal v-bind="props" /></Suspense>',
   });
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/:path(.*)', component: TestComponent }],
-  });
   const wrapper = mount(TestComponent, {
     urqlMock: options.urqlMock,
-    plugins: [router],
+    plugins: [makeRouter()],
   });
   await flushPromises();
   return wrapper;
@@ -150,6 +159,16 @@ export function getField(wrapper: AsyncComponentWrapper, label: string) {
     .find((field) => field.get('.text-weight-bold').text() === label);
   if (!field) throw new Error(`No field with label: ${label}`);
   return field;
+}
+
+// The entity pickers remember the input method that the user chose last.
+export function selectLabelIdInput(
+  entityType: EntityPickerProps['entityType'],
+) {
+  LocalStorage.set(
+    `breedersdb-${toKebabCase(entityType)}-selector-input-method`,
+    'label-id',
+  );
 }
 
 // The label of an icon button is the name of its icon.
@@ -230,6 +249,17 @@ export function makeAttribute(overrides: Record<string, unknown> = {}) {
     default_value: null,
     legend: null,
     enum_options: [],
+    ...overrides,
+  };
+}
+
+export function makeEnumOption(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    label: 'small',
+    position: 0,
+    disabled: false,
+    is_default: false,
     ...overrides,
   };
 }

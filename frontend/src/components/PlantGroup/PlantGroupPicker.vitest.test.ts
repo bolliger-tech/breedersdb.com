@@ -8,13 +8,14 @@ import {
   getField,
   mockQueries,
   mountAsync,
+  selectLabelIdInput,
   urqlResp,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
 async function mountPicker(group: { disabled: boolean }) {
-  LocalStorage.set('breedersdb-plant-group-selector-input-method', 'label-id');
+  selectLabelIdInput('plantGroup');
   const executeQuery = vi.fn(
     mockQueries({
       PlantGroupByPickedEntity: urqlResp({
@@ -68,7 +69,7 @@ describe('PlantGroupPicker', () => {
     expect(picker.executeQuery).toHaveBeenCalledOnce();
   });
 
-  it('clears the error of a disabled group when the label type changes', async () => {
+  it('clears the error of a disabled plant group when the label type changes', async () => {
     const picker = await mountPicker({ disabled: true });
     await picker.enterLabelId('1');
     expect(picker.field.text()).toContain("Disabled groups can't be used here");

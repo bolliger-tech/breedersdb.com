@@ -2,6 +2,7 @@ import { ref, type MaybeRef, toValue } from 'vue';
 // xlsx 0.18.5 (last npm release) only writes here. Its advisories are in the
 // parser: don't parse user files with it, see #342.
 import * as XLSX from 'xlsx';
+import { Notify } from 'quasar';
 import {
   useClientHandle,
   type AnyVariables,
@@ -12,6 +13,7 @@ import type { EntityListTableColum } from 'src/components/Entity/List/types';
 import type { ResultOf } from 'src/graphql';
 import { n2semicolon } from 'src/utils/stringUtils';
 import { getFileNameDateTime } from 'src/utils/dateUtils';
+import { useI18n } from './useI18n';
 
 export const XLSX_FORMATS = {
   dateTime: 'dd.mm.yyyy hh:mm:ss',
@@ -252,6 +254,7 @@ export function useExport<T, Q extends DocumentInput, V extends AnyVariables>(
   const isExporting = ref(false);
   const progress = ref(0);
   const { client } = useClientHandle();
+  const { t } = useI18n();
 
   const _exportData = async () => {
     progress.value = 0;
@@ -281,31 +284,39 @@ export function useExport<T, Q extends DocumentInput, V extends AnyVariables>(
       if (isExporting.value) {
         return;
       }
-      const data = await _exportData();
-      progress.value = 1;
-      isExporting.value = false;
-      return data;
+      try {
+        const data = await _exportData();
+        progress.value = 1;
+        return data;
+      } finally {
+        isExporting.value = false;
+      }
     },
     exportDataAndWriteNewXLSX: async () => {
       if (isExporting.value) {
         return;
       }
-      const data = await _exportData();
-      if (!data) {
+      try {
+        const data = await _exportData();
+        if (!data) {
+          throw new Error('No data to export');
+        }
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, data.worksheet);
+        await XLSX.writeFile(workbook, data.fileName);
+
+        progress.value = 1;
+        setTimeout(() => {
+          isExporting.value = false;
+        }, 800);
+
+        return data;
+      } catch (error) {
         isExporting.value = false;
-        throw new Error('No data to export');
+        Notify.create({ type: 'negative', message: t('base.exportFailed') });
+        throw error; // so it's logged to the console and reported by sentry
       }
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, data.worksheet);
-      await XLSX.writeFile(workbook, data.fileName);
-
-      progress.value = 1;
-      setTimeout(() => {
-        isExporting.value = false;
-      }, 800);
-
-      return data;
     },
   };
 }

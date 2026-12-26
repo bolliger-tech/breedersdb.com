@@ -45,6 +45,7 @@ export const base = {
   back: 'Zurück',
   rename: 'Umbenennen',
   export: 'Exportieren',
+  exportFailed: 'Export fehlgeschlagen. Bitte versuche es erneut.',
   print: 'Drucken',
   error: 'Fehler',
   required: 'Zwingend',

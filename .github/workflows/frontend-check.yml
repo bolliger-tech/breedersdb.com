@@ -1,4 +1,4 @@
-name: Frontend Check (tsc, lint, build)
+name: Frontend Check (tsc, lint, knip, build)
 
 on:
   push:
@@ -42,6 +42,10 @@ jobs:
 
       - name: Run lint
         run: yarn lint
+        working-directory: ./frontend
+
+      - name: Run knip
+        run: yarn knip
         working-directory: ./frontend
 
       - name: Run build

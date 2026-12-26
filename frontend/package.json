@@ -9,6 +9,7 @@
   "scripts": {
     "lint": "eslint -c ./eslint.config.js \"./src*/**/*.{ts,js,cjs,mjs,vue}\" \"./e2e/**/*.ts\" ./playwright.config.ts",
     "tsc": "vue-tsc --noEmit",
+    "knip": "knip",
     "test": "echo \"See package.json => scripts for available tests.\" && exit 0",
     "dev": "VITE_BDB_VERSION=$(git rev-parse HEAD) quasar dev -m pwa",
     "build": "VITE_BDB_VERSION=${VITE_BDB_VERSION:-$(git rev-parse HEAD)} quasar build -m pwa",
@@ -58,6 +59,7 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
+    "knip": "^6.58.0",
     "prettier": "^3.10.3",
     "type-fest": "^6.0.3",
     "typescript": "~6.0.3",

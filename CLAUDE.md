@@ -16,6 +16,7 @@ In development, nginx ([backend/dev-nginx.conf](backend/dev-nginx.conf)) serves 
 | `/api/hasura`   | Hasura                 | GraphQL at `/v1/graphql`, admin UI at `/console` |
 | `/api/internal` | cloud-function `:8090` | Private; Hasura's auth webhook and actions       |
 | `/api/assets`   | cloud-function `:8090` | Public; images and attachments                   |
+| `/api/mcp`      | cloud-function `:8090` | Public; read-only MCP server for Claude          |
 | `/*`            | frontend `:9200`       | The PWA                                          |
 
 The browser calls the **print bridge** directly, not through nginx: it runs on the user's machine.
@@ -29,7 +30,7 @@ The browser calls the **print bridge** directly, not through nginx: it runs on t
 ## Tests
 
 - **Unit tests** are in the services and need no running services.
-- **API tests** are in [api-tests/](api-tests/) and check the running API: `database/` for the schema, triggers and permissions, `cloud-function/` for auth and assets. Run them with `./api-tests/run.sh` ([options](backend/CLAUDE.md#tests)).
+- **API tests** are in [api-tests/](api-tests/) and check the running API: `database/` for the schema, triggers and permissions, `cloud-function/` for auth, assets and the MCP server. Run them with `./api-tests/run.sh` ([options](backend/CLAUDE.md#tests)).
 - **E2e tests** are in [frontend/e2e/](frontend/e2e/) and drive the UI on the running stack.
 
 ## Domain model

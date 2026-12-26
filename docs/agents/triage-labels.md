@@ -15,3 +15,7 @@ The skills speak in terms of two category roles and five state roles. This file 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Additional label
+
+`trivial`: a small, local change with no open decisions. Add it during triage, in addition to the category and state labels.

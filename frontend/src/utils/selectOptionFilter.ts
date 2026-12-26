@@ -34,7 +34,7 @@ export function filterSelectOptions<T>({
   );
 }
 
-export function filterOptions<T>({
+function filterOptions<T>({
   searchValue,
   allOptions,
   valueExtractorFn,

@@ -76,10 +76,6 @@ interface AnalyzeResultTablePropsWithoutModel extends EntityExportButtonProps {
   baseTable: BaseTable;
 }
 
-export type AnalyzeResultTableRequestDataParams = Parameters<
-  NonNullable<QTableProps['onRequest']>
->[0];
-
 const props = withDefaults(defineProps<AnalyzeResultTablePropsWithoutModel>(), {
   loading: false,
 });

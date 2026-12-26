@@ -58,17 +58,6 @@ import { cachedAttributionToInputValue } from 'src/components/Attribution/cached
 import { useAttributionFileUpload } from 'src/components/Attribution/useAttributionFileUpload';
 import { getAttributedEntityName } from 'src/utils/attributeUtils';
 
-export type AttributionEditInput = Pick<
-  CachedAttributionsFragment,
-  | 'integer_value'
-  | 'float_value'
-  | 'text_value'
-  | 'boolean_value'
-  | 'date_value'
-  | 'text_note'
-  | 'photo_note'
->;
-
 export interface AttributionModalEditProps {
   attribution: CachedAttributionsFragment & { attribute: AttributeFragment };
 }

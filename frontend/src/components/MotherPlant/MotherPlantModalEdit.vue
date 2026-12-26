@@ -89,8 +89,6 @@ const insertMutation = graphql(
   [motherPlantFragment],
 );
 
-export type MotherPlantEditInsertMutation = typeof insertMutation;
-
 const editMutation = graphql(
   `
     mutation UpdateMotherPlant(

@@ -76,8 +76,6 @@ const insertMutation = graphql(
   [pollenFragment],
 );
 
-export type PollenEditInsertMutation = typeof insertMutation;
-
 const editMutation = graphql(
   `
     mutation UpdatePollen(

@@ -80,13 +80,6 @@ import BaseSuspense from 'components/Base/BaseSuspense/BaseSuspense.vue';
 import BaseSpinner from 'components/Base/BaseSpinner.vue';
 import type { EntityExportButtonProps } from './EntityExportButton.vue';
 
-export interface EntityContainerProps extends EntityContainerPropsWithoutModels {
-  tab?: EntityListProps['tab'];
-  search?: EntityListProps['search'];
-  pagination?: EntityListTableProps['pagination'];
-  visibleColumns: EntityListTableProps['visibleColumns'];
-}
-
 interface EntityContainerPropsWithoutModels extends EntityExportButtonProps {
   title: EntityListProps['title'];
   tabs?: EntityListProps['tabs'];

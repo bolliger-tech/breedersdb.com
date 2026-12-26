@@ -78,8 +78,6 @@ const insertMutation = graphql(
   [crossingFragment],
 );
 
-export type CrossingEditInsertMutation = typeof insertMutation;
-
 const editMutation = graphql(
   `
     mutation UpdateCrossing($id: Int!, $entity: crossings_set_input!) {

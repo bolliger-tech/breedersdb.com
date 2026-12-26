@@ -65,8 +65,6 @@ const insertMutation = graphql(
   [orchardFragment],
 );
 
-export type OrchardEditInsertMutation = typeof insertMutation;
-
 const editMutation = graphql(
   `
     mutation UpdateOrchard($id: Int!, $entity: orchards_set_input!) {

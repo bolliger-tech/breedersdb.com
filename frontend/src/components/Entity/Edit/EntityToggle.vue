@@ -17,17 +17,11 @@
 </template>
 
 <script setup lang="ts">
-import { type Slot, type ComponentPublicInstance, ref, computed } from 'vue';
+import { type Slot, ref, computed } from 'vue';
 import type { QToggle, QToggleProps } from 'quasar';
 import { useI18n } from 'src/composables/useI18n';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { focusInView } from 'src/utils/focusInView';
-
-export type EntityToggleInstance =
-  ComponentPublicInstance<EntityToggleProps> & {
-    validate: () => boolean;
-    focus: () => void;
-  };
 
 export type EntityToggleProps = Omit<
   QToggleProps,

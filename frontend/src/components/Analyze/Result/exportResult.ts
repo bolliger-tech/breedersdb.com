@@ -13,22 +13,17 @@ import {
   attributionValueKeys,
 } from './filterToQuery';
 
-export type AnalyzeCachedAttributionsValueFields = Pick<
-  AnalyzeCachedAttributionsFields,
-  | 'integer_value'
-  | 'float_value'
-  | 'text_value'
-  | 'boolean_value'
-  | 'date_value'
->;
-
 export type AnalyzeCachedAttributionsObjectFields = Pick<
   AnalyzeCachedAttributionsFields,
   'plant' | 'plant_group' | 'cultivar' | 'lot'
 >;
 
-export const attributionObjectKeys: (keyof AnalyzeCachedAttributionsObjectFields)[] =
-  ['plant', 'plant_group', 'cultivar', 'lot'];
+const attributionObjectKeys: (keyof AnalyzeCachedAttributionsObjectFields)[] = [
+  'plant',
+  'plant_group',
+  'cultivar',
+  'lot',
+];
 
 export function getAttributionObjectName(
   attribution: AnalyzeCachedAttributionsFields,

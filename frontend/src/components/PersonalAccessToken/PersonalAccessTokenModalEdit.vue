@@ -66,8 +66,6 @@ import { usePersonalAccessTokenCreated } from './usePersonalAccessTokenCreated';
 type InsertResult = ResultOf<typeof insertMutation>;
 type EditResult = ResultOf<typeof editMutation>;
 
-export type TokenCreatedData = InsertResult['CreatePersonalAccessToken'];
-
 export type PersonalAccessTokenEditInput = Omit<
   PersonalAccessTokenFragment,
   'user_id' | 'type' | 'last_verify' | 'created'

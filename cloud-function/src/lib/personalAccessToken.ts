@@ -1,5 +1,4 @@
-// ⚠️ This file is a copy of /frontend/src/utils/personalAccessToken.ts ⚠️
-// Keep both files in sync when making changes.
+// ⚠️ The token format must match /frontend/src/utils/personalAccessToken.ts ⚠️
 
 const TOKEN_ID_DIGITS = 12;
 

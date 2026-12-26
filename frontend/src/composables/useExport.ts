@@ -28,7 +28,7 @@ type FetchAllPagesArgs<Q extends DocumentInput, V extends AnyVariables> = {
   variables: V;
 };
 
-export function fetchAllData<Q extends DocumentInput, V extends AnyVariables>({
+function fetchAllData<Q extends DocumentInput, V extends AnyVariables>({
   client,
   entityName,
   query,
@@ -148,7 +148,7 @@ type ExportDataArgs<
       | undefined;
   };
 
-export function exportData<T, Q extends DocumentInput, V extends AnyVariables>({
+function exportData<T, Q extends DocumentInput, V extends AnyVariables>({
   client,
   entityName,
   query,

@@ -70,6 +70,7 @@ async function getResized({
   // let it throw on error (e.g. file not found)
   const fullSize = await buffer(fullSizeFile);
   const resized = await sharp(fullSize)
+    .autoOrient() // the output has no EXIF tag that viewers could apply
     .resize({ width, height, fit: 'inside' })
     .toBuffer();
 

@@ -7,8 +7,10 @@ import { config } from '../config';
 import { adminHeaders, postOrFail } from '../fetch';
 import {
   createNoisePng,
+  createRotatedJpeg,
   createSignedInUser,
   deleteUser,
+  getJpegSize,
   sha256,
   uniqueFile,
   uniqueJpeg,
@@ -357,21 +359,43 @@ describe('get_file', () => {
     expect(result.mimeType).toBe('image/jpeg');
     expect(result.data).toStartWith('/9j/'); // the magic bytes of JPEG
     expect(result.data.length).toBeLessThanOrEqual(MAX_RESULT_LENGTH);
+    return Buffer.from(result.data, 'base64');
   }
 
-  test('a photo', async () =>
-    expectJpeg(await uploadFile('images', await uniqueJpeg(), 'photo.jpg')));
+  test('a photo', async () => {
+    await expectJpeg(
+      await uploadFile('images', await uniqueJpeg(), 'photo.jpg'),
+    );
+  });
 
-  test('a JPEG attachment', async () =>
-    expectJpeg(await uploadFile('attachments', await uniqueJpeg(), 'a.jpg')));
+  test.each(['images', 'attachments'] as const)(
+    'a rotated JPEG in %s is turned upright',
+    async (type) => {
+      const jpeg = await expectJpeg(
+        await uploadFile(type, await createRotatedJpeg(), 'rotated.jpg'),
+      );
+      const { width, height } = getJpegSize(jpeg);
+      expect(height).toBeGreaterThan(width);
+    },
+  );
 
-  test('a PNG attachment', async () =>
-    expectJpeg(await uploadFile('attachments', createNoisePng(1), 'a.png')));
+  test('a JPEG attachment', async () => {
+    await expectJpeg(
+      await uploadFile('attachments', await uniqueJpeg(), 'a.jpg'),
+    );
+  });
 
-  test('a large image is reduced to the size limit', async () =>
-    expectJpeg(
+  test('a PNG attachment', async () => {
+    await expectJpeg(
+      await uploadFile('attachments', createNoisePng(1), 'a.png'),
+    );
+  });
+
+  test('a large image is reduced to the size limit', async () => {
+    await expectJpeg(
       await uploadFile('attachments', createNoisePng(1600), 'large.png'),
-    ));
+    );
+  });
 
   test('a link to a PDF', async () => {
     const fileName = await uploadFile('attachments', uniqueFile(), 'a.pdf');

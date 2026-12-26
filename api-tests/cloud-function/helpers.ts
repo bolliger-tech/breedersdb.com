@@ -77,6 +77,32 @@ export async function uniqueJpeg() {
 }
 
 /**
+ * A landscape JPEG with an EXIF tag that tells viewers to rotate it by 90°.
+ */
+export async function createRotatedJpeg() {
+  const jpeg = await uniqueJpeg();
+  const exif = Buffer.concat([
+    Buffer.from('Exif\0\0MM\0*\0\0\0\x08', 'latin1'), // big-endian TIFF header
+    // one tag: orientation (0x0112), type short, count 1, value 6; no next IFD
+    Buffer.from('0001011200030000000100060000' + '00000000', 'hex'),
+  ]);
+  const marker = Buffer.from([0xff, 0xe1, 0, exif.length + 2]);
+  return Buffer.concat([jpeg.subarray(0, 2), marker, exif, jpeg.subarray(2)]);
+}
+
+export function getJpegSize(jpeg: Buffer) {
+  // skip the segments before the frame header (baseline or progressive)
+  let offset = 2;
+  while (![0xc0, 0xc2].includes(jpeg[offset + 1])) {
+    offset += 2 + jpeg.readUInt16BE(offset + 2);
+  }
+  return {
+    width: jpeg.readUInt16BE(offset + 7),
+    height: jpeg.readUInt16BE(offset + 5),
+  };
+}
+
+/**
  * A square PNG of random pixels, which compresses worse than any photo.
  */
 export function createNoisePng(edgeLength: number) {

@@ -150,7 +150,13 @@ function run_tests() {
     echo "     docker compose down hasura && docker compose up hasura -d"
     echo ""
   fi
-  bun --env-file="${base_dir}/../.env" test "${bun_args[@]}"
+
+  # only this variable, because others, such as NODE_ENV, would change the tests
+  local password_reset_secret
+  password_reset_secret=$(bun --env-file="${base_dir}/../../cloud-function/.env" \
+    --print 'process.env.PASSWORD_RESET_SECRET ?? ""')
+  PASSWORD_RESET_SECRET="$password_reset_secret" \
+    bun --env-file="${base_dir}/../.env" test "${bun_args[@]}"
 }
 
 while [ "$#" -gt 0 ]; do

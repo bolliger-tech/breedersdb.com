@@ -576,6 +576,75 @@ describe('password reset flow', () => {
     }
   `;
 
+  function expectError(json: any, code: number, message: string) {
+    expect(json.errors[0].extensions.code).toBe(code);
+    expect(json.errors[0].message).toBe(message);
+    expect(json.data).toBe(undefined);
+  }
+
+  // a token for user1 that is valid except for the given overrides
+  async function signResetToken({
+    key = config.PASSWORD_RESET_SECRET,
+    claims = {},
+  }: {
+    key?: string;
+    claims?: object;
+  }) {
+    const { data } = await postOrFail({ query: usersQuery }, adminHeaders);
+    const unsigned = [
+      { alg: 'HS256' },
+      {
+        iss: process.env.CLOUD_FUNCTION_URL,
+        aud: process.env.CLOUD_FUNCTION_URL,
+        sub: user1.email,
+        mod: data.users[0].modified,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        ...claims,
+      },
+    ]
+      .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+      .join('.');
+    const signature = createHmac('sha256', key)
+      .update(unsigned)
+      .digest('base64url');
+    return `${unsigned}.${signature}`;
+  }
+
+  async function getLatestMailId() {
+    const resp = await fetch(
+      `${config.MAILPIT_URL}/api/v1/search?query=to:${user1.email}&limit=1`,
+    );
+    const { messages } = (await resp.json()) as { messages: { ID: string }[] };
+    return messages[0]?.ID;
+  }
+
+  async function requestResetToken() {
+    // mailpit keeps the mails of earlier runs
+    const previousMailId = await getLatestMailId();
+    const { data } = await postOrFail({
+      query: sendPasswordResetMailMutation,
+      variables: { email: user1.email },
+    });
+    expect(data.SendPasswordResetMail.id).toBe(user1Id);
+
+    let mailId = await getLatestMailId();
+    for (let i = 0; i < 20 && mailId === previousMailId; i++) {
+      await Bun.sleep(100);
+      mailId = await getLatestMailId();
+    }
+    if (!mailId || mailId === previousMailId) {
+      throw new Error('No password reset mail received');
+    }
+
+    const resp = await fetch(`${config.MAILPIT_URL}/api/v1/message/${mailId}`);
+    const { Text } = (await resp.json()) as { Text: string };
+    const token = Text.match(/token=([\w.-]+)/)?.[1];
+    if (!token) {
+      throw new Error('No token in the password reset mail');
+    }
+    return token;
+  }
+
   afterEach(async () => {
     // reset rate limiting
     await postOrFail(
@@ -598,11 +667,7 @@ describe('password reset flow', () => {
         query: sendPasswordResetMailMutation,
         variables: { email: 'invalid' },
       });
-      expect(json.errors[0].extensions.code).toBe(400);
-      expect(json.errors[0].message).toBe(
-        'Bad Request: Enter a valid email address.',
-      );
-      expect(json.data).toBe(undefined);
+      expectError(json, 400, 'Bad Request: Enter a valid email address.');
     });
 
     test('rate limited', async () => {
@@ -613,11 +678,11 @@ describe('password reset flow', () => {
           variables: { email: 'tester@breedersdb.com' },
         });
       }
-      expect(json.errors[0].extensions.code).toBe(429);
-      expect(json.errors[0].message).toBe(
+      expectError(
+        json,
+        429,
         'Too Many Requests: Too many password reset requests',
       );
-      expect(json.data).toBe(undefined);
     });
 
     test('unknown email', async () => {
@@ -625,18 +690,7 @@ describe('password reset flow', () => {
         query: sendPasswordResetMailMutation,
         variables: { email: 'tester@breedersdb.com' },
       });
-      expect(json.errors[0].extensions.code).toBe(404);
-      expect(json.errors[0].message).toBe('Not Found: User not found');
-      expect(json.data).toBe(undefined);
-    });
-
-    test.skip('smtp error', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
-    });
-    test.skip('happy case', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
+      expectError(json, 404, 'Not Found: User not found');
     });
   });
 
@@ -646,11 +700,11 @@ describe('password reset flow', () => {
         query: resetPasswordMutation,
         variables: { password: 'Asdfasdf1!', token: '' },
       });
-      expect(json.errors[0].extensions.code).toBe(400);
-      expect(json.errors[0].message).toBe(
+      expectError(
+        json,
+        400,
         'Bad Request: Missing or malformatted newPassword or token',
       );
-      expect(json.data).toBe(undefined);
     });
 
     test('missing password', async () => {
@@ -658,71 +712,82 @@ describe('password reset flow', () => {
         query: resetPasswordMutation,
         variables: { token: 'asdf', password: '' },
       });
-      expect(json.errors[0].extensions.code).toBe(400);
-      expect(json.errors[0].message).toBe(
+      expectError(
+        json,
+        400,
         'Bad Request: Missing or malformatted newPassword or token',
       );
-      expect(json.data).toBe(undefined);
     });
 
-    test('invalid token: invalid signature', async () => {
-      // valid except for the key it is signed with
-      const encode = (part: object) =>
-        Buffer.from(JSON.stringify(part)).toString('base64url');
-      const unsigned = [
-        { alg: 'HS256' },
-        {
-          iss: process.env.CLOUD_FUNCTION_URL,
-          aud: process.env.CLOUD_FUNCTION_URL,
-          sub: 'tester@breedersdb.com',
-          mod: '2026-01-01T00:00:00+00:00',
-          exp: Math.floor(Date.now() / 1000) + 3600,
-        },
-      ]
-        .map(encode)
-        .join('.');
-      const signature = createHmac('sha256', 'wrong key')
-        .update(unsigned)
-        .digest('base64url');
-
+    test.each([
+      ['invalid signature', { key: 'wrong key' }],
+      ['invalid issuer', { claims: { iss: 'http://wrong' } }],
+      ['invalid audience', { claims: { aud: 'http://wrong' } }],
+      ['expired', { claims: { exp: Math.floor(Date.now() / 1000) - 60 } }],
+    ])('invalid token: %s', async (_, override) => {
       const json = await post({
         query: resetPasswordMutation,
         variables: {
-          token: `${unsigned}.${signature}`,
-          password: 'Asdfasdf1!',
+          token: await signResetToken(override),
+          password: user1.password2,
         },
       });
-      expect(json.errors[0].extensions.code).toBe(401);
-      expect(json.errors[0].message).toBe('Unauthorized: Invalid token');
-      expect(json.data).toBe(undefined);
+      expectError(json, 401, 'Unauthorized: Invalid token');
     });
-    test.skip('invalid token: invalid issuer', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
+
+    // also proves that the tokens above are valid except for the override
+    test('unknown email', async () => {
+      const json = await post({
+        query: resetPasswordMutation,
+        variables: {
+          token: await signResetToken({
+            claims: { sub: 'unknown@breedersdb.com' },
+          }),
+          password: user1.password2,
+        },
+      });
+      expectError(json, 404, 'Not Found: User not found');
     });
-    test.skip('invalid token: invalid audience', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
+
+    test('invalid password', async () => {
+      const json = await post({
+        query: resetPasswordMutation,
+        variables: { token: await requestResetToken(), password: 'weak' },
+      });
+      expectError(
+        json,
+        400,
+        'Bad Request: Make the password longer or more complex.' +
+          ' (8 characters if: uppercase+lowercase+number+special character,' +
+          ' 12 characters if: uppercase+lowercase+number, 32 characters otherwise)',
+      );
     });
-    test.skip('invalid token: expired', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
-    });
-    test.skip('unknown email', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
-    });
-    test.skip('user modified after token creation', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
-    });
-    test.skip('invalid password', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
-    });
-    test.skip('happy case', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
+
+    test('the mailed token sets a new password once', async () => {
+      const token = await requestResetToken();
+
+      const reset = await postOrFail({
+        query: resetPasswordMutation,
+        variables: { token, password: user1.password2 },
+      });
+      expect(reset.data.ResetPassword.id).toBe(user1Id);
+
+      // before the sign-in, which could also modify the user
+      const json = await post({
+        query: resetPasswordMutation,
+        variables: { token, password: user1.password },
+      });
+      expectError(
+        json,
+        403,
+        'Unauthorized: User was modified since token was created',
+      );
+
+      const signIn = await postOrFail({
+        query: signinMutation,
+        variables: { email: user1.email, password: user1.password2 },
+      });
+      expect(signIn.data.SignIn.id).toBe(user1Id);
     });
   });
 });

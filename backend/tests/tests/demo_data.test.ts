@@ -1,17 +1,11 @@
 import { test, expect, afterAll } from 'bun:test';
-import { postOrFail } from '../fetch';
+import { adminHeaders, postOrFail } from '../fetch';
 import { config } from '../config';
 
 // Guards the demo data (backend/seeds, backend/demo) against migrations that
 // break it, by loading it exactly as the local demo and the deploy play do.
 
 const demoDir = `${import.meta.dir}/../../demo`;
-
-const adminHeaders = {
-  'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
-  'X-Hasura-Role': 'admin',
-  'Content-Type': 'application/json',
-};
 
 const countQuery = /* GraphQL */ `
   query DemoDataCounts {

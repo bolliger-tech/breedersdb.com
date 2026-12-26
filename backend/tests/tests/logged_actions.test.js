@@ -1,7 +1,6 @@
 import { test, expect, afterEach } from 'bun:test';
-import { post, postOrFail } from '../fetch';
+import { adminHeaders, post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
-import { config } from '../config';
 
 const insertMutation = /* GraphQL */ `
   mutation InsertLoggedAction(
@@ -20,10 +19,6 @@ const insertMutation = /* GraphQL */ `
     }
   }
 `;
-
-const adminHeaders = {
-  'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
-};
 
 afterEach(async () => {
   await postOrFail(

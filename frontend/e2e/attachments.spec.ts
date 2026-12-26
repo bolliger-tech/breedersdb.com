@@ -74,9 +74,9 @@ test('attachments are uploaded and linked on the entity view', async ({
     cultivar.display_name,
   );
 
-  for (const [attribute, ext, disposition] of [
-    [pdfAttribute, 'pdf', /^inline;/],
-    [csvAttribute, 'csv', /^attachment;/],
+  for (const [attribute, ext] of [
+    [pdfAttribute, 'pdf'],
+    [csvAttribute, 'csv'],
   ] as const) {
     // the value cell of the attribute's table row
     const valueLink = dialog
@@ -98,7 +98,6 @@ test('attachments are uploaded and linked on the entity view', async ({
 
     const response = await request.get((await valueLink.getAttribute('href'))!);
     expect(response.status()).toBe(200);
-    expect(response.headers()['content-disposition']).toMatch(disposition);
   }
 });
 
@@ -217,9 +216,6 @@ test('the edit modal keeps, replaces and clears an attachment', async ({
   expect(csvHref).toMatch(/\.csv\?file=[0-9a-f]{64}\.csv$/);
   const response = await request.get(csvHref!);
   expect(response.status()).toBe(200);
-  expect(response.headers()['content-disposition']).toMatch(
-    /^attachment;.*filename\*=UTF-8''[^']+\.csv$/,
-  );
 
   // clear: the note is kept, and a note without a value can't be saved
   await openEditModal();

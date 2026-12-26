@@ -6,6 +6,10 @@ const defaultHeaders = {
   'Content-Type': 'application/json',
 };
 
+export const adminHeaders = {
+  'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
+};
+
 export async function postRaw(
   query: any,
   headers: HeadersInit = defaultHeaders,

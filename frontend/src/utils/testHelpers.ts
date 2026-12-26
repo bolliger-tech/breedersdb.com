@@ -3,7 +3,6 @@ import {
   mount as VTUmount,
   type VueWrapper,
 } from '@vue/test-utils';
-import type { DocumentNode, OperationDefinitionNode } from 'graphql';
 import { vi } from 'vitest';
 import {
   never,
@@ -17,7 +16,7 @@ import {
 } from 'wonka';
 import { defineComponent, type Component, type Plugin } from 'vue';
 import { i18n } from 'src/boot/i18n';
-import urql, { Client, CombinedError } from '@urql/vue';
+import urql, { Client, CombinedError, getOperationName } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { LocalStorage, QBtn, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
@@ -218,13 +217,9 @@ export type MockSubscription<T = unknown> = (
   opts?: Parameters<Client['executeQuery']>[1],
 ) => MockFnReturnType<T>;
 
-export function getOperationName({ query }: { query: DocumentNode }) {
-  return (query.definitions[0] as OperationDefinitionNode).name?.value;
-}
-
 export function mockQueries(responses: Record<string, MockQuery>): MockQuery {
   return (request, opts) => {
-    const name = getOperationName(request);
+    const name = getOperationName(request.query);
     const response = name && responses[name];
     if (!response) throw new Error(`missing query mock for: ${name}`);
     return response(request, opts);

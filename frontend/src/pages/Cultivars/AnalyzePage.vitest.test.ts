@@ -4,7 +4,6 @@ import {
   mountAsync,
   urqlResp,
   addQuasarPlugins,
-  getOperationName,
   type MockQuery,
   type AsyncComponentWrapper,
   type MockMutation,
@@ -23,6 +22,7 @@ import {
   FilterOperatorValue,
 } from 'src/components/Analyze/Filter/filterRuleOperator';
 import { FilterRuleTerm } from 'src/components/Analyze/Filter/filterRuleTerm';
+import { getOperationName } from '@urql/vue';
 import { useRoute } from 'vue-router';
 import { reactive } from 'vue';
 import type { FilterRuleColumn } from 'src/components/Analyze/Filter/filterRuleColumn';
@@ -32,7 +32,7 @@ vi.mock('vue-router');
 addQuasarPlugins();
 
 const queryMock: MockQuery = (params) => {
-  const queryName = getOperationName(params);
+  const queryName = getOperationName(params.query);
   if ('AnalyzeFilters' === queryName) {
     return urqlResp({
       analyze_filters_by_pk: {
@@ -89,7 +89,9 @@ const queryMock: MockQuery = (params) => {
 };
 
 const mutationMock: MockMutation = (params) => {
-  throw new Error(`missing mutationMock for: ${getOperationName(params)}`);
+  throw new Error(
+    `missing mutationMock for: ${getOperationName(params.query)}`,
+  );
 };
 
 const useRouteMock = reactive({

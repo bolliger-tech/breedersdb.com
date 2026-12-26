@@ -81,7 +81,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
-import type { CombinedError } from '@urql/core';
+import type { CombinedError } from '@urql/vue';
 import type { QBtnToggleProps } from 'quasar';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';

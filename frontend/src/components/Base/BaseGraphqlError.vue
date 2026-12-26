@@ -31,7 +31,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { CombinedError } from '@urql/core';
+import type { CombinedError } from '@urql/vue';
 import { computed, onMounted } from 'vue';
 import { captureException } from '@sentry/vue';
 import { useI18n } from 'src/composables/useI18n';

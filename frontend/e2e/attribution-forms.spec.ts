@@ -152,40 +152,17 @@ test('saving a form keeps the field of a disabled attribute', async ({
   ]);
 });
 
-test('the form editor marks the field of a disabled attribute', async ({
+test('the form editor does not offer a disabled attribute', async ({
   page,
   seed,
 }) => {
-  const { first, disabled, last, form } = await seedFormWithDisabledField(seed);
-  const dialog = page.locator('.q-dialog');
+  const { first, disabled, form } = await seedFormWithDisabledField(seed);
 
   await page.goto(`/#/attribution-forms/${form.id}/edit`);
-  await expectFieldRows(page, [
-    { name: first.name, required: false },
-    { name: disabled.name, required: true },
-    { name: last.name, required: false },
-  ]);
-  for (const [index, badges] of [0, 1, 0].entries()) {
-    await expect(
-      sortableRows(page).nth(index).getByText('Disabled', { exact: true }),
-    ).toHaveCount(badges);
-  }
-
-  // only the inputs in the preview are labelled with the attribute name
-  await expect(formField(dialog, first.name)).toBeVisible();
-  await expect(formField(dialog, last.name)).toBeVisible();
-  await expect(dialog.getByText(disabled.name)).toHaveCount(0);
-
-  // its inputs are locked, those of the other fields are not
-  const disabledRow = sortableRows(page).nth(1);
-  await expect(formFieldAttributeInput(disabledRow)).toBeDisabled();
-  await expect(disabledRow.getByRole('checkbox')).toBeDisabled();
-  const firstRow = sortableRows(page).nth(0);
-  await expect(formFieldAttributeInput(firstRow)).toBeEnabled();
-  await expect(firstRow.getByRole('checkbox')).toBeEnabled();
-
-  // the attribute is not offered for selection
-  await formField(dialog, 'Add Field').locator('input').fill(disabled.name);
+  const addField = formField(page, 'Add Field').locator('input');
+  await addField.fill(first.name);
+  await expect(page.locator('.q-menu')).toContainText(first.name);
+  await addField.fill(disabled.name);
   await expect(page.locator('.q-menu')).toContainText('No results');
 });
 

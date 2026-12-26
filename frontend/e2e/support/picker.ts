@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-
-export type PickerEntity = 'plant' | 'plant-group' | 'lot' | 'cultivar';
+import { getPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
+import type { PickerEntityType } from 'src/utils/scannedCodeUtils';
 
 // Preseed an entity picker's input method via localStorage: the default QR
 // scanner needs a camera and floods the console with NotSupportedError in
@@ -8,11 +8,11 @@ export type PickerEntity = 'plant' | 'plant-group' | 'lot' | 'cultivar';
 // addInitScript only runs on a fresh document, so call this before page.goto.
 export async function preseedPickerInputMethod(
   page: Page,
-  entity: PickerEntity,
+  entityType: PickerEntityType,
   inputMethod: 'label-id' | 'name',
 ): Promise<void> {
   await page.addInitScript(
     ([key, value]) => localStorage.setItem(key!, value!),
-    [`breedersdb-${entity}-selector-input-method`, `__q_strn|${inputMethod}`],
+    [getPickerInputMethodStorageKey(entityType), `__q_strn|${inputMethod}`],
   );
 }

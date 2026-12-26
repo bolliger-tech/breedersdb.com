@@ -48,7 +48,7 @@ test('attribute stepper saves on plant groups', async ({ page, seed }) => {
   await walkToEntityStep(
     page,
     '/#/groups/attribute',
-    'plant-group',
+    'plantGroup',
     'name',
     form.name,
   );

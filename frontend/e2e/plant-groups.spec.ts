@@ -125,7 +125,7 @@ test('the plant group picker selects a group by its label id', async ({
     page,
     seed,
     '/#/groups/attribute',
-    'plant-group',
+    'plantGroup',
     String(group.id),
   );
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
@@ -143,7 +143,7 @@ test('the plant group picker reads a typed plant code as a plant', async ({
     page,
     seed,
     '/#/groups/attribute',
-    'plant-group',
+    'plantGroup',
     '#99999999',
   );
   await expect(formField(page, 'Label ID')).toContainText(
@@ -166,7 +166,7 @@ test('the plant group picker reads a short number as a plant label id on request
     page,
     seed,
     '/#/groups/attribute',
-    'plant-group',
+    'plantGroup',
     shortLabelId,
   );
   await expect(formField(page, 'Label ID')).toContainText(
@@ -190,7 +190,7 @@ test('the plant group picker reads a short number as a plant label id on request
   await walkToEntityStep(
     page,
     '/#/groups/attribute',
-    'plant-group',
+    'plantGroup',
     'label-id',
     form.name,
   );

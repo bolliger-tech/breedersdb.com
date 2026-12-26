@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { formField, selectOption } from './locators';
-import { preseedPickerInputMethod, type PickerEntity } from './picker';
+import type { PickerEntityType } from 'src/utils/scannedCodeUtils';
+import { preseedPickerInputMethod } from './picker';
 import type { Seeder } from './seed';
 
 // Walk the attribution stepper up to the attribution form: select the form,
@@ -93,7 +94,7 @@ async function expectAttributionSaved(page: Page): Promise<void> {
 export async function walkToEntityStep(
   page: Page,
   path: string,
-  pickerEntity: PickerEntity,
+  pickerEntity: PickerEntityType,
   pickerInputMethod: Parameters<typeof preseedPickerInputMethod>[2],
   formName: string,
 ): Promise<void> {
@@ -118,7 +119,7 @@ export async function enterPickerLabelId(
   page: Page,
   seed: Seeder,
   attributePath: string,
-  pickerEntity: 'lot' | 'cultivar' | 'plant-group',
+  pickerEntity: Exclude<PickerEntityType, 'plant'>,
   code: string,
 ): Promise<void> {
   const attribute = await seed.attribute({ dataType: 'TEXT' });

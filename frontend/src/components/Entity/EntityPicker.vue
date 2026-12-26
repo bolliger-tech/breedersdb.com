@@ -86,6 +86,7 @@ import type { QBtnToggleProps } from 'quasar';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
 import { toKebabCase, uppercaseFirstLetter } from 'src/utils/stringUtils';
+import { getPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import BaseQrScanner from 'src/components/Base/BaseQrScanner/BaseQrScanner.vue';
 import EntityLabelIdInput from 'src/components/Entity/EntityLabelIdInput.vue';
@@ -168,8 +169,8 @@ function emitSelectedInput() {
   emit('input', entityId.value ? { id: entityId.value } : null);
 }
 
-const localStorageKey = computed(
-  () => `breedersdb-${toKebabCase(props.entityType)}-selector-input-method`,
+const localStorageKey = computed(() =>
+  getPickerInputMethodStorageKey(props.entityType),
 );
 const { localStorage } = useQuasar();
 const inputMethod = ref<InputMethod>(

@@ -183,6 +183,25 @@ _Avoid_: Conflict, duplicate
 **Collision behavior**:
 What happens on a collision: **block** (the new value is rejected) or **replace** (the existing value, including its notes, is removed and the new one kept, regardless of either's date).
 
+## Analyzing
+
+**Analysis**:
+A table of entities of one kind (plants, plant groups, cultivars or lots) with chosen columns, defined by a base filter and an attribution filter. It can be saved under a name. The cells of a plant group also show the attribution values of its plants, and those of a cultivar also the attribution values of its plant groups and plants. The lots of varieties are never included.
+_Avoid_: Analyze filter, report, query, saved search
+
+**Base filter**:
+The filter rules that select which entities are rows of an analysis. An entity can be a row even if it has no attributions.
+_Avoid_: Entity filter
+
+**Attribution filter**:
+The filter rules that select which attribution values fill the cells of an analysis, for example by author or date. It never removes a row.
+_Avoid_: Value filter
+
+**Filter rule**:
+One condition of a base filter or an attribution filter, made of a column, an operator and, for most operators, a value to compare with. Filter rules are combined with "and" or "or".
+_UI_: Criterion
+_Avoid_: Condition
+
 ## Labels
 
 **Label ID**:

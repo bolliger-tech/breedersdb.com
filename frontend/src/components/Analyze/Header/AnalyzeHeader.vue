@@ -52,10 +52,10 @@ import type { FilterNode } from 'src/components/Analyze/Filter/filterNode';
 import { BaseTable } from 'src/components/Analyze/Filter/filterNode';
 import { graphql } from 'src/graphql';
 import { useMutation } from '@urql/vue';
-import type { AnalyzeFiltersFragment } from 'src/components/Analyze/analyzeFiltersFragment';
-import { analyzeFiltersFragment } from 'src/components/Analyze/analyzeFiltersFragment';
+import type { AnalysisFragment } from 'src/components/Analyze/analysisFragment';
+import { analysisFragment } from 'src/components/Analyze/analysisFragment';
 import { ref, computed, nextTick } from 'vue';
-import type { AnalyzeFilterBaseTables } from 'src/graphql';
+import type { AnalysisBaseTables } from 'src/graphql';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import AnalyzeHeaderNameDialog from './AnalyzeHeaderNameDialog.vue';
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router';
@@ -79,7 +79,7 @@ const props = defineProps<AnalyzeHeaderProps>();
 const name = ref(props.name);
 const note = ref(props.note);
 
-const baseTable = computed<AnalyzeFilterBaseTables>(() => {
+const baseTable = computed<AnalysisBaseTables>(() => {
   switch (props.baseTable) {
     case BaseTable.Cultivars:
       return 'CULTIVARS';
@@ -107,12 +107,12 @@ const editMutation = graphql(
       $id: Int!
       $name: citext!
       $note: String
-      $baseTable: analyze_filter_base_tables_enum!
+      $baseTable: analysis_base_tables_enum!
       $baseFilter: jsonb
       $attributionFilter: jsonb
       $visibleColumns: [String!]
     ) {
-      update_analyze_filters_by_pk(
+      update_analyses_by_pk(
         pk_columns: { id: $id }
         _set: {
           name: $name
@@ -123,11 +123,11 @@ const editMutation = graphql(
           visible_columns: $visibleColumns
         }
       ) {
-        ...analyzeFiltersFragment
+        ...analysisFragment
       }
     }
   `,
-  [analyzeFiltersFragment],
+  [analysisFragment],
 );
 
 const {
@@ -141,12 +141,12 @@ const insertMutation = graphql(
     mutation InsertQuery(
       $name: citext!
       $note: String
-      $baseTable: analyze_filter_base_tables_enum!
+      $baseTable: analysis_base_tables_enum!
       $baseFilter: jsonb
       $attributionFilter: jsonb
       $visibleColumns: [String!]
     ) {
-      insert_analyze_filters_one(
+      insert_analyses_one(
         object: {
           name: $name
           note: $note
@@ -156,11 +156,11 @@ const insertMutation = graphql(
           visible_columns: $visibleColumns
         }
       ) {
-        ...analyzeFiltersFragment
+        ...analysisFragment
       }
     }
   `,
-  [analyzeFiltersFragment],
+  [analysisFragment],
 );
 
 const {
@@ -201,19 +201,19 @@ async function save() {
   }
 
   let newId: number | undefined = undefined;
-  let respData: AnalyzeFiltersFragment | undefined;
+  let respData: AnalysisFragment | undefined;
 
   if (props.analyzeId === 'new') {
     const resp = await urqlInsert.executeMutation(getMutationVariables());
-    newId = resp.data?.insert_analyze_filters_one?.id;
-    respData = resp.data?.insert_analyze_filters_one || undefined;
+    newId = resp.data?.insert_analyses_one?.id;
+    respData = resp.data?.insert_analyses_one || undefined;
   } else {
     const resp = await urqlEdit.executeMutation(
       getMutationVariables(props.analyzeId) as Required<
         ReturnType<typeof getMutationVariables>
       >,
     );
-    respData = resp.data?.update_analyze_filters_by_pk || undefined;
+    respData = resp.data?.update_analyses_by_pk || undefined;
   }
 
   await nextTick();

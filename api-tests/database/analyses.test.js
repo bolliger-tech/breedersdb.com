@@ -6,12 +6,12 @@ const insertMutation = /* GraphQL */ `
   mutation InsertQuery(
     $name: citext!
     $note: String
-    $baseTable: analyze_filter_base_tables_enum!
+    $baseTable: analysis_base_tables_enum!
     $baseFilter: jsonb
     $attributionFilter: jsonb
     $visibleColumns: [String!]
   ) {
-    insert_analyze_filters_one(
+    insert_analyses_one(
       object: {
         name: $name
         note: $note
@@ -138,8 +138,8 @@ const visibleColumns = [
 afterEach(async () => {
   await postOrFail({
     query: /* GraphQL */ `
-      mutation DeleteAllAnalyzeFilters {
-        delete_analyze_filters(where: {}) {
+      mutation DeleteAllAnalyses {
+        delete_analyses(where: {}) {
           affected_rows
         }
       }
@@ -160,22 +160,18 @@ test('insert', async () => {
     },
   });
 
-  expect(resp.data.insert_analyze_filters_one.id).toBeGreaterThan(0);
-  expect(resp.data.insert_analyze_filters_one.name).toBe('Query 1');
-  expect(resp.data.insert_analyze_filters_one.note).toBe('Note 1');
-  expect(resp.data.insert_analyze_filters_one.base_table).toEqual(baseTable);
-  expect(resp.data.insert_analyze_filters_one.base_filter).toEqual(baseFilter);
-  expect(resp.data.insert_analyze_filters_one.attribution_filter).toEqual(
+  expect(resp.data.insert_analyses_one.id).toBeGreaterThan(0);
+  expect(resp.data.insert_analyses_one.name).toBe('Query 1');
+  expect(resp.data.insert_analyses_one.note).toBe('Note 1');
+  expect(resp.data.insert_analyses_one.base_table).toEqual(baseTable);
+  expect(resp.data.insert_analyses_one.base_filter).toEqual(baseFilter);
+  expect(resp.data.insert_analyses_one.attribution_filter).toEqual(
     attributionFilter,
   );
-  expect(resp.data.insert_analyze_filters_one.visible_columns).toEqual(
-    visibleColumns,
-  );
-  expect(resp.data.insert_analyze_filters_one.created).toMatch(
-    iso8601dateRegex,
-  );
-  expect(resp.data.insert_analyze_filters_one.modified).toEqual(
-    resp.data.insert_analyze_filters_one.created,
+  expect(resp.data.insert_analyses_one.visible_columns).toEqual(visibleColumns);
+  expect(resp.data.insert_analyses_one.created).toMatch(iso8601dateRegex);
+  expect(resp.data.insert_analyses_one.modified).toEqual(
+    resp.data.insert_analyses_one.created,
   );
 });
 
@@ -199,7 +195,7 @@ test('name is unique', async () => {
     },
   });
 
-  expect(resp1.data.insert_analyze_filters_one.id).toBeGreaterThan(0);
+  expect(resp1.data.insert_analyses_one.id).toBeGreaterThan(0);
   expect(resp2.errors[0].message).toMatch(/Uniqueness violation/);
 });
 
@@ -247,10 +243,7 @@ test('modified', async () => {
   const updated = await postOrFail({
     query: /* GraphQL */ `
       mutation UpdateQuery($id: Int!, $name: citext) {
-        update_analyze_filters_by_pk(
-          pk_columns: { id: $id }
-          _set: { name: $name }
-        ) {
+        update_analyses_by_pk(pk_columns: { id: $id }, _set: { name: $name }) {
           id
           name
           modified
@@ -258,16 +251,14 @@ test('modified', async () => {
       }
     `,
     variables: {
-      id: resp.data.insert_analyze_filters_one.id,
+      id: resp.data.insert_analyses_one.id,
       name: 'Query 999',
     },
   });
 
   expect(
-    new Date(updated.data.update_analyze_filters_by_pk.modified).getTime(),
-  ).toBeGreaterThan(
-    new Date(resp.data.insert_analyze_filters_one.modified).getTime(),
-  );
+    new Date(updated.data.update_analyses_by_pk.modified).getTime(),
+  ).toBeGreaterThan(new Date(resp.data.insert_analyses_one.modified).getTime());
 });
 
 test('note is trimmed', async () => {
@@ -282,5 +273,5 @@ test('note is trimmed', async () => {
     },
   });
 
-  expect(resp.data.insert_analyze_filters_one.note).toBe('Note 1');
+  expect(resp.data.insert_analyses_one.note).toBe('Note 1');
 });

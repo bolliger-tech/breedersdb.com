@@ -33,9 +33,9 @@ addQuasarPlugins();
 
 const queryMock: MockQuery = (params) => {
   const queryName = getOperationName(params.query);
-  if ('AnalyzeFilters' === queryName) {
+  if ('Analysis' === queryName) {
     return urqlResp({
-      analyze_filters_by_pk: {
+      analyses_by_pk: {
         id: 999,
         name: 'Query 1',
         note: 'Some description',

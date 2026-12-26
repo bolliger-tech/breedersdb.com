@@ -29,8 +29,8 @@ export type AttributeCardinalities = ReturnType<
   typeof graphql.scalar<'attribute_cardinalities_enum'>
 >;
 
-export type AnalyzeFilterBaseTables = ReturnType<
-  typeof graphql.scalar<'analyze_filter_base_tables_enum'>
+export type AnalysisBaseTables = ReturnType<
+  typeof graphql.scalar<'analysis_base_tables_enum'>
 >;
 
 export type GeographyPoint = {

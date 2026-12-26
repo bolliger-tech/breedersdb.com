@@ -73,7 +73,7 @@
           :label="t('base.delete')"
           :loading="deleting"
           color="negative"
-          @click="deleteFilter"
+          @click="deleteAnalysis"
         />
       </q-card-actions>
     </q-card>
@@ -114,26 +114,26 @@ const {
   ...urql
 } = useMutation(
   graphql(`
-    mutation DeleteAnalyzeFilter($id: Int!) {
-      delete_analyze_filters_by_pk(id: $id) {
+    mutation DeleteAnalysis($id: Int!) {
+      delete_analyses_by_pk(id: $id) {
         id
       }
     }
   `),
 );
 
-async function deleteFilter() {
+async function deleteAnalysis() {
   if (props.analyzeId === 'new') {
     // this should never happen
-    throw new Error("Can't delete an unsaved filter");
+    throw new Error("Can't delete an unsaved analysis");
   }
 
   await urql.executeMutation({ id: props.analyzeId }).then((result) => {
-    // in case no analyze_filter is found (which shouldn't happen) we don't get an error
+    // in case no analysis is found (which shouldn't happen) we don't get an error
     // currently the error is not displayed as creating a
     // GraphQL error is cumbersome
-    if (!result.data?.delete_analyze_filters_by_pk) {
-      console.error(`Failed to delete analyze filter ${props.analyzeId}`);
+    if (!result.data?.delete_analyses_by_pk) {
+      console.error(`Failed to delete analysis ${props.analyzeId}`);
     }
     emit('deleted');
   });

@@ -50,8 +50,9 @@ Delete the token in BreedersDB. Claude then loses its access immediately. You ca
 
 ## Problems
 
-| Problem                                    | Solution                                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Claude reports "Unauthorized" or error 401 | The token is missing, wrong, expired or deleted. Create a new one, remove the connector in Claude and add it again             |
-| Claude cannot find an attribute            | Tell Claude the exact name of the attribute                                                                                    |
-| Claude says that a result is too large     | Claude normally fetches it in pages by itself. If it does not, ask it to do so, or limit the question, for example to one year |
+| Problem                                           | Solution                                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Claude reports "Unauthorized" or error 401        | The token is missing, wrong, expired or deleted. Create a new one, remove the connector in Claude and add it again             |
+| Claude reports "Service Unavailable" or error 503 | BreedersDB is temporarily not available. Your token may still be valid. Try again later                                        |
+| Claude cannot find an attribute                   | Tell Claude the exact name of the attribute                                                                                    |
+| Claude says that a result is too large            | Claude normally fetches it in pages by itself. If it does not, ask it to do so, or limit the question, for example to one year |

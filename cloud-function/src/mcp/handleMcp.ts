@@ -1,7 +1,10 @@
 import * as ff from '@google-cloud/functions-framework';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import { validatePersonalAccessToken } from '../auth/validatePersonalAccessToken';
+import {
+  TokenLookupError,
+  validatePersonalAccessTokenOrThrow,
+} from '../auth/validatePersonalAccessToken';
 import { createServer } from './server';
 
 const mcpHandler = createMcpHandler(
@@ -23,7 +26,21 @@ const handleNodeRequest = toNodeHandler({
 });
 
 export async function handleMcp(req: ff.Request, res: ff.Response) {
-  const auth = await validatePersonalAccessToken(req.headers.authorization);
+  let auth;
+  try {
+    auth = await validatePersonalAccessTokenOrThrow(req.headers.authorization);
+  } catch (e) {
+    if (!(e instanceof TokenLookupError)) {
+      throw e;
+    }
+    return res
+      .status(503)
+      .set('Cache-Control', 'no-store')
+      .send(
+        'Service Unavailable: The personal access token could not be checked. ' +
+          'It may still be valid. Try again later.',
+      );
+  }
   if (!auth) {
     return res
       .status(401)

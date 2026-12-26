@@ -7,7 +7,8 @@ A single Google Cloud Function (functions-framework), the **only imperative back
 - **Actions and events** are callable only by Hasura: `validateBackendAuth` checks the shared `CLOUD_FUNCTION_SECRET`. [src/actions.ts](src/actions.ts) dispatches actions by name to one file per action in [src/auth/](src/auth/).
 - **Status codes:** Hasura accepts only 2xx and 4xx from actions. Throw `ErrorWithStatus` with a 4xx code.
 - **Actions get the client headers:** set `forward_client_headers: true` on every action in [../backend/metadata/actions.yaml](../backend/metadata/actions.yaml). Hasura's default is `false`, and a handler that reads the session cookie then gets none.
-- **Config:** [src/lib/config.ts](src/lib/config.ts) fails on startup if a required env var is missing. Add the check there when you add a required variable.
+- **Config:** [src/lib/config.ts](src/lib/config.ts) fails on startup if a required env var is missing. When you add a required variable, add the check there, and add the variable to [.env.example](.env.example) and the [create-env-files](../.github/actions/create-env-files/action.yml) action.
+- **Outages:** `fetchGraphQL` doesn't throw if Hasura is down; it returns `errors`. Check them before you treat missing data as "not found".
 - **File names:** the db stores the file name without the folder. Images are in `attribution_values.text_value` (`PHOTO` attributes) or `attribution_values.photo_note`, attachments in `attribution_values.text_value` (`ATTACHMENT` attributes).
 - **Attachments:** only an allowlist of extensions is served inline ([ADR 0002](../docs/adr/0002-attachments-content-addressed-and-public.md)).
 - **MCP server:** queries from [src/mcp/](src/mcp/) must run with the user's personal access token (`runQuery`), never with `fetchGraphQL`, which sends the admin secret ([ADR 0007](../docs/adr/0007-mcp-server-passes-graphql-through-read-only.md)).

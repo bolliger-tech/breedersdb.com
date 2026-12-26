@@ -302,6 +302,7 @@ query {
     }
   ) {
     display_name
+    is_variety
     anna: cached_attributions_aggregate(
       where: {
         attribute_name: { _eq: "Scab" }

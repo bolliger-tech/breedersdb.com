@@ -1,6 +1,7 @@
 import { test, describe, expect, beforeAll, afterAll } from 'bun:test';
 import { config } from '../config';
 import {
+  createNoisePng,
   createSignedInUser,
   deleteUser,
   sha256,
@@ -102,11 +103,7 @@ describe('rejected uploads', () => {
   });
 
   test('not a JPEG as image', async () => {
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      'base64',
-    );
-    const resp = await upload('images', png, 'photo.jpg', {
+    const resp = await upload('images', createNoisePng(1), 'photo.jpg', {
       Cookie: cookie,
     });
     await expectRejected(resp, 400, 'Invalid image format, must be JPEG');

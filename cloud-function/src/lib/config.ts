@@ -57,6 +57,8 @@ export const config = {
   CLOUD_FUNCTION_URL: process.env.CLOUD_FUNCTION_URL,
   PASSWORD_RESET_SECRET: process.env.PASSWORD_RESET_SECRET,
   PASSWORD_RESET_URL: process.env.PASSWORD_RESET_URL,
+  // the reset page is part of the frontend, which shares its origin with the API
+  PUBLIC_ORIGIN: new URL(process.env.PASSWORD_RESET_URL).origin,
   NODE_ENV: process.env.NODE_ENV || 'production',
   LOG_REQUESTS: process.env.LOG_REQUESTS === 'true',
   EMAIL_HOST: process.env.EMAIL_HOST,

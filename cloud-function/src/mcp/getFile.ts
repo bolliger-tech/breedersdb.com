@@ -1,25 +1,32 @@
 import { buffer } from 'node:stream/consumers';
 import sharp from 'sharp';
-import { getContentHeaders } from '../attachments/contentHeaders';
+import { getInlineContentType } from '../attachments/contentHeaders';
 import {
   ATTACHMENT_FILE_NAME_REGEX,
   ATTACHMENT_STORAGE_PREFIX,
 } from '../attachments/fileName';
 import { attachmentUploadConfig } from '../attachments/upload';
-import { imageCacheConfig } from '../images/cache';
+import { imageCacheConfig, MEDIUM_IMAGE_WIDTH } from '../images/cache';
 import { IMAGE_FILE_NAME_REGEX } from '../images/fileName';
 import { config } from '../lib/config';
 import { getCachedImageAsBuffer } from '../lib/image';
 import { downloadFile, getFileSize, isNotFoundError } from '../lib/storage';
+import { MAX_RESULT_LENGTH } from './maxResultLength';
 
-// one of the cached widths
-const PHOTO_WIDTH = 1024;
-// Claude scales larger images down
-const MAX_EDGE_LENGTH = 1568;
+// Photos rarely fit the size limit at full quality. The first version that fits
+// is used. 1568 is the limit of Claude's standard-resolution models.
+const JPEG_VERSIONS = [
+  { maxEdge: 1568, quality: 80 },
+  { maxEdge: 1568, quality: 60 },
+  { maxEdge: 1024, quality: 70 },
+  { maxEdge: 1024, quality: 50 },
+  { maxEdge: 768, quality: 50 },
+  { maxEdge: 512, quality: 50 },
+];
 
 export async function getFile(
   fileName: string,
-): Promise<{ jpeg: Buffer } | { url: string }> {
+): Promise<{ jpegBase64: string } | { url: string }> {
   const isPhotoName = IMAGE_FILE_NAME_REGEX.test(fileName);
   const isAttachmentName = ATTACHMENT_FILE_NAME_REGEX.test(fileName);
   if (!isPhotoName && !isAttachmentName) {
@@ -41,38 +48,48 @@ export async function getFile(
 async function getPhoto(fileName: string) {
   const photo = await getCachedImageAsBuffer({
     fileName,
-    width: PHOTO_WIDTH,
+    width: MEDIUM_IMAGE_WIDTH,
     config: imageCacheConfig,
   });
-  return { jpeg: await toJpeg(photo) };
+  return { jpegBase64: await toJpegBase64(photo) };
 }
 
 async function getAttachment(fileName: string) {
   const storageFileName = ATTACHMENT_STORAGE_PREFIX + fileName;
 
-  const contentType = getContentHeaders(fileName, fileName)['Content-Type'];
-  if (contentType.startsWith('image/')) {
-    return { jpeg: await toJpeg(await buffer(downloadFile(storageFileName))) };
+  if (getInlineContentType(fileName)?.startsWith('image/')) {
+    return {
+      jpegBase64: await toJpegBase64(
+        await buffer(downloadFile(storageFileName)),
+      ),
+    };
   }
 
   await getFileSize(storageFileName); // throws if the file doesn't exist
-  // the only configured URL with the public origin
-  const { origin } = new URL(config.PASSWORD_RESET_URL);
-  return { url: origin + attachmentUploadConfig.getUrl(fileName) };
+  return {
+    url: config.PUBLIC_ORIGIN + attachmentUploadConfig.getUrl(fileName),
+  };
 }
 
-function toJpeg(image: Buffer) {
-  return sharp(image)
-    .autoOrient()
-    .resize({
-      width: MAX_EDGE_LENGTH,
-      height: MAX_EDGE_LENGTH,
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
-    .flatten({ background: 'white' }) // JPEG has no transparency
-    .jpeg()
-    .toBuffer();
+async function toJpegBase64(image: Buffer) {
+  for (const { maxEdge, quality } of JPEG_VERSIONS) {
+    const jpeg = await sharp(image)
+      .autoOrient()
+      .resize({
+        width: maxEdge,
+        height: maxEdge,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .flatten({ background: 'white' }) // JPEG has no transparency
+      .jpeg({ quality })
+      .toBuffer();
+    const base64 = jpeg.toString('base64');
+    if (base64.length <= MAX_RESULT_LENGTH) {
+      return base64;
+    }
+  }
+  throw new Error('The image is too large, even at the lowest quality.');
 }
 
 async function ignoreNotFound<T>(promise: Promise<T>) {

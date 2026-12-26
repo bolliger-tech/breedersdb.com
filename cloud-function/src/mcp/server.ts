@@ -3,14 +3,12 @@ import { join } from 'node:path';
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { getFile } from './getFile';
+import { MAX_RESULT_LENGTH } from './maxResultLength';
 import { runQuery } from './runQuery';
 import { describeSchema } from './describeSchema';
 
 // tsc doesn't copy it to dist/
 const GUIDE = readFileSync(join(__dirname, '../../src/mcp/guide.md'), 'utf-8');
-
-// claude.ai and Claude Desktop accept about 150,000 characters per tool result
-const MAX_RESULT_LENGTH = 150_000;
 
 const annotations = { readOnlyHint: true, openWorldHint: false };
 
@@ -36,7 +34,7 @@ export function createServer(authorization: string) {
         'Explains the data model of BreedersDB, the rules for correct statistics, and gives example queries. Read it before you use the other tools.',
       annotations,
     },
-    () => textResult(GUIDE),
+    () => createTextResult(GUIDE),
   );
 
   server.registerTool(
@@ -54,7 +52,7 @@ export function createServer(authorization: string) {
       annotations,
     },
     async ({ types }) =>
-      limitedTextResult(
+      createTextResultOrSizeError(
         await describeSchema(authorization, types),
         'Request fewer types at once.',
       ),
@@ -78,7 +76,7 @@ export function createServer(authorization: string) {
         query,
         variables,
       );
-      return limitedTextResult(
+      return createTextResultOrSizeError(
         json,
         'Fetch the data in pages: use "limit" and "offset" with an "order_by" on a unique field such as "id", and fetch all pages before you calculate statistics. Or request fewer fields, or use aggregates.',
         hasErrors,
@@ -104,12 +102,12 @@ export function createServer(authorization: string) {
     async ({ file_name }) => {
       const file = await getFile(file_name);
       return 'url' in file
-        ? textResult(file.url)
+        ? createTextResult(file.url)
         : {
             content: [
               {
                 type: 'image',
-                data: file.jpeg.toString('base64'),
+                data: file.jpegBase64,
                 mimeType: 'image/jpeg',
               },
             ],
@@ -120,16 +118,20 @@ export function createServer(authorization: string) {
   return server;
 }
 
-function textResult(text: string, isError = false): CallToolResult {
+function createTextResult(text: string, isError = false): CallToolResult {
   return { content: [{ type: 'text', text }], isError };
 }
 
 // never cut a result: statistics on incomplete data would be wrong
-function limitedTextResult(text: string, advice: string, isError = false) {
+function createTextResultOrSizeError(
+  text: string,
+  advice: string,
+  isError = false,
+) {
   return text.length > MAX_RESULT_LENGTH
-    ? textResult(
+    ? createTextResult(
         `The result is too large: ${text.length} characters, the limit is ${MAX_RESULT_LENGTH}. Nothing was returned. ${advice}`,
         true,
       )
-    : textResult(text, isError);
+    : createTextResult(text, isError);
 }

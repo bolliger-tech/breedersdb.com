@@ -6,6 +6,7 @@ import {
 import { config } from '../config';
 import { adminHeaders, postOrFail } from '../fetch';
 import {
+  createNoisePng,
   createSignedInUser,
   deleteUser,
   sha256,
@@ -18,6 +19,7 @@ import {
 const MCP_URL = `${config.ASSETS_URL}/mcp`;
 
 const user = { email: 'mcp@breedersdb.com', password: 'Asdfasdf1!' };
+const MAX_RESULT_LENGTH = 150_000;
 const ORCHARD_PREFIX = 'MCP test orchard ';
 const ORCHARD_COUNT = 200;
 
@@ -129,10 +131,10 @@ async function query(query: string, variables?: Record<string, unknown>) {
 async function expectToolError(
   name: string,
   args: Record<string, unknown>,
-  message: string,
+  message: string | RegExp,
 ) {
   const result = await callTool(name, args);
-  expect(result.text).toContain(message);
+  expect(result.text).toMatch(message);
   expect(result.isError).toBe(true);
 }
 
@@ -286,7 +288,7 @@ describe('query', () => {
     await expectToolError(
       'query',
       { query: document, variables: { name } },
-      '"limit" and "offset"',
+      /\d{6,} characters, the limit is 150000.*"limit" and "offset"/,
     );
 
     const ids = new Set<number>();
@@ -343,20 +345,12 @@ describe('get_file', () => {
     return ((await resp.json()) as { fileName: string }).fileName;
   }
 
-  const png = () =>
-    Buffer.concat([
-      Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64',
-      ),
-      uniqueFile(),
-    ]);
-
   async function expectJpeg(fileName: string) {
     const result = await callToolOrFail('get_file', { file_name: fileName });
     expect(result.type).toBe('image');
     expect(result.mimeType).toBe('image/jpeg');
     expect(result.data).toStartWith('/9j/'); // the magic bytes of JPEG
+    expect(result.data.length).toBeLessThanOrEqual(MAX_RESULT_LENGTH);
   }
 
   test('a photo', async () =>
@@ -366,7 +360,12 @@ describe('get_file', () => {
     expectJpeg(await uploadFile('attachments', await uniqueJpeg(), 'a.jpg')));
 
   test('a PNG attachment', async () =>
-    expectJpeg(await uploadFile('attachments', png(), 'a.png')));
+    expectJpeg(await uploadFile('attachments', createNoisePng(1), 'a.png')));
+
+  test('a large image is reduced to the size limit', async () =>
+    expectJpeg(
+      await uploadFile('attachments', createNoisePng(1600), 'large.png'),
+    ));
 
   test('a link to a PDF', async () => {
     const fileName = await uploadFile('attachments', uniqueFile(), 'a.pdf');

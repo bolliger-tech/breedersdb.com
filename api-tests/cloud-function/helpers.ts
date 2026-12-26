@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { crc32, deflateSync } from 'node:zlib';
 import { adminHeaders, postOrFail, postOrFailRaw } from '../fetch';
 import { config } from '../config';
 
@@ -73,6 +74,37 @@ export async function uniqueJpeg() {
   ).bytes();
   // decoders ignore data after the end of the image
   return Buffer.concat([jpeg, uniqueFile()]);
+}
+
+/**
+ * A square PNG of random pixels, which compresses worse than any photo.
+ */
+export function createNoisePng(edgeLength: number) {
+  const chunk = (type: string, data: Buffer) => {
+    const typeAndData = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const checksum = Buffer.alloc(4);
+    checksum.writeUInt32BE(crc32(typeAndData));
+    return Buffer.concat([length, typeAndData, checksum]);
+  };
+
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(edgeLength, 0);
+  header.writeUInt32BE(edgeLength, 4);
+  header.set([8, 2], 8); // 8 bits per channel, RGB
+
+  // each row starts with its filter type, 0 is none
+  const rows = Array.from({ length: edgeLength }, () =>
+    Buffer.concat([Buffer.from([0]), randomBytes(edgeLength * 3)]),
+  );
+
+  return Buffer.concat([
+    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(rows))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 export function upload(

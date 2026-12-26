@@ -50,7 +50,7 @@ export const analyze = {
 
     error: {
       column: 'Please select a column.',
-      operator: 'Please select a operator.',
+      operator: 'Please select an operator.',
       term: 'Please enter a valid term.',
     },
 
@@ -69,11 +69,11 @@ export const analyze = {
       greater: 'greater than',
       greaterOrEqual: 'greater or equals',
       startsWith: 'starts with',
-      startsNotWith: 'starts not with',
+      startsNotWith: 'does not start with',
       contains: 'contains',
-      notContains: 'contains not',
+      notContains: 'does not contain',
       endsWith: 'ends with',
-      notEndsWith: 'ends not with',
+      notEndsWith: 'does not end with',
       empty: 'is empty',
       notEmpty: 'is not empty',
       hasPhoto: 'has photo',
@@ -99,7 +99,7 @@ export const analyze = {
     columnsAlreadyAdded:
       "The selected form's attributes are already in the list of columns. Scroll to the right to see all columns.",
     addColumnsFromFormHint:
-      "Select a form. It's attributes will be added as columns to the results table.",
+      'Select a form. Its attributes will be added as columns to the results table.',
 
     aggregations: {
       count: 'Count',

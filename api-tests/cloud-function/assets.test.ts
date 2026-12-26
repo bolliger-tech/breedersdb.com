@@ -1,106 +1,32 @@
 import { test, describe, expect, beforeAll, afterAll } from 'bun:test';
-import { createHash, randomUUID } from 'node:crypto';
-import { adminHeaders, postOrFail, postOrFailRaw } from '../fetch';
 import { config } from '../config';
-
-type AssetType = 'images' | 'attachments';
+import {
+  createSignedInUser,
+  deleteUser,
+  sha256,
+  uniqueFile,
+  uniqueJpeg,
+  upload,
+  type AssetType,
+} from './helpers';
 
 const MAX_SIZE_BYTES = 16 * 1024 * 1024;
 
 const user = { email: 'uploader@breedersdb.com', password: 'Asdfasdf1!' };
 let cookie: string;
 
-async function deleteUser() {
-  await postOrFail(
-    {
-      query: /* GraphQL */ `
-        mutation DeleteUser($email: citext!) {
-          delete_user_tokens(where: { user: { email: { _eq: $email } } }) {
-            affected_rows
-          }
-          delete_users(where: { email: { _eq: $email } }) {
-            affected_rows
-          }
-        }
-      `,
-      variables: { email: user.email },
-    },
-    adminHeaders,
-  );
-}
-
 beforeAll(async () => {
-  await deleteUser();
-  await postOrFail(
-    {
-      query: /* GraphQL */ `
-        mutation InsertUser($email: citext!, $password: String!) {
-          InsertUser(object: { email: $email, password: $password }) {
-            email
-          }
-        }
-      `,
-      variables: user,
-    },
-    adminHeaders,
-  );
-  const { resp } = await postOrFailRaw({
-    query: /* GraphQL */ `
-      mutation SignIn($email: citext!, $password: String!) {
-        SignIn(email: $email, password: $password) {
-          id
-        }
-      }
-    `,
-    variables: user,
-  });
-  cookie = resp.headers
-    .getSetCookie()
-    .map((setCookie) => setCookie.split(';')[0])
-    .join('; ');
+  cookie = await createSignedInUser(user);
 });
 
-afterAll(deleteUser);
-
-const sha256 = (file: Buffer<ArrayBuffer>) =>
-  createHash('sha256').update(file).digest('hex');
-
-// files are stored by their hash and outlive the test run. unique content
-// ensures that a download returns the file of the current run.
-const uniqueFile = () => Buffer.from(`test ${randomUUID()}`);
-
-async function uniqueJpeg() {
-  const jpeg = await Bun.file(
-    new URL('../../cloud-function/dev/smoke.jpg', import.meta.url),
-  ).bytes();
-  // decoders ignore data after the end of the image
-  return Buffer.concat([jpeg, uniqueFile()]);
-}
-
-function upload(
-  type: AssetType,
-  file: Buffer<ArrayBuffer>,
-  fileName: string,
-  headers: Record<string, string> = { Cookie: cookie },
-) {
-  return fetch(`${config.ASSETS_URL}/upload/${type}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'x-file-hash': sha256(file),
-      'x-file-name': fileName,
-      ...headers,
-    },
-    body: file,
-  });
-}
+afterAll(() => deleteUser(user));
 
 async function uploadAndDownload(
   type: AssetType,
   file: Buffer<ArrayBuffer>,
   fileName: string,
 ) {
-  const uploaded = await upload(type, file, fileName);
+  const uploaded = await upload(type, file, fileName, { Cookie: cookie });
   expect(uploaded.status).toBe(200);
   const { url } = (await uploaded.json()) as { url: string };
   expect(url).toStartWith(`/api/assets/${type}/`);
@@ -170,6 +96,7 @@ describe('rejected uploads', () => {
       'attachments',
       Buffer.alloc(MAX_SIZE_BYTES + 1),
       'a.bin',
+      { Cookie: cookie },
     );
     await expectRejected(resp, 400, 'File too large, max 16MB');
   });
@@ -179,7 +106,9 @@ describe('rejected uploads', () => {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
     );
-    const resp = await upload('images', png, 'photo.jpg');
+    const resp = await upload('images', png, 'photo.jpg', {
+      Cookie: cookie,
+    });
     await expectRejected(resp, 400, 'Invalid image format, must be JPEG');
   });
 });

@@ -9,6 +9,7 @@ import { handleImageDownload } from './images/download';
 import { handleAttachmentDownload } from './attachments/download';
 import { authenticateHasuraRequest } from './auth/authenticateHasuraRequest';
 import { handleEvents } from './events';
+import { handleMcp } from './mcp/handleMcp';
 
 ff.http('func', (req: ff.Request, res: ff.Response) => {
   if (config.LOG_REQUESTS) {
@@ -36,6 +37,8 @@ ff.http('func', (req: ff.Request, res: ff.Response) => {
       return handleImageDownload(req, res);
     case 'attachments':
       return handleAttachmentDownload(req, res);
+    case 'mcp':
+      return handleMcp(req, res);
     default:
       return res.status(404).send('Not Found');
   }

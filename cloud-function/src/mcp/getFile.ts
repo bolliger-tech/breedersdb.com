@@ -67,7 +67,7 @@ async function getAttachment(fileName: string) {
 
   await getFileSize(storageFileName); // throws if the file doesn't exist
   return {
-    url: config.PUBLIC_ORIGIN + attachmentUploadConfig.getUrl(fileName),
+    url: config.PUBLIC_URL + attachmentUploadConfig.getUrl(fileName),
   };
 }
 

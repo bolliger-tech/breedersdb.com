@@ -32,7 +32,7 @@ runs:
         echo "CLOUD_FUNCTION_URL=$CLOUD_FUNCTION_URL" >> cloud-function/.env
         echo "HASURA_GRAPHQL_URL=http://hasura:8080/v1/graphql" >> cloud-function/.env
         echo "NODE_ENV=${{ inputs.cloud-function-node-env }}" >> cloud-function/.env
-        echo "PASSWORD_RESET_URL='http://localhost/#/reset-password?token={jwt}'" >> cloud-function/.env
+        echo "PUBLIC_URL=http://localhost" >> cloud-function/.env
         echo "PASSWORD_RESET_SECRET=someSecretInProduction" >> cloud-function/.env
         # mail — the mailpit service, which accepts any credentials
         echo "EMAIL_HOST=mailpit" >> cloud-function/.env

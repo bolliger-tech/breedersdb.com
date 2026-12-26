@@ -10,7 +10,7 @@ Use **bun** for development and **yarn** for production builds, which are unreli
 bun --bun run dev          # dev server; open it through nginx at http://localhost
 bun --bun run lint
 bun --bun run tsc
-bun --bun run knip          # unused files, exports and types; config in knip.ts
+bun --bun run knip         # unused files, exports and types; config in knip.ts
 bun --bun run test:unit:ci # vitest, single pass (test:unit watches)
 bun run test:e2e           # Playwright; needs the running dev stack
 yarn build                 # production build

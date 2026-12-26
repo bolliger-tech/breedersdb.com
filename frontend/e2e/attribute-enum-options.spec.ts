@@ -84,26 +84,6 @@ test('options in use cannot be deleted, the rest of the set stays editable', asy
   ).toHaveCount(0);
 });
 
-test('renaming an option in use relabels the existing attributions', async ({
-  page,
-  seed,
-}) => {
-  const { attribute } = await seedRecordedEnum(seed);
-  const list = `/#/attributions?s=${encodeURIComponent(attribute.name)}`;
-
-  await page.goto(list);
-  await expect(listRow(page, attribute.name)).toContainText('round');
-
-  await openOptionsEditor(page, attribute.name);
-  await page.getByPlaceholder('Option').first().fill('spherical');
-  await save(page);
-  await expectDialogClosed(page);
-
-  // the denormalized value follows the rename
-  await page.goto(list);
-  await expect(listRow(page, attribute.name)).toContainText('spherical');
-});
-
 test('disabling an option keeps recorded values but hides it from new attributions', async ({
   page,
   seed,

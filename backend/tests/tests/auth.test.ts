@@ -6,6 +6,7 @@ import {
   afterAll,
   afterEach,
 } from 'bun:test';
+import { createHmac } from 'node:crypto';
 import { post, postOrFail, postOrFailRaw } from '../fetch';
 import { config } from '../config';
 
@@ -664,9 +665,36 @@ describe('password reset flow', () => {
       expect(json.data).toBe(undefined);
     });
 
-    test.skip('invalid token: invalid signature', async () => {
-      // end-to-end testing is hard here
-      // test feature in the cloud-function instead
+    test('invalid token: invalid signature', async () => {
+      // valid except for the key it is signed with
+      const encode = (part: object) =>
+        Buffer.from(JSON.stringify(part)).toString('base64url');
+      const unsigned = [
+        { alg: 'HS256' },
+        {
+          iss: process.env.CLOUD_FUNCTION_URL,
+          aud: process.env.CLOUD_FUNCTION_URL,
+          sub: 'tester@breedersdb.com',
+          mod: '2026-01-01T00:00:00+00:00',
+          exp: Math.floor(Date.now() / 1000) + 3600,
+        },
+      ]
+        .map(encode)
+        .join('.');
+      const signature = createHmac('sha256', 'wrong key')
+        .update(unsigned)
+        .digest('base64url');
+
+      const json = await post({
+        query: resetPasswordMutation,
+        variables: {
+          token: `${unsigned}.${signature}`,
+          password: 'Asdfasdf1!',
+        },
+      });
+      expect(json.errors[0].extensions.code).toBe(401);
+      expect(json.errors[0].message).toBe('Unauthorized: Invalid token');
+      expect(json.data).toBe(undefined);
     });
     test.skip('invalid token: invalid issuer', async () => {
       // end-to-end testing is hard here

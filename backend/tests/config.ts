@@ -6,4 +6,6 @@ if (!process.env.HASURA_GRAPHQL_ADMIN_SECRET) {
 export const config = {
   HASURA_GRAPHQL_ADMIN_SECRET: process.env.HASURA_GRAPHQL_ADMIN_SECRET,
   HASURA_GRAPHQL_URL: 'http://localhost:8080/v1/graphql',
+  // nginx, which serves this under /api/assets, doesn't run in the tests
+  ASSETS_URL: 'http://localhost:8090',
 };

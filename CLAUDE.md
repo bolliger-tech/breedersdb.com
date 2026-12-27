@@ -21,8 +21,6 @@ In development, nginx ([backend/dev-nginx.conf](backend/dev-nginx.conf)) serves 
 
 The browser calls the **print bridge** directly, not through nginx: it runs on the user's machine.
 
-**Start order:** cloud-function, backend, frontend. Nginx needs the cloud-function to be reachable when it starts. If you started the backend first, run `docker compose up -d` in `backend/` again. If you restarted the cloud-function container, run `docker exec nginx nginx -s reload`.
-
 **Shared secrets:** `CLOUD_FUNCTION_SECRET` must match in `backend/.env` and `cloud-function/.env`. `HASURA_GRAPHQL_ADMIN_SECRET` must match in the same two files and in the `x-hasura-admin-secret` header in `frontend/tsconfig.json`.
 
 **GraphQL types:** the frontend's types are generated from the live Hasura schema. After any backend schema change (migration or metadata), run `bun --bun run graphql:output` in `frontend/` with the backend running. Stale types are the usual cause of frontend type errors after a backend change.

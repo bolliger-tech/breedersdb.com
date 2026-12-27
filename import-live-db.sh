@@ -107,7 +107,7 @@ docker-compose -f "$SKRIPT_DIR/cloud-function/docker-compose.yaml" up -d
 echo "Cloud-function started."
 
 echo "Waiting for backend to be ready..."
-while ! curl -s -f -o /dev/null http://localhost:8080/v1/graphql; do
+while ! curl -s -f -o /dev/null http://localhost/api/hasura/v1/graphql; do
   sleep 1;
 done
 echo "Backend is ready."
@@ -117,18 +117,6 @@ while ! curl -s -f -o /dev/null http://localhost:8090/health; do
   sleep 1;
 done
 echo "Cloud-function is ready."
-
-if ! curl -s -f -o /dev/null http://localhost/api/hasura/v1/graphql; then
-  echo "Backend needs a second start..."
-  docker-compose -f "$SKRIPT_DIR/backend/docker-compose.yaml" up -d
-  echo "Backend started."
-
-  echo "Waiting for backend to be ready..."
-  while ! curl -s -f -o /dev/null http://localhost/api/hasura/v1/graphql; do
-    sleep 1;
-  done
-  echo "Backend is ready."
-fi
 
 echo "Reloading hasura metadata..."
 $(cd "$SKRIPT_DIR/backend" && hasura metadata reload --skip-update-check)

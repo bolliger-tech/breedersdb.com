@@ -9,7 +9,7 @@ const PROBES: { url: string; hint: string }[] = [
   },
   {
     url: `${BASE_URL}/api/hasura/healthz`,
-    hint: 'backend is down: cd backend && docker compose up -d (then hasura metadata/migrate apply; if the cloud-function started after the backend, re-run docker compose up -d)',
+    hint: 'backend is down: cd backend && docker compose up -d (then hasura metadata/migrate apply)',
   },
   {
     url: `${BASE_URL}/`,

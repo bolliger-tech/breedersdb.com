@@ -66,8 +66,6 @@ function start_hasura() {
 
   # --no-deps: POSTGRES_DB only matters to Hasura, don't recreate postgres
   POSTGRES_DB=${postgresql_database} docker compose up -d --no-deps hasura nginx
-  # so nginx picks up the restarted cloud-function
-  docker compose restart nginx
 
   cat << EOF | timeout 30s bash
 while ! curl -s -o /dev/null http://localhost:8080/healthz; do
@@ -84,14 +82,10 @@ EOF
 # database would let the PruneAssets cron delete the dev assets
 function switch_back() {
   echo "Connecting Hasura to your dev database..."
-  docker compose --file="${backend_dir}/docker-compose.yaml" up -d hasura
+  docker compose --file="${backend_dir}/docker-compose.yaml" up -d
 
   echo "Starting cloud-function on your dev bucket..."
   docker compose --file="${cloud_function_dir}/docker-compose.yaml" up --build -d
-
-  # so nginx picks up the restarted cloud-function
-  docker compose --file="${backend_dir}/docker-compose.yaml" up -d
-  docker compose --file="${backend_dir}/docker-compose.yaml" restart nginx
 }
 
 function ensure_tester_exists() {

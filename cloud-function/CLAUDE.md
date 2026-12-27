@@ -26,6 +26,5 @@ npm test                            # build + unit tests (node:test, test/*.test
 ```
 
 - The integration tests of the actions, the auth webhook, uploads, downloads and the MCP server are in [../api-tests/cloud-function](../api-tests/cloud-function/).
-- After a restart of the container, run `docker exec nginx nginx -s reload`.
 - Health: http://localhost:8090/health. Set `LOG_REQUESTS=true` in `.env` to log requests and responses.
 - Sent mails land in mailpit (http://localhost:8025). The assets bucket is fake-gcs-server (`localhost:4443`).

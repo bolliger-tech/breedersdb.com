@@ -39,7 +39,7 @@ services:
       - breedersdb_net
 
   nginx:
-    image: nginx:1.26
+    image: nginx:1.30
     container_name: nginx
     ports:
       - '80:80'

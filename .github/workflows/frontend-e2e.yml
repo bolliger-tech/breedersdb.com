@@ -53,8 +53,7 @@ jobs:
 
       # Brings up the cloud-function together with the stand-ins the dev stack
       # uses: mailpit for the forgot-password flow and fake-gcs-server for photo
-      # upload. Must be up before nginx starts — nginx resolves its upstream
-      # hostnames at startup.
+      # upload.
       - name: Start cloud-function
         run: docker compose --file=cloud-function/docker-compose.yaml up --build -d
 

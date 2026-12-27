@@ -3,7 +3,7 @@ description: >
   Start postgres and hasura from backend/docker-compose.yaml, wait until they
   are ready and apply migrations and metadata. Expects backend/.env
   (create-env-files) and the Hasura CLI (install-hasura-cli). Does not start
-  nginx — it needs the cloud-function running first.
+  nginx.
 
 runs:
   using: composite

@@ -1,15 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleMcp } from '../dist/mcp/handleMcp.js';
-import { getResponse, mockHasura } from './helpers.ts';
-
-const authorization = 'Bearer 000000000001secret';
+import {
+  authorization,
+  failedLookup,
+  getResponse,
+  mockHasura,
+  unknownToken,
+} from './helpers.ts';
 
 const getStatus = async (authorization: string) =>
   (await getResponse(handleMcp, { headers: { authorization } })).status;
 
 test('handleMcp: an unknown token is unauthorized', async (t) => {
-  mockHasura(t, { UserTokenQuery: { data: { user_tokens_by_pk: null } } });
+  mockHasura(t, { UserTokenQuery: unknownToken });
   assert.equal(await getStatus(authorization), 401);
 });
 
@@ -23,7 +27,7 @@ test('handleMcp: a token with an impossible id is unauthorized', async (t) => {
 
 test('handleMcp: a failed token lookup is not reported as an invalid token', async (t) => {
   mockHasura(t, {
-    UserTokenQuery: { errors: [{ message: 'database unavailable' }] },
+    UserTokenQuery: failedLookup,
   });
   assert.equal(await getStatus(authorization), 503);
 });

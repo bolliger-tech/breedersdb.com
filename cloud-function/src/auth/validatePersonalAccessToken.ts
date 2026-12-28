@@ -17,8 +17,6 @@ type PersonalAccessTokenAuth = {
 };
 
 /**
- * Validates requests using personal access tokens from the Authorization header.
- *
  * @throws {LookupError} if Hasura can't tell whether the token exists
  */
 export async function validatePersonalAccessToken(

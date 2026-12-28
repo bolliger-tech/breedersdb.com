@@ -1,5 +1,12 @@
 import type { TestContext } from 'node:test';
 
+export const failedLookup = { errors: [{ message: 'database unavailable' }] };
+export const unknownToken = { data: { user_tokens_by_pk: null } };
+export const authorization = 'Bearer 000000000001secret';
+
+export const getCookie = (tokenId: number) =>
+  `breedersdb.id.token=${tokenId}.secret; breedersdb.user={"id":7,"email":"a@example.com"}`;
+
 /**
  * @param responses the response bodies of Hasura by operation name
  * @returns the names of the operations that were sent to Hasura

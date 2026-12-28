@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import { handleActions } from '../dist/actions.js';
 import { config } from '../dist/lib/config.js';
 import { generateJws } from '../dist/lib/crypto.js';
-import { getResponse, mockHasura } from './helpers.ts';
+import {
+  authorization,
+  failedLookup,
+  getCookie,
+  getResponse,
+  mockHasura,
+  unknownToken,
+} from './helpers.ts';
 
-const failed = { errors: [{ message: 'database unavailable' }] };
-const unknownToken = { data: { user_tokens_by_pk: null } };
 const user = { id: 7, email: 'a@example.com', modified: 'then' };
-const cookie = `breedersdb.id.token=1.secret; breedersdb.user={"id":7,"email":"a@example.com"}`;
+const cookie = getCookie(1);
 const signInInput = { email: user.email, password: 'Asdfasdf.1' };
 
 async function getErrorCode(
@@ -55,7 +60,7 @@ for (const name of ['Me', 'SignOut']) {
   test(`${name} reports a failed cookie lookup as a temporary error`, async (t) => {
     const { code } = await getErrorCode(t, name, {
       headers: { cookie },
-      hasura: { UserTokenQuery: failed },
+      hasura: { UserTokenQuery: failedLookup },
     });
     assert.equal(code, 503);
   });
@@ -71,8 +76,8 @@ for (const name of ['Me', 'SignOut']) {
 
 test('Me reports a failed lookup of a personal access token as a temporary error', async (t) => {
   const { code } = await getErrorCode(t, 'Me', {
-    headers: { authorization: 'Bearer 000000000001secret' },
-    hasura: { UserTokenQuery: failed },
+    headers: { authorization },
+    hasura: { UserTokenQuery: failedLookup },
   });
   assert.equal(code, 503);
 });
@@ -83,7 +88,7 @@ test('SignIn reports a failed cookie lookup as a temporary error', async (t) => 
     headers: { cookie },
     hasura: {
       UserQueryByEmail: { data: { users: [user] } },
-      UserTokenQuery: failed,
+      UserTokenQuery: failedLookup,
     },
   });
   assert.equal(code, 503);
@@ -94,7 +99,7 @@ test('ChangePassword keeps the password if the cookie lookup fails', async (t) =
     input: { user_id: user.id, password: 'Asdfasdf.1' },
     headers: { cookie },
     hasura: {
-      UserTokenQuery: failed,
+      UserTokenQuery: failedLookup,
       ChangePasswordMutation: { data: { update_users_by_pk: { id: user.id } } },
     },
   });
@@ -110,7 +115,7 @@ for (const [name, getInput, hasura] of [
   test(`${name} reports a failed user lookup as a temporary error`, async (t) => {
     const { code } = await getErrorCode(t, name, {
       input: await getInput(),
-      hasura: { ...hasura, UserQueryByEmail: failed },
+      hasura: { ...hasura, UserQueryByEmail: failedLookup },
     });
     assert.equal(code, 503);
   });

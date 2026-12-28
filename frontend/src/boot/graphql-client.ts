@@ -43,8 +43,8 @@ export function createUrqlClient() {
     randomDelay: false,
     maxNumberAttempts: 10,
     // HACK: retrying on a failure of the auth webhook is a hack to cope with
-    // cold starts. The first request after a cold start often fails because
-    // the webhook is not reachable or can't look up the user yet.
+    // cold starts. The first request after a cold start often fails
+    // because the credentials can't be checked yet.
     retryIf: (error) => !!error.networkError || isAuthWebhookFailure(error),
   };
 

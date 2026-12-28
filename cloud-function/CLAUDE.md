@@ -1,6 +1,6 @@
 # CLAUDE.md — Cloud Function
 
-A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. It is also the read-only MCP server for Claude ([user docs](https://breedersdb.com/docs/api/claude/)). [src/index.ts](src/index.ts) routes by the first URL segment.
+A single Google Cloud Function (functions-framework), the **only imperative backend code** in the project. It is Hasura's **auth webhook**, **action handler** and **event handler**, and it stores and serves images and attachments. It is also the read-only MCP server for Claude ([user docs](https://breedersdb.com/docs/mcp/)). [src/index.ts](src/index.ts) routes by the first URL segment.
 
 ## Rules and gotchas
 

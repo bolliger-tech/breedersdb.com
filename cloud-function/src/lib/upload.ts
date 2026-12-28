@@ -30,6 +30,9 @@ export async function handleUpload(
     req.headers.authorization,
     res,
   );
+  if (auth.status === 'lookup-failed') {
+    return res.status(503).send('Service Unavailable');
+  }
   if (auth.status !== 'authenticated') {
     return res.status(401).send('Unauthorized');
   }

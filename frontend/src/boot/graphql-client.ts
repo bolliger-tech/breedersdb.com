@@ -29,17 +29,23 @@ function stopLoadingBar() {
 }
 
 export function createUrqlClient() {
-  const isAuthError = (error: CombinedError) =>
-    error.graphQLErrors[0]?.message === 'webhook authentication request failed';
+  // hasura could not check the credentials. they may still be valid.
+  const isAuthWebhookFailure = (error: CombinedError) =>
+    [
+      // hasura can't reach the webhook
+      'webhook authentication request failed',
+      // the webhook answers with an error other than 401
+      'Invalid response from authorization hook',
+    ].includes(error.graphQLErrors[0]?.message ?? '');
 
   const retryOptions: RetryExchangeOptions = {
     initialDelayMs: 50,
     randomDelay: false,
     maxNumberAttempts: 10,
-    // HACK: retrying on auth failure is a hack to cope with cold starts of
-    // hasura. For some reason, the first request after a cold start often
-    // fails with an authentication error.
-    retryIf: (error) => !!error.networkError || isAuthError(error),
+    // HACK: retrying on a failure of the auth webhook is a hack to cope with
+    // cold starts. The first request after a cold start often fails
+    // because the credentials can't be checked yet.
+    retryIf: (error) => !!error.networkError || isAuthWebhookFailure(error),
   };
 
   const loadingBarTriggers: MapExchangeOpts = {

@@ -4,19 +4,20 @@ import {
   type UserQueryByEmailResponse,
 } from '../queries';
 import { hashAndSaltPassword } from './crypto';
-import { ErrorWithStatus } from './errors';
+import { ErrorWithStatus, LookupError } from './errors';
 import { fetchGraphQL } from './fetch';
 import { validatePassword } from './validation';
 
 export async function getUserByEmail(emailAddress: string) {
-  const user = await fetchGraphQL({
+  const result = await fetchGraphQL({
     query: UserQueryByEmail,
     variables: { email: emailAddress },
-  }).then(
-    (data) =>
-      data?.data?.users?.[0] as
-        UserQueryByEmailResponse['users'][0] | undefined,
-  );
+  });
+  if (result.errors) {
+    throw new LookupError('Failed to look up the user');
+  }
+
+  const user = (result.data as UserQueryByEmailResponse).users[0];
   if (!user) {
     throw new ErrorWithStatus(404, 'Not Found: User not found');
   }

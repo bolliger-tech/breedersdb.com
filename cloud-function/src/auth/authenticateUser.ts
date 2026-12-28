@@ -4,6 +4,7 @@ import {
   createAuthCookies,
   getTokenFromCookies,
 } from '../lib/cookies';
+import { LookupError } from '../lib/errors';
 import { fetchGraphQL } from '../lib/fetch';
 import { RollTokenLastVerifyMutation } from '../queries';
 import { validateFrontendAuth } from './validateFrontendAuth';
@@ -16,11 +17,27 @@ export type UserAuthentication =
   | { status: 'authenticated'; userId: number }
   | { status: 'anonymous' }
   | { status: 'invalid-pat' }
-  | { status: 'invalid-cookie' };
+  | { status: 'invalid-cookie' }
+  | { status: 'lookup-failed' };
 
 // resolves the user of a request by its personal access token or, if there is
 // none, by its auth cookie. rolls the cookie expiration forward via `res`.
 export async function authenticateUser(
+  requestCookies: string | undefined,
+  authorization: string | undefined,
+  res: ff.Response,
+): Promise<UserAuthentication> {
+  try {
+    return await resolveUser(requestCookies, authorization, res);
+  } catch (e) {
+    if (e instanceof LookupError) {
+      return { status: 'lookup-failed' };
+    }
+    throw e;
+  }
+}
+
+async function resolveUser(
   requestCookies: string | undefined,
   authorization: string | undefined,
   res: ff.Response,

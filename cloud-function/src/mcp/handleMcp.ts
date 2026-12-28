@@ -1,10 +1,8 @@
 import * as ff from '@google-cloud/functions-framework';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import {
-  TokenLookupError,
-  validatePersonalAccessTokenOrThrow,
-} from '../auth/validatePersonalAccessToken';
+import { validatePersonalAccessToken } from '../auth/validatePersonalAccessToken';
+import { LookupError } from '../lib/errors';
 import { createServer } from './server';
 
 const mcpHandler = createMcpHandler(
@@ -28,9 +26,9 @@ const handleNodeRequest = toNodeHandler({
 export async function handleMcp(req: ff.Request, res: ff.Response) {
   let auth;
   try {
-    auth = await validatePersonalAccessTokenOrThrow(req.headers.authorization);
+    auth = await validatePersonalAccessToken(req.headers.authorization);
   } catch (e) {
-    if (!(e instanceof TokenLookupError)) {
+    if (!(e instanceof LookupError)) {
       throw e;
     }
     return res

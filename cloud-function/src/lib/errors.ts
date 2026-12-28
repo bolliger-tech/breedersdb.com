@@ -14,3 +14,12 @@ export class ErrorWithStatus extends Error {
     };
   }
 }
+
+/**
+ * Hasura could not answer a lookup, so it's unknown whether the record exists.
+ */
+export class LookupError extends ErrorWithStatus {
+  constructor(message: string) {
+    super(503, `Service Unavailable: ${message}`);
+  }
+}

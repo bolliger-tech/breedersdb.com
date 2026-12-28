@@ -1,12 +1,13 @@
 import { hashToken, timingSafeEqual } from '../lib/crypto';
-import { UserTokenQuery } from '../queries';
 import { getTokenFromCookies, getUserFromCookies } from '../lib/cookies';
-import { fetchGraphQL } from '../lib/fetch';
+import { getUserToken } from './getUserToken';
 
 // validates requests directly from the frontend or from hasura by checking the
 // user's cookie.
 //
 // see actions/SignIn.ts for more details
+//
+// throws a LookupError if hasura can't tell whether the token exists
 export async function validateFrontendAuth(
   requestCookies: string | undefined,
 ): Promise<{
@@ -26,12 +27,7 @@ export async function validateFrontendAuth(
     return null;
   }
 
-  const dbToken = await fetchGraphQL({
-    query: UserTokenQuery,
-    variables: {
-      token_id: tokenCookieData.tokenId,
-    },
-  }).then((data) => data?.data?.user_tokens_by_pk);
+  const dbToken = await getUserToken(tokenCookieData.tokenId);
   if (!dbToken) {
     return null;
   }

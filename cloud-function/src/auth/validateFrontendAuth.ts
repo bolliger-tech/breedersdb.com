@@ -6,8 +6,6 @@ import { getUserToken } from './getUserToken';
 // user's cookie.
 //
 // see actions/SignIn.ts for more details
-//
-// throws a LookupError if hasura can't tell whether the token exists
 export async function validateFrontendAuth(
   requestCookies: string | undefined,
 ): Promise<{

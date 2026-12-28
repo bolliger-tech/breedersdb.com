@@ -14,8 +14,6 @@ export async function authenticateHasuraRequest(
 
   const auth = await authenticateUser(requestCookies, authorization, res);
 
-  // hasura answers access-denied only for a 401. any other error status counts
-  // as a failure of this webhook, not of the credentials.
   if (auth.status === 'lookup-failed') {
     return res.status(503).send('Service Unavailable');
   }

@@ -105,6 +105,7 @@ import {
 } from 'src/components/Attribution/cachedAttributionsFragment';
 import { findCollisions, type UniqueValuesCheck } from './findCollisions';
 import { findRepeatedUniqueValues } from './findRepeatedUniqueValues';
+import { getNextPriority } from './getNextPriority';
 
 const SAVE_BTN_TRANSITION_DURATION_MS = 400;
 
@@ -150,21 +151,19 @@ const attributionValues = ref<{ [key: number]: AttributionInputValue }>(
 );
 const attributeFormInputRefs = ref<{ [key: number]: InputRef | null }>({});
 
-const extraAttributes = ref<AttributeFragment[]>([]);
+const extraFields = ref<FormField[]>([]);
 const attributeInputs = computed<FormField[]>(() =>
-  props.fields.concat(
-    extraAttributes.value.map((attribute, index) => ({
-      attribute,
-      priority: props.fields.length + index,
-      exceptional: true,
-      required: false,
-    })),
-  ),
+  props.fields.concat(extraFields.value),
 );
 
 function addExtraAttribute(attribute: AttributeFragment) {
-  const priority = attributeInputs.value.length;
-  extraAttributes.value.push(attribute);
+  const priority = getNextPriority(attributeInputs.value);
+  extraFields.value.push({
+    attribute,
+    priority,
+    exceptional: true,
+    required: false,
+  });
   attributionValues.value[priority] = {
     attribute_id: attribute.id,
     exceptional_attribution: true,

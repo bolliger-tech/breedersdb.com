@@ -57,6 +57,53 @@ test('a failed save offline tells the user and keeps the entered value', async (
   expect(unexpectedErrors).toEqual([]);
 });
 
+// A failed delete also reloads the edited attribution, which fails as well.
+test('a failed delete offline tells the user and keeps the edit mode open', async ({
+  page,
+  context,
+  seed,
+}) => {
+  const unexpectedErrors = collectUnexpectedErrors(context);
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  await walkToForm(page, form.name, cultivar.display_name);
+  const input = formField(page, attribute.name).locator('textarea');
+  await input.fill('saved');
+  await saveAttribution(page);
+  await page
+    .locator('.q-notification')
+    .getByRole('button', { name: 'Edit' })
+    .click();
+  await expect(input).toHaveValue('saved');
+  await input.fill('changed');
+
+  let failedReloads = 0;
+  page.on('requestfailed', (request) => {
+    if (request.postDataJSON()?.operationName === 'Attributions')
+      failedReloads++;
+  });
+  await context.setOffline(true);
+  const deleteButton = page.getByRole('button', { name: 'Delete Attribution' });
+  await deleteButton.click();
+  const dialog = page.locator('.q-dialog');
+  await dialog.getByRole('button', { name: 'Delete Attribution' }).click();
+
+  await expect(dialog).toContainText('Are you connected to the internet?');
+  // the reload fails for good after the last retry, see maxNumberAttempts
+  await expect.poll(() => failedReloads).toBe(10);
+  await expect(dialog).toContainText('Are you connected to the internet?');
+  await expect(page.getByText('Attribution deleted.')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(input).toHaveValue('changed');
+
+  await context.setOffline(false);
+  await deleteButton.click();
+  await dialog.getByRole('button', { name: 'Delete Attribution' }).click();
+  await expect(page.getByText('Attribution deleted.')).toBeVisible();
+  expect(unexpectedErrors).toEqual([]);
+});
+
 test('a failed export offline tells the user and can be started again', async ({
   page,
   context,

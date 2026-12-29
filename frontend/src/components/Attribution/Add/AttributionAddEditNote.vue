@@ -63,7 +63,7 @@ const { fetching: deleting, error, ...urql } = useMutation(mutation);
 const $q = useQuasar();
 
 async function deleteAttribution() {
-  await urql.executeMutation(
+  const result = await urql.executeMutation(
     { id: props.attributionId },
     {
       additionalTypenames: [
@@ -73,6 +73,9 @@ async function deleteAttribution() {
       ],
     },
   );
+
+  // the delete button shows the error
+  if (result.error) return;
 
   $q.notify({
     type: 'positive',

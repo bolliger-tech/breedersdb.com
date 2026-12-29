@@ -83,6 +83,7 @@ import {
 } from 'src/components/Attribute/attributeFragment';
 import type { AttributionInputValue } from '../Input/AttributionInput.vue';
 import type { EntityPreviewEntityMaybeNoData } from './About/attributionAddAboutEntityTypes';
+import { getNextPriority } from './getNextPriority';
 
 export interface AttributionAddFormWrapperProps {
   entity: EntityPreviewEntityMaybeNoData;
@@ -245,6 +246,10 @@ const formFields = computed(() => {
   const form = editData.value?.attribution_form as
     AttributionFormFragment | undefined;
 
+  const firstExtraPriority = getNextPriority(
+    form?.attribution_form_fields ?? [],
+  );
+
   // saved exceptional attributes
   const extraAttributes =
     editData.value?.attribution_values
@@ -252,7 +257,7 @@ const formFields = computed(() => {
       .map((value) => value.attribute as AttributeFragment)
       .map((attribute, index) => ({
         attribute,
-        priority: (form?.attribution_form_fields.length || 0) + index,
+        priority: firstExtraPriority + index,
         exceptional: true,
         required: false,
       })) ?? [];

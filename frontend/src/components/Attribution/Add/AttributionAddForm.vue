@@ -151,14 +151,14 @@ const attributionValues = ref<{ [key: number]: AttributionInputValue }>(
 );
 const attributeFormInputRefs = ref<{ [key: number]: InputRef | null }>({});
 
-const extraFields = ref<FormField[]>([]);
+const exceptionalFields = ref<FormField[]>([]);
 const attributeInputs = computed<FormField[]>(() =>
-  props.fields.concat(extraFields.value),
+  props.fields.concat(exceptionalFields.value),
 );
 
 function addExtraAttribute(attribute: AttributeFragment) {
   const priority = getNextPriority(attributeInputs.value);
-  extraFields.value.push({
+  exceptionalFields.value.push({
     attribute,
     priority,
     exceptional: true,

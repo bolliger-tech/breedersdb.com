@@ -1,20 +1,18 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { defineComponent } from 'vue';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { LocalStorage, QCard, QLayout } from 'quasar';
+import { LocalStorage, QCard } from 'quasar';
 import { makeSubject } from 'wonka';
 import AttributionAddForm from './AttributionAddForm.vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import type { AttributeCardinalities } from 'src/graphql';
 import {
   addQuasarPlugins,
+  attributedCultivar,
   getButton,
   getField,
   makeAttribute,
-  mockQueries,
-  mount,
+  mountAttributionAddForm,
   urqlFailure,
-  urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
 
@@ -30,59 +28,39 @@ async function mountForm({
   requiredAttribute?: ReturnType<typeof makeAttribute>;
 }) {
   const attribute = makeAttribute({ cardinality });
-  const executeMutation = vi.fn(urqlResp());
-  const wrapper = mount(
-    defineComponent({
-      // the save button is only rendered inside of a layout
-      components: { AttributionAddForm, QLayout },
-      setup: () => ({
-        formProps: {
-          entity: {
-            type: AttributableEntities.Cultivar,
-            data: {
-              id: 10,
-              display_name: 'Topaz',
-              name_segment: 'Topaz',
-              name_override: null,
-            },
-          },
-          formId: 20,
-          fields: [
-            { attribute, priority: 0, exceptional: false, required: false },
-            ...(requiredAttribute
-              ? [
-                  {
-                    attribute: requiredAttribute,
-                    priority: 1,
-                    exceptional: false,
-                    required: true,
-                  },
-                ]
-              : []),
-          ],
-          values: {},
-          date: '2026-01-01',
-          author: 'Tester',
-          repeatTarget: 1,
-          edit: () => {},
-        },
-      }),
-      template: '<QLayout><AttributionAddForm v-bind="formProps" /></QLayout>',
-    }),
+  const { wrapper, save, executeMutation } = await mountAttributionAddForm(
+    AttributionAddForm,
     {
-      urqlMock: {
-        executeQuery: mockQueries({
-          GetFormName: urqlResp(),
-          GetLastAttributed: urqlResp(),
-          ...(existingValues && {
-            ExistingUniqueAttributionValues: existingValues,
-          }),
-        }),
-        executeMutation,
+      props: {
+        entity: {
+          type: AttributableEntities.Cultivar,
+          data: attributedCultivar,
+        },
+        formId: 20,
+        fields: [
+          { attribute, priority: 0, exceptional: false, required: false },
+          ...(requiredAttribute
+            ? [
+                {
+                  attribute: requiredAttribute,
+                  priority: 1,
+                  exceptional: false,
+                  required: true,
+                },
+              ]
+            : []),
+        ],
+        values: {},
+        date: '2026-01-01',
+        author: 'Tester',
+        repeatTarget: 1,
+        edit: () => {},
       },
+      ...(existingValues && {
+        queries: { ExistingUniqueAttributionValues: existingValues },
+      }),
     },
   );
-  await flushPromises();
   // the dialog is rendered outside of the form's element
   const dialog = () => wrapper.findComponent(QCard);
   return {
@@ -92,10 +70,7 @@ async function mountForm({
       await flushPromises();
     },
     field: getField(wrapper, attribute.name),
-    save: async () => {
-      await wrapper.get('.attribute-form-save-btn .q-btn').trigger('click');
-      await flushPromises();
-    },
+    save,
     executeMutation,
   };
 }

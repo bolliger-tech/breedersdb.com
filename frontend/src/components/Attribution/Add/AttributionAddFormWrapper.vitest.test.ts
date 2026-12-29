@@ -1,16 +1,15 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { defineComponent } from 'vue';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { LocalStorage, QLayout } from 'quasar';
+import { LocalStorage } from 'quasar';
 import AttributionAddFormWrapper from './AttributionAddFormWrapper.vue';
 import AttributionAddFormAddInput from './AttributionAddFormAddInput.vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import {
   addQuasarPlugins,
+  attributedCultivar,
   getField,
   makeAttribute,
-  mockQueries,
-  mount,
+  mountAttributionAddForm,
   urqlResp,
 } from 'src/utils/testHelpers';
 
@@ -23,13 +22,6 @@ const extra2 = makeAttribute({ id: 5, name: 'Extra 2' });
 
 type Attribute = ReturnType<typeof makeAttribute>;
 type FormFields = { attribute: Attribute; priority: number }[];
-
-const cultivar = {
-  id: 10,
-  display_name: 'Topaz',
-  name_segment: 'Topaz',
-  name_override: null,
-};
 
 function makeRecordedValue(
   attribute: Attribute,
@@ -67,49 +59,38 @@ async function mountWrapper({
       required: false,
     })),
   };
-  const executeMutation = vi.fn(urqlResp());
-  const wrapper = mount(
-    defineComponent({
-      // the save button is only rendered inside of a layout
-      components: { AttributionAddFormWrapper, QLayout },
-      setup: () => ({
-        wrapperProps: {
-          entity: { type: AttributableEntities.Cultivar, data: cultivar },
-          form,
-          date: '2026-01-01',
-          author: 'Tester',
-          repeatTarget: 1,
-          edit: () => {},
-          editId: recordedValues && 30,
-        },
-      }),
-      template:
-        '<QLayout><AttributionAddFormWrapper v-bind="wrapperProps" /></QLayout>',
-    }),
+  const { wrapper, save, executeMutation } = await mountAttributionAddForm(
+    AttributionAddFormWrapper,
     {
-      urqlMock: {
-        executeQuery: mockQueries({
-          GetFormName: urqlResp(),
-          GetLastAttributed: urqlResp(),
-          Attributions: urqlResp({
-            attributions_by_pk: {
-              id: 30,
-              author: 'Tester',
-              date_attributed: '2026-01-01',
-              attribution_form: form,
-              attribution_values: recordedValues,
-              plant: null,
-              plant_group: null,
-              cultivar,
-              lot: null,
-            },
-          }),
+      props: {
+        entity: {
+          type: AttributableEntities.Cultivar,
+          data: attributedCultivar,
+        },
+        form,
+        date: '2026-01-01',
+        author: 'Tester',
+        repeatTarget: 1,
+        edit: () => {},
+        editId: recordedValues && 30,
+      },
+      queries: {
+        Attributions: urqlResp({
+          attributions_by_pk: {
+            id: 30,
+            author: 'Tester',
+            date_attributed: '2026-01-01',
+            attribution_form: form,
+            attribution_values: recordedValues,
+            plant: null,
+            plant_group: null,
+            cultivar: attributedCultivar,
+            lot: null,
+          },
         }),
-        executeMutation,
       },
     },
   );
-  await flushPromises();
 
   const input = (attribute: Attribute) =>
     getField(wrapper, attribute.name).get<HTMLInputElement>(
@@ -127,8 +108,7 @@ async function mountWrapper({
     },
     // [attribute id, value, is extra attribute]
     save: async () => {
-      await wrapper.get('.attribute-form-save-btn .q-btn').trigger('click');
-      await flushPromises();
+      await save();
       expect(executeMutation).toHaveBeenCalledOnce();
       const [{ variables }] = executeMutation.mock.calls[0] as unknown as [
         {

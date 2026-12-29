@@ -18,7 +18,7 @@ import { defineComponent, type Component, type Plugin } from 'vue';
 import { i18n } from 'src/boot/i18n';
 import urql, { Client, CombinedError, getOperationName } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
-import { LocalStorage, QBtn, SessionStorage } from 'quasar';
+import { LocalStorage, QBtn, QLayout, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import type { EntityPickerProps } from 'src/components/Entity/EntityPicker.vue';
 import { getEntityPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
@@ -138,6 +138,51 @@ export async function mountModal(
   });
   await flushPromises();
   return wrapper;
+}
+
+export const attributedCultivar = {
+  id: 10,
+  display_name: 'Topaz',
+  name_segment: 'Topaz',
+  name_override: null,
+};
+
+// Mounts the AttributionAddForm or a component that contains it.
+export async function mountAttributionAddForm(
+  AttributionForm: Component,
+  options: {
+    props: Record<string, unknown>;
+    queries?: Record<string, MockQuery>;
+  },
+) {
+  const executeMutation = vi.fn(urqlResp());
+  const wrapper = mount(
+    defineComponent({
+      // the save button is only rendered inside of a layout
+      components: { AttributionForm, QLayout },
+      setup: () => ({ formProps: options.props }),
+      template: '<QLayout><AttributionForm v-bind="formProps" /></QLayout>',
+    }),
+    {
+      urqlMock: {
+        executeQuery: mockQueries({
+          GetFormName: urqlResp(),
+          GetLastAttributed: urqlResp(),
+          ...options.queries,
+        }),
+        executeMutation,
+      },
+    },
+  );
+  await flushPromises();
+  return {
+    wrapper,
+    save: async () => {
+      await wrapper.get('.attribute-form-save-btn .q-btn').trigger('click');
+      await flushPromises();
+    },
+    executeMutation,
+  };
 }
 
 // Returns once all loaded responses are processed. The result stays pending if

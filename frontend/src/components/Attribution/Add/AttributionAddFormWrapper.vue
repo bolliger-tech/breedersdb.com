@@ -1,13 +1,10 @@
 <template>
   <template v-if="editId">
-    <BaseGraphqlError
-      v-if="attributionToEditFetchError"
-      :error="attributionToEditFetchError"
-    />
+    <BaseGraphqlError v-if="editError" :error="editError" />
     <BaseSpinner v-else-if="fetchingAttributionToEdit" size="xl" />
   </template>
 
-  <template v-if="!fetchingAttributionToEdit && !attributionToEditFetchError">
+  <template v-if="!fetchingAttributionToEdit && !editError">
     <q-banner v-if="!formId || !formFields" class="text-white bg-negative">
       {{ t('attributions.add.noFormSelected') }}
       <template #action>
@@ -194,8 +191,23 @@ const {
   requestPolicy: 'network-only',
 });
 
-const editData = computed(() =>
-  props.editId ? attributionToEdit.value?.attributions_by_pk : null,
+type EditData = NonNullable<
+  typeof attributionToEdit.value
+>['attributions_by_pk'];
+
+const editData = computed<EditData>((previous) => {
+  if (!props.editId) return null;
+  if (attributionToEdit.value) {
+    return attributionToEdit.value.attributions_by_pk;
+  }
+  // A failed reload clears the data. Keep the form with the entered values.
+  return previous?.id === props.editId ? previous : null;
+});
+// urql keeps the error when the query is paused after the edit
+const editError = computed(() =>
+  props.editId && !editData.value
+    ? attributionToEditFetchError.value
+    : undefined,
 );
 const editEntity = computed<AttributionAddFormWrapperProps['entity']>(() => {
   return editData.value?.plant

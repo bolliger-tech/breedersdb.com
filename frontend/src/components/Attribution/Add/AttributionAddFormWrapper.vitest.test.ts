@@ -1,8 +1,12 @@
 import { beforeEach, describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { LocalStorage } from 'quasar';
+import { CombinedError } from '@urql/vue';
+import { makeSubject, merge } from 'wonka';
+import { reactive } from 'vue';
 import AttributionAddFormWrapper from './AttributionAddFormWrapper.vue';
 import AttributionAddFormAddInput from './AttributionAddFormAddInput.vue';
+import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import {
   addQuasarPlugins,
@@ -10,6 +14,7 @@ import {
   getField,
   makeAttribute,
   mountAttributionAddForm,
+  urqlFailure,
   urqlResp,
 } from 'src/utils/testHelpers';
 
@@ -59,35 +64,42 @@ async function mountWrapper({
       required: false,
     })),
   };
+  const props = reactive({
+    entity: {
+      type: AttributableEntities.Cultivar,
+      data: attributedCultivar,
+    },
+    form,
+    date: '2026-01-01',
+    author: 'Tester',
+    repeatTarget: 1,
+    edit: () => {},
+    editId: recordedValues && 30,
+  });
+  const attribution = {
+    id: 30,
+    author: 'Tester',
+    date_attributed: '2026-01-01',
+    attribution_form: form,
+    attribution_values: recordedValues,
+    plant: null,
+    plant_group: null,
+    cultivar: attributedCultivar,
+    lot: null,
+  };
+  const reload = makeSubject<{ error: CombinedError }>();
   const { wrapper, save, executeMutation } = await mountAttributionAddForm(
     AttributionAddFormWrapper,
     {
-      props: {
-        entity: {
-          type: AttributableEntities.Cultivar,
-          data: attributedCultivar,
-        },
-        form,
-        date: '2026-01-01',
-        author: 'Tester',
-        repeatTarget: 1,
-        edit: () => {},
-        editId: recordedValues && 30,
-      },
+      props,
       queries: {
-        Attributions: urqlResp({
-          attributions_by_pk: {
-            id: 30,
-            author: 'Tester',
-            date_attributed: '2026-01-01',
-            attribution_form: form,
-            attribution_values: recordedValues,
-            plant: null,
-            plant_group: null,
-            cultivar: attributedCultivar,
-            lot: null,
-          },
-        }),
+        Attributions: ({ variables }) =>
+          variables?.id === attribution.id
+            ? merge([
+                urqlResp({ attributions_by_pk: attribution })(),
+                reload.source,
+              ])
+            : urqlFailure()(),
       },
     },
   );
@@ -97,6 +109,16 @@ async function mountWrapper({
       'input[type="number"]',
     );
   return {
+    wrapper,
+    // urql drops the data of a query if its reload fails
+    failReload: async () => {
+      reload.next({ error: new CombinedError({ graphQLErrors: ['failed'] }) });
+      await flushPromises();
+    },
+    setEditId: async (editId: number | undefined) => {
+      props.editId = editId;
+      await flushPromises();
+    },
     enter: (attribute: Attribute, value: number) =>
       input(attribute).setValue(String(value)),
     shownValue: (attribute: Attribute) => input(attribute).element.value,
@@ -221,5 +243,42 @@ describe('AttributionAddFormWrapper', () => {
     await addExtraAttribute(extra);
     await enter(extra, 4);
     expect(await save()).toEqual([[4, 4, true]]);
+  });
+
+  describe('if the edited attribution cannot be loaded', () => {
+    async function mountEdit() {
+      return mountWrapper({
+        fields: [{ attribute: first, priority: 0 }],
+        recordedValues: [makeRecordedValue(first, 1)],
+      });
+    }
+
+    // a failed delete also reloads the attribution
+    it('keeps the form and the entered values after a failed reload', async () => {
+      const { wrapper, enter, failReload, shownValue } = await mountEdit();
+      await enter(first, 2);
+      await failReload();
+
+      expect(shownValue(first)).toBe('2');
+      expect(wrapper.findComponent(BaseGraphqlError).exists()).toBe(false);
+    });
+
+    it('shows the form for a new attribution after a failed reload', async () => {
+      const { failReload, setEditId, shownValue } = await mountEdit();
+      await failReload();
+      await setEditId(undefined);
+
+      expect(shownValue(first)).toBe('');
+    });
+
+    it('shows the error in place of the attribution edited before', async () => {
+      const { wrapper, setEditId } = await mountEdit();
+      await setEditId(31);
+
+      expect(wrapper.findComponent(BaseGraphqlError).exists()).toBe(true);
+      expect(wrapper.findComponent(AttributionAddFormAddInput).exists()).toBe(
+        false,
+      );
+    });
   });
 });

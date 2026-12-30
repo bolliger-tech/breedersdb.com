@@ -118,6 +118,17 @@ done
 EOF
 }
 
+# Hasura needs the cloud-function for user sessions and actions
+function ensure_cloud_function_is_running() {
+  docker compose --file="${base_dir}/../cloud-function/docker-compose.yaml" up -d
+
+  cat << EOF | timeout 60s bash
+while ! curl -sf -o /dev/null http://localhost:8090/health; do
+  sleep 1
+done
+EOF
+}
+
 function connect_hasura_to_test_database() {
   cd "${base_dir}/../backend"
   POSTGRES_DB=${postgresql_database} docker compose up -d hasura
@@ -190,6 +201,7 @@ if [ ! -d "${base_dir}/node_modules" ] \
   || ! test_database_exists; then
   prepare_test_environment
 else
+  ensure_cloud_function_is_running
   if ! docker compose exec hasura bash -c '[[ "${PG_DATABASE_URL}" == */test ]]'; then
     connect_hasura_to_test_database
   fi

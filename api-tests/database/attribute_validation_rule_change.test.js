@@ -262,6 +262,31 @@ describe('changing the validation rule', () => {
     expect(errorMessage(resp)).toBe('The step value must be greater than 0.');
   });
 
+  test.each([
+    ['INTEGER', 5],
+    ['RATING', 5],
+    ['FLOAT', 5.5],
+  ])(
+    'of a %s attribute with values: a rule with null values is refused',
+    async (data_type, value) => {
+      const attributeId = await createAttributeWithValues(
+        data_type,
+        { min: 0, max: 9, step: data_type === 'FLOAT' ? 0.5 : 1 },
+        [value],
+      );
+
+      const resp = await updateRule(attributeId, {
+        min: null,
+        max: null,
+        step: null,
+      });
+
+      expect(errorMessage(resp)).toBe(
+        'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+      );
+    },
+  );
+
   test('a not attributable value does not block a change', async () => {
     const attributeId = await createAttributeWithValues(
       'INTEGER',

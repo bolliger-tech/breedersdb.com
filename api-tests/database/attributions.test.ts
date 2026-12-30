@@ -104,7 +104,7 @@ const insertPlantMutation = /* GraphQL */ `
 `;
 
 afterEach(async () => {
-  const del = await post({
+  await post({
     query: /* GraphQL */ `
       mutation DeleteAllAttributions {
         delete_attributions(where: {}) {
@@ -233,16 +233,6 @@ test('date_attributed is required', async () => {
 });
 
 test('has attribution object', async () => {
-  const plant = await postOrFail({
-    query: insertPlantMutation,
-    variables: {
-      label_id: '00000001',
-      cultivar_name_segment: '001',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {

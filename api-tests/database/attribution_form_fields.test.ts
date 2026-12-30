@@ -48,7 +48,7 @@ const insertMutation = /* GraphQL */ `
 `;
 
 afterEach(async () => {
-  const resp = await post({
+  await post({
     query: /* GraphQL */ `
       mutation DeleteAllAttributionFormFields {
         delete_attribution_form_fields(where: {}) {

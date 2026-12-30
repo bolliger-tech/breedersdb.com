@@ -625,10 +625,10 @@ describe('correctness', () => {
           attribute_name: 'Attribute 1',
           attribute_data_type: 'INTEGER',
           attribute_type: 'OBSERVATION',
-          author: 'Author 1',
-          date_attributed: '2021-01-01',
-          geo_location: { type: 'Point', coordinates: [1, 2] },
-          geo_location_accuracy: 1,
+          attribution_author: 'Author 1',
+          attribution_date_attributed: '2021-01-01',
+          attribution_geo_location: { type: 'Point', coordinates: [1, 2] },
+          attribution_geo_location_accuracy: 1,
           integer_value: 42,
           text_note: 'Note 1',
           photo_note:
@@ -1236,7 +1236,7 @@ describe('not attributable', () => {
     }
   `;
 
-  async function updateValue(id, set) {
+  async function updateValue(id: number, set: Record<string, unknown>) {
     await postOrFail({
       query: /* GraphQL */ `
         mutation UpdateValue($id: Int!, $set: attribution_values_set_input!) {
@@ -1249,7 +1249,7 @@ describe('not attributable', () => {
     });
   }
 
-  async function queryCached(id) {
+  async function queryCached(id: number) {
     const { data } = await postOrFail({
       query: queryNotAttributableById,
       variables: { id },

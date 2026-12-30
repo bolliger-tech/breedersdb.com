@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -74,7 +74,7 @@ test('insert', async () => {
     query: insertMutation,
     variables: {
       name: 'Attribution Attribute 1',
-      validation_rule: { max: '9', min: '1', step: '1' },
+      validation_rule: { max: 9, min: 1, step: 1 },
       data_type: 'INTEGER',
       description: 'Description 1',
       attribute_type: 'OBSERVATION',
@@ -84,9 +84,9 @@ test('insert', async () => {
   expect(resp.data.insert_attributes_one.id).toBeGreaterThan(0);
   expect(resp.data.insert_attributes_one.name).toBe('Attribution Attribute 1');
   expect(resp.data.insert_attributes_one.validation_rule).toMatchObject({
-    max: '9',
-    min: '1',
-    step: '1',
+    max: 9,
+    min: 1,
+    step: 1,
   });
   expect(resp.data.insert_attributes_one.data_type).toBe('INTEGER');
   expect(resp.data.insert_attributes_one.description).toBe('Description 1');
@@ -103,7 +103,7 @@ test('name is unique', async () => {
     query: insertMutation,
     variables: {
       name: 'Attribution Attribute 1',
-      validation_rule: { max: '9', min: '1', step: '1' },
+      validation_rule: { max: 9, min: 1, step: 1 },
       data_type: 'INTEGER',
       attribute_type: 'OBSERVATION',
     },
@@ -112,7 +112,7 @@ test('name is unique', async () => {
     query: insertMutation,
     variables: {
       name: 'attribution attribute 1',
-      validation_rule: { max: '9', min: '1', step: '1' },
+      validation_rule: { max: 9, min: 1, step: 1 },
       data_type: 'INTEGER',
       attribute_type: 'OBSERVATION',
     },
@@ -127,7 +127,7 @@ test('name is required', async () => {
     query: insertMutation,
     variables: {
       name: '',
-      validation_rule: { max: '9', min: '1', step: '1' },
+      validation_rule: { max: 9, min: 1, step: 1 },
       data_type: 'INTEGER',
       attribute_type: 'OBSERVATION',
     },
@@ -445,7 +445,7 @@ test('validation rule contains only numbers for FLOAT', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    'For FLOAT the validation rule must contain min, max and step keys with number values.',
+    'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
   );
 });
 
@@ -463,6 +463,76 @@ test('validation rule contains min, max, step for FLOAT', async () => {
   expect(resp.errors[0].extensions.internal.error.message).toBe(
     'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
   );
+});
+
+describe.each(['INTEGER', 'RATING', 'FLOAT'])(
+  'validation rule for %s is refused if',
+  (data_type) => {
+    test.each([
+      ['min, max and step are null', { min: null, max: null, step: null }],
+      ['only min is null', { min: null, max: 5, step: 1 }],
+      ['only max is null', { min: 1, max: null, step: 1 }],
+      ['only step is null', { min: 1, max: 5, step: null }],
+      ['min, max and step are strings', { min: '1', max: '5', step: '1' }],
+      ['it is an array', ['min', 'max', 'step']],
+    ])('%s', async (_, validation_rule) => {
+      const resp = await post({
+        query: insertMutation,
+        variables: {
+          name: 'Attribution Attribute 1',
+          validation_rule,
+          data_type,
+          attribute_type: 'OBSERVATION',
+        },
+      });
+
+      expect(resp.errors?.[0].extensions.internal.error.message).toBe(
+        'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+      );
+    });
+  },
+);
+
+test.each([
+  [
+    'min',
+    { min: -2147483648.5, max: 0, step: 0.5 },
+    'The minimum value must be between -2147483648 and 2147483647.',
+  ],
+  [
+    'max',
+    { min: 0, max: 2147483647.5, step: 0.5 },
+    'The maximum value must be between -2147483648 and 2147483647.',
+  ],
+])(
+  'validation rule %s must be within the limits for FLOAT',
+  async (_, validation_rule, message) => {
+    const resp = await post({
+      query: insertMutation,
+      variables: {
+        name: 'Attribution Attribute 1',
+        validation_rule,
+        data_type: 'FLOAT',
+        attribute_type: 'OBSERVATION',
+      },
+    });
+
+    expect(resp.errors?.[0].extensions.internal.error.message).toBe(message);
+  },
+);
+
+test('validation rule min and max can be equal to the limits for FLOAT', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      name: 'Attribution Attribute 1',
+      validation_rule: { min: -2147483648, max: 2147483647, step: 0.1 },
+      data_type: 'FLOAT',
+      attribute_type: 'OBSERVATION',
+    },
+  });
+
+  expect(resp.data.insert_attributes_one.id).toBeGreaterThan(0);
 });
 
 test('data type is immutable after insert of attribution_values', async () => {
@@ -605,7 +675,7 @@ test('modified', async () => {
     query: insertMutation,
     variables: {
       name: 'Attribution Attribute 1',
-      validation_rule: { max: '9', min: '1', step: '1' },
+      validation_rule: { max: 9, min: 1, step: 1 },
       data_type: 'INTEGER',
       attribute_type: 'OBSERVATION',
     },

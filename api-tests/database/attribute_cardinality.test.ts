@@ -224,11 +224,20 @@ async function setup() {
     lotId,
     cultivarId,
     plantGroupId: plants.data.insert_plant_groups_one.id,
-    plantIds: plants.data.insert_plant_groups_one.plants.map((p) => p.id),
+    plantIds: plants.data.insert_plant_groups_one.plants.map(
+      (p: { id: number }) => p.id,
+    ),
   };
 }
 
-async function createAttribute(cardinality) {
+type Entity = {
+  plant_id?: number;
+  plant_group_id?: number;
+  cultivar_id?: number;
+  lot_id?: number;
+};
+
+async function createAttribute(cardinality: string) {
   const resp = await postOrFail({
     query: insertAttribute,
     variables: { name: `Attribute ${cardinality}`, cardinality },
@@ -236,7 +245,11 @@ async function createAttribute(cardinality) {
   return resp.data.insert_attributes_one.id;
 }
 
-async function createAttribution(formId, entity, date_attributed) {
+async function createAttribution(
+  formId: number,
+  entity: Entity,
+  date_attributed?: string,
+) {
   const resp = await postOrFail({
     query: insertAttribution,
     variables: { attribution_form_id: formId, date_attributed, ...entity },
@@ -244,7 +257,12 @@ async function createAttribution(formId, entity, date_attributed) {
   return resp.data.insert_attributions_one.id;
 }
 
-async function addValue(attributionId, attributeId, text_value, extra = {}) {
+async function addValue(
+  attributionId: number,
+  attributeId: number,
+  text_value: string,
+  extra: Record<string, unknown> = {},
+) {
   return post({
     query: insertValue,
     variables: {
@@ -256,13 +274,17 @@ async function addValue(attributionId, attributeId, text_value, extra = {}) {
   });
 }
 
-async function addValueOrFail(attributionId, attributeId, text_value) {
+async function addValueOrFail(
+  attributionId: number,
+  attributeId: number,
+  text_value: string,
+) {
   const resp = await addValue(attributionId, attributeId, text_value);
   expect(resp.errors).toBeUndefined();
   return resp.data.insert_attribution_values_one.id;
 }
 
-async function getValues(attributeId) {
+async function getValues(attributeId: number) {
   const resp = await postOrFail({
     query: queryValues,
     variables: { attribute_id: attributeId },
@@ -270,7 +292,7 @@ async function getValues(attributeId) {
   return resp.data.attribution_values;
 }
 
-function errorMessage(resp) {
+function errorMessage(resp: any) {
   return resp.errors[0].extensions.internal.error.message;
 }
 
@@ -381,7 +403,7 @@ describe('duplicated_entities_count', () => {
     }
   `;
 
-  async function getDuplicatedEntitiesCount(attributeId) {
+  async function getDuplicatedEntitiesCount(attributeId: number) {
     const resp = await postOrFail({
       query: queryDuplicatedEntitiesCount,
       variables: { id: attributeId },
@@ -587,7 +609,10 @@ describe('insert', () => {
     expect(await getValues(attributeId)).toHaveLength(2);
   });
 
-  const entityTypes = {
+  const entityTypes: Record<
+    string,
+    (ids: Awaited<ReturnType<typeof setup>>) => Entity
+  > = {
     plant: (ids) => ({ plant_id: ids.plantIds[0] }),
     plant_group: (ids) => ({ plant_group_id: ids.plantGroupId }),
     cultivar: (ids) => ({ cultivar_id: ids.cultivarId }),
@@ -700,7 +725,11 @@ describe('not attributable', () => {
     }
   `;
 
-  async function addNotAttributable(attributionId, attributeId, extra = {}) {
+  async function addNotAttributable(
+    attributionId: number,
+    attributeId: number,
+    extra: Record<string, unknown> = {},
+  ) {
     return post({
       query: insertNotAttributable,
       variables: {
@@ -711,7 +740,7 @@ describe('not attributable', () => {
     });
   }
 
-  async function getValuesWithFlag(attributeId) {
+  async function getValuesWithFlag(attributeId: number) {
     const resp = await postOrFail({
       query: queryNotAttributable,
       variables: { attribute_id: attributeId },
@@ -933,7 +962,10 @@ describe('update attribution value', () => {
 
     expect(errorMessage(resp)).toMatch(/once per attribution/);
     const values = await getValues(attributeId);
-    expect(values.map((v) => v.id)).toEqual([movedId, existingId]);
+    expect(values.map((v: { id: number }) => v.id)).toEqual([
+      movedId,
+      existingId,
+    ]);
   });
 
   test('UNIQUE_REPLACE replaces when moving a value to an attribution of another entity', async () => {
@@ -1215,7 +1247,7 @@ describe('one statement', () => {
     }
   `;
 
-  async function getCached(attributeId) {
+  async function getCached(attributeId: number) {
     const resp = await postOrFail({
       query: queryCached,
       variables: { attribute_id: attributeId },

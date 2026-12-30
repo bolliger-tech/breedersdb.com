@@ -1,7 +1,7 @@
 import { describe, test, expect, afterEach, beforeEach } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 
-let orchardId;
+let orchardId: number;
 
 beforeEach(async () => {
   const resp = await postOrFail({
@@ -45,6 +45,12 @@ async function insertCrossingWithCultivar({
   cultivarSegment = '001',
   motherCultivarId = null,
   fatherCultivarId = null,
+}: {
+  name: string;
+  lotSegment?: string;
+  cultivarSegment?: string;
+  motherCultivarId?: number | null;
+  fatherCultivarId?: number | null;
 }) {
   const resp = await postOrFail({
     query: /* GraphQL */ `
@@ -99,7 +105,10 @@ async function insertCrossingWithCultivar({
   };
 }
 
-function updateCrossingParents(id, parents) {
+function updateCrossingParents(
+  id: number,
+  parents: { mother_cultivar_id?: number; father_cultivar_id?: number },
+) {
   return post({
     query: /* GraphQL */ `
       mutation UpdateCrossing($id: Int!, $entity: crossings_set_input!) {
@@ -112,7 +121,7 @@ function updateCrossingParents(id, parents) {
   });
 }
 
-function updateLotCrossing(id, crossingId) {
+function updateLotCrossing(id: number, crossingId: number) {
   return post({
     query: /* GraphQL */ `
       mutation UpdateLot($id: Int!, $crossing_id: Int!) {
@@ -128,7 +137,7 @@ function updateLotCrossing(id, crossingId) {
   });
 }
 
-function updateCultivarLot(id, lotId) {
+function updateCultivarLot(id: number, lotId: number) {
   return post({
     query: /* GraphQL */ `
       mutation UpdateCultivar($id: Int!, $lot_id: Int!) {
@@ -144,11 +153,17 @@ function updateCultivarLot(id, lotId) {
   });
 }
 
-function expectError(resp, message) {
+function expectError(resp: any, message: string) {
   expect(resp.errors[0].extensions.internal.error.message).toContain(message);
 }
 
-async function hasDescendant(table, field, argName, id, candidateId) {
+async function hasDescendant(
+  table: string,
+  field: string,
+  argName: string,
+  id: number,
+  candidateId: number,
+) {
   const resp = await postOrFail({
     query: /* GraphQL */ `
       query HasDescendant($id: Int!, $candidate_id: Int!) {
@@ -313,7 +328,7 @@ describe('has_descendant computed fields', () => {
     });
     const c = await insertCrossingWithCultivar({ name: 'C' });
 
-    const check = (crossingId, cultivarId) =>
+    const check = (crossingId: number, cultivarId: number) =>
       hasDescendant(
         'crossings',
         'has_descendant_cultivar',
@@ -336,7 +351,7 @@ describe('has_descendant computed fields', () => {
     });
     const c = await insertCrossingWithCultivar({ name: 'C' });
 
-    const check = (lotId, crossingId) =>
+    const check = (lotId: number, crossingId: number) =>
       hasDescendant(
         'lots',
         'has_descendant_crossing',
@@ -358,7 +373,7 @@ describe('has_descendant computed fields', () => {
     });
     const c = await insertCrossingWithCultivar({ name: 'C' });
 
-    const check = (cultivarId, lotId) =>
+    const check = (cultivarId: number, lotId: number) =>
       hasDescendant(
         'cultivars',
         'has_descendant_lot',

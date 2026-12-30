@@ -119,9 +119,19 @@ async function createAttribution() {
   return resp.data.insert_attributions_one.id;
 }
 
+type ValidationRule = {
+  min: number | null;
+  max: number | null;
+  step: number | null;
+};
+
 // Creates an attribute with the given rule and one value per entry of values.
 // A value of null is inserted as not attributable.
-async function createAttributeWithValues(data_type, validation_rule, values) {
+async function createAttributeWithValues(
+  data_type: string,
+  validation_rule: ValidationRule,
+  values: (number | null)[],
+) {
   const resp = await postOrFail({
     query: insertAttribute,
     variables: { name: `Attribute ${data_type}`, data_type, validation_rule },
@@ -145,14 +155,14 @@ async function createAttributeWithValues(data_type, validation_rule, values) {
   return attributeId;
 }
 
-function updateRule(attributeId, validation_rule) {
+function updateRule(attributeId: number, validation_rule: ValidationRule) {
   return post({
     query: updateAttribute,
     variables: { id: attributeId, set: { validation_rule } },
   });
 }
 
-function errorMessage(resp) {
+function errorMessage(resp: any) {
   return resp.errors?.[0].extensions.internal.error.message;
 }
 
@@ -347,7 +357,10 @@ describe('changing the validation rule', () => {
 });
 
 describe('values_not_matching_validation_rule_count', () => {
-  async function getCount(attributeId, validation_rule) {
+  async function getCount(
+    attributeId: number,
+    validation_rule: ValidationRule,
+  ) {
     const resp = await postOrFail({
       query: queryNotMatchingCount,
       variables: { id: attributeId, validation_rule },

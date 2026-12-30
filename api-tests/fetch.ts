@@ -10,28 +10,36 @@ export const adminHeaders = {
   'X-Hasura-Admin-Secret': config.HASURA_GRAPHQL_ADMIN_SECRET,
 };
 
+type GraphQLRequest = {
+  query: string;
+  variables?: Record<string, unknown>;
+};
+
 export async function postRaw(
-  query: any,
+  request: GraphQLRequest,
   headers: HeadersInit = defaultHeaders,
 ) {
   const resp = await fetch(config.HASURA_GRAPHQL_URL, {
     method: 'POST',
     headers,
-    body: JSON.stringify(query),
+    body: JSON.stringify(request),
   });
   return { json: await resp.json(), resp };
 }
 
-export async function post(query: any, headers: HeadersInit = defaultHeaders) {
-  const { json } = await postRaw(query, headers);
+export async function post(
+  request: GraphQLRequest,
+  headers: HeadersInit = defaultHeaders,
+) {
+  const { json } = await postRaw(request, headers);
   return json;
 }
 
 export async function postOrFailRaw(
-  query: any,
+  request: GraphQLRequest,
   headers: HeadersInit = defaultHeaders,
 ) {
-  const { json, resp } = await postRaw(query, headers);
+  const { json, resp } = await postRaw(request, headers);
 
   if (json.errors) {
     const error =
@@ -43,10 +51,10 @@ export async function postOrFailRaw(
 }
 
 export async function postOrFail(
-  query: any,
+  request: GraphQLRequest,
   headers: HeadersInit = defaultHeaders,
 ) {
-  const { json } = await postOrFailRaw(query, headers);
+  const { json } = await postOrFailRaw(request, headers);
 
   return json;
 }

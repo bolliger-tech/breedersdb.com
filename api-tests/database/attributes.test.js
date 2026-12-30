@@ -1,6 +1,6 @@
 import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
-import { iso8601dateRegex } from '../utils';
+import { iso8601dateRegex, validationRuleNumbersError } from '../utils';
 
 const insertMutation = /* GraphQL */ `
   mutation InsertAttribute(
@@ -272,7 +272,7 @@ test('validation rule contains min, max, step for INTEGER', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+    validationRuleNumbersError,
   );
 });
 
@@ -318,7 +318,7 @@ test('validation rule contains min, max, step for RATING', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+    validationRuleNumbersError,
   );
 });
 
@@ -445,7 +445,7 @@ test('validation rule contains only numbers for FLOAT', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+    validationRuleNumbersError,
   );
 });
 
@@ -461,7 +461,7 @@ test('validation rule contains min, max, step for FLOAT', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+    validationRuleNumbersError,
   );
 });
 
@@ -487,7 +487,7 @@ describe.each(['INTEGER', 'RATING', 'FLOAT'])(
       });
 
       expect(resp.errors?.[0].extensions.internal.error.message).toBe(
-        'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
+        validationRuleNumbersError,
       );
     });
   },

@@ -1,12 +1,10 @@
 ------------------------------------------------------------------------------------------------------------------------
 -- Refuse a validation rule whose min, max and step are not numbers (#521)
 --
--- A comparison with null is null, so a rule with null values raised no error and accepted every value. FLOAT now has
--- the same limits for min and max as INTEGER. Existing rules are not checked.
+-- A comparison with null is null and raises no error, so the type check must come before all other checks. The limits
+-- for min and max of FLOAT are the same as for INTEGER. Existing rules are not checked.
 ------------------------------------------------------------------------------------------------------------------------
 
--- Redefined to require JSON numbers and to limit min and max of FLOAT; otherwise unchanged from
--- 1797772409781_check_float_step_positive.
 create or replace function check_validation_rule() returns trigger as
 $$
 begin

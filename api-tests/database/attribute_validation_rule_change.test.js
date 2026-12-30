@@ -1,5 +1,6 @@
 import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
+import { validationRuleNumbersError } from '../utils';
 
 const insertAttribute = /* GraphQL */ `
   mutation InsertAttribute(
@@ -281,9 +282,7 @@ describe('changing the validation rule', () => {
         step: null,
       });
 
-      expect(errorMessage(resp)).toBe(
-        'For INTEGER, RATING and FLOAT the validation rule must contain min, max and step keys with number values.',
-      );
+      expect(errorMessage(resp)).toBe(validationRuleNumbersError);
     },
   );
 

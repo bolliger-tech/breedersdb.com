@@ -633,7 +633,7 @@ test('insert FLOAT wrong column', async () => {
 describe('FLOAT step', () => {
   const validation_rule = { min: 3, max: 20, step: 0.2 };
 
-  async function insertFloatValue(float_value) {
+  async function insertFloatValue(float_value: number) {
     const attribution = await postOrFail({
       query: insertAttributionMutation,
       variables: {
@@ -1301,7 +1301,7 @@ test('insert PHOTO wrong column', async () => {
 const attachmentHash =
   'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65';
 
-async function insertAttachmentValue(variables) {
+async function insertAttachmentValue(variables: Record<string, unknown>) {
   const attribution = await postOrFail({
     query: insertAttributionMutation,
     variables: {
@@ -1854,7 +1854,10 @@ test('insert RATING wrong column', async () => {
   );
 });
 
-const attributeValidationRules = {
+const attributeValidationRules: Record<
+  string,
+  { min: number; max: number; step: number }
+> = {
   RATING: { min: 0, max: 9, step: 1 },
   INTEGER: { min: 0, max: 100, step: 1 },
   FLOAT: { min: 0, max: 100, step: 0.1 },
@@ -1887,7 +1890,10 @@ const valueFields = /* GraphQL */ `
   }
 `;
 
-async function insertValueOfDataType(data_type, value) {
+async function insertValueOfDataType(
+  data_type: string,
+  value: Record<string, unknown>,
+) {
   const attribution = await postOrFail({
     query: insertAttributionMutation,
     variables: {
@@ -1925,7 +1931,7 @@ async function insertValueOfDataType(data_type, value) {
   });
 }
 
-async function updateValue(id, set) {
+async function updateValue(id: number, set: Record<string, unknown>) {
   return post({
     query: /* GraphQL */ `
       ${valueFields}

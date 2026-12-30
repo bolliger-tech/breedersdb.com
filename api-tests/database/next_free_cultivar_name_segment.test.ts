@@ -1,7 +1,7 @@
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { postOrFail } from '../fetch';
 
-let lotId;
+let lotId: number;
 
 beforeEach(async () => {
   const resp = await postOrFail({
@@ -43,7 +43,9 @@ afterEach(async () => {
   });
 });
 
-async function insertCultivars(cultivars) {
+async function insertCultivars(
+  cultivars: { name_segment: string; name_override?: string }[],
+) {
   const resp = await postOrFail({
     query: /* GraphQL */ `
       mutation InsertCultivars($objects: [cultivars_insert_input!]!) {
@@ -58,10 +60,10 @@ async function insertCultivars(cultivars) {
       objects: cultivars.map((c) => ({ lot_id: lotId, ...c })),
     },
   });
-  return resp.data.insert_cultivars.returning.map((c) => c.id);
+  return resp.data.insert_cultivars.returning.map((c: { id: number }) => c.id);
 }
 
-async function queryNextFree(excludeCultivarId) {
+async function queryNextFree(excludeCultivarId?: number) {
   const resp = await postOrFail({
     query: /* GraphQL */ `
       query NextFree($id: Int!, $exclude: Int) {

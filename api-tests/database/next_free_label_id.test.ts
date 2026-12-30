@@ -56,6 +56,11 @@ async function insertWithLabelId({
   crossing_name = 'Abcd',
   orchard_name = 'Orchard 1',
   eliminated = false,
+}: {
+  label_id: string;
+  crossing_name?: string;
+  orchard_name?: string;
+  eliminated?: boolean;
 }) {
   await postOrFail({
     query: insertMutation,

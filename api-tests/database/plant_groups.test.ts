@@ -53,7 +53,7 @@ const insertMutation = /* GraphQL */ `
 `;
 
 afterEach(async () => {
-  await post({
+  await postOrFail({
     query: /* GraphQL */ `
       mutation DeleteAllPlantGroups {
         delete_mother_plants(where: {}) {

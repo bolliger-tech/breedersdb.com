@@ -67,26 +67,6 @@ const queryById = /* GraphQL */ `
   }
 `;
 
-const queryByAttributeId = /* GraphQL */ `
-  ${cachedAttributionsFields}
-  query cachedAttributions($attribute_id: Int!) {
-    cached_attributions(where: { attribute_id: { _eq: $attribute_id } }) {
-      ...cachedAttributionsFields
-    }
-  }
-`;
-
-const queryByAttributeIdAndLotId = /* GraphQL */ `
-  ${cachedAttributionsFields}
-  query cachedAttributions($attribute_id: Int!, $lot_id: Int!) {
-    cached_attributions(
-      where: { attribute_id: { _eq: $attribute_id }, lot_id: { _eq: $lot_id } }
-    ) {
-      ...cachedAttributionsFields
-    }
-  }
-`;
-
 const queryByAttributeIdAndPlantGroupId = /* GraphQL */ `
   ${cachedAttributionsFields}
   query cachedAttributions($attribute_id: Int!, $plant_group_id: Int!) {
@@ -565,7 +545,7 @@ describe('correctness', () => {
   });
 
   test('plant_groups do not contain cultivar attributions', async () => {
-    const { plant_group_id, value_id, attribute_id } =
+    const { plant_group_id, attribute_id } =
       await insertAttributeValueWithAssociatedData({
         is_cultivar: true,
       });
@@ -582,7 +562,7 @@ describe('correctness', () => {
   });
 
   test('plants do not contain plant_group attributions', async () => {
-    const { plant_id, value_id, attribute_id } =
+    const { plant_id, attribute_id } =
       await insertAttributeValueWithAssociatedData({
         is_plant_group: true,
       });
@@ -599,7 +579,7 @@ describe('correctness', () => {
   });
 
   test('plants do not contain cultivar attributions', async () => {
-    const { plant_id, value_id, attribute_id } =
+    const { plant_id, attribute_id } =
       await insertAttributeValueWithAssociatedData({
         is_cultivar: true,
       });
@@ -625,10 +605,10 @@ describe('correctness', () => {
           attribute_name: 'Attribute 1',
           attribute_data_type: 'INTEGER',
           attribute_type: 'OBSERVATION',
-          author: 'Author 1',
-          date_attributed: '2021-01-01',
-          geo_location: { type: 'Point', coordinates: [1, 2] },
-          geo_location_accuracy: 1,
+          attribution_author: 'Author 1',
+          attribution_date_attributed: '2021-01-01',
+          attribution_geo_location: { type: 'Point', coordinates: [1, 2] },
+          attribution_geo_location_accuracy: 1,
           integer_value: 42,
           text_note: 'Note 1',
           photo_note:
@@ -1174,7 +1154,7 @@ describe('correctness', () => {
   });
 
   test('combined_cultivar_id is updated after plant_group update', async () => {
-    const { plant_id, plant_group_id, cultivar_id, lot_id, value_id } =
+    const { plant_group_id, cultivar_id, lot_id, value_id } =
       await insertAttributeValueWithAssociatedData({
         is_plant_group: true,
       });
@@ -1236,7 +1216,7 @@ describe('not attributable', () => {
     }
   `;
 
-  async function updateValue(id, set) {
+  async function updateValue(id: number, set: Record<string, unknown>) {
     await postOrFail({
       query: /* GraphQL */ `
         mutation UpdateValue($id: Int!, $set: attribution_values_set_input!) {
@@ -1249,7 +1229,7 @@ describe('not attributable', () => {
     });
   }
 
-  async function queryCached(id) {
+  async function queryCached(id: number) {
     const { data } = await postOrFail({
       query: queryNotAttributableById,
       variables: { id },

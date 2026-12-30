@@ -91,7 +91,7 @@ async function createAttribution() {
   return resp.data.insert_attributions_one.id;
 }
 
-async function recordFirstOption(labels) {
+async function recordFirstOption(labels: string[]) {
   const attr = await postOrFail({
     query: insertEnumAttributeMutation,
     variables: {
@@ -102,7 +102,7 @@ async function recordFirstOption(labels) {
   });
   const attributeId = attr.data.insert_attributes_one.id;
   const optionIds = attr.data.insert_attributes_one.enum_options.map(
-    (o) => o.id,
+    (o: { id: number }) => o.id,
   );
   const attributionId = await createAttribution();
   const resp = await postOrFail({
@@ -163,7 +163,7 @@ test('insert ENUM attribute with options', async () => {
   const attr = resp.data.insert_attributes_one;
   expect(attr.data_type).toBe('ENUM');
   expect(attr.enum_options).toHaveLength(3);
-  expect(attr.enum_options.map((o) => o.label)).toEqual([
+  expect(attr.enum_options.map((o: { label: string }) => o.label)).toEqual([
     'Round',
     'Oblong',
     'Conical',

@@ -1,5 +1,5 @@
 import { test, expect, afterEach } from 'bun:test';
-import { post } from '../fetch';
+import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
 const insertMutation = /* GraphQL */ `
@@ -48,7 +48,7 @@ const insertMutation = /* GraphQL */ `
 `;
 
 afterEach(async () => {
-  const resp = await post({
+  await postOrFail({
     query: /* GraphQL */ `
       mutation DeleteAllAttributionFormFields {
         delete_attribution_form_fields(where: {}) {

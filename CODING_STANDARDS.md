@@ -6,7 +6,7 @@ Hard rules for code review. Cite the rule when reporting a breach.
 
 Extract the third copy of the same logic into one shared unit used by every copy, including copies outside the diff. Extract knowledge that must always match, such as a constant or a format rule, at the second copy.
 
-In tests, extract only the mechanics: creating records, sending requests, cleaning up. Repeat inputs and expected values, so that each test reads on its own.
+In tests, extract only setup, requests and cleanup. Repeat inputs and expected values.
 
 ## Comments say why
 

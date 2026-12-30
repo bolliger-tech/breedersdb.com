@@ -53,5 +53,8 @@ jobs:
       - name: Install dependencies for api-tests
         run: bun install --cwd=api-tests
 
+      - name: Typecheck the API tests
+        run: bun run --cwd=api-tests tsc
+
       - name: Run API tests
         run: ./api-tests/run.sh --keep-test-db

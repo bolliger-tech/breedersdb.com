@@ -41,7 +41,7 @@ Description:
   '--keep-test-db' or '--quick' is given. This way, repeated '--quick' runs
   start the tests right away.
 
-  Test files can be given as paths (e.g. api-tests/database/cultivars.test.js)
+  Test files can be given as paths (e.g. api-tests/database/cultivars.test.ts)
   from any directory; they are rewritten to the path 'bun test' expects.
 
   It is just a wrapper around the 'bun test' command, so all the options for

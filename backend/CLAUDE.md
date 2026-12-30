@@ -48,5 +48,7 @@ The tests are in [../api-tests/](../api-tests/). They run with bun's test runner
 ```bash
 ../api-tests/run.sh           # full run
 ../api-tests/run.sh --quick   # reuse the test DB: faster, but not after schema changes; leaves Hasura on the test DB
-../api-tests/run.sh ../api-tests/database/cultivars.test.js   # one file; other args also pass through to `bun test`
+../api-tests/run.sh ../api-tests/database/cultivars.test.ts   # one file; other args also pass through to `bun test`
 ```
+
+bun runs the tests without a typecheck. After you change them, run `bun run tsc` in `api-tests/`; CI does too.

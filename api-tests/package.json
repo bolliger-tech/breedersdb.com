@@ -1,13 +1,14 @@
 {
   "name": "tests",
   "type": "module",
+  "scripts": {
+    "tsc": "tsc"
+  },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/bun": "latest",
     "@types/node": "^26.6.12",
-    "prettier": "^3.10.3"
-  },
-  "peerDependencies": {
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   }
 }

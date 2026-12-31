@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { makeSubject } from 'wonka';
 import { CombinedError } from '@urql/vue';
 import PlantLabelIdEdit from './PlantLabelIdEdit.vue';
 import {
   addQuasarPlugins,
+  mockPendingQueries,
   mockQueries,
   mount,
   startValidation,
@@ -17,12 +17,11 @@ type CheckResponse =
   | { data: { plants_next_free_label_id: { label_id: string }[] } }
   | { error: CombinedError };
 
-// The test answers the checks, so it decides on the order of the responses.
 function mountLabelIdEdit(props: Record<string, unknown> = {}) {
-  const checks: {
-    labelId: unknown;
-    respond: (response: CheckResponse) => Promise<void>;
-  }[] = [];
+  const { executeQuery, pending: checks } = mockPendingQueries<
+    { label_id: string },
+    CheckResponse
+  >();
 
   const wrapper = mount(PlantLabelIdEdit, {
     props: {
@@ -35,18 +34,7 @@ function mountLabelIdEdit(props: Record<string, unknown> = {}) {
     },
     urqlMock: {
       executeQuery: mockQueries({
-        NextFreeLabelId: (request) => {
-          const response = makeSubject<CheckResponse>();
-          checks.push({
-            labelId: (request.variables as { label_id: unknown }).label_id,
-            respond: async (result) => {
-              response.next(result);
-              response.complete();
-              await flushPromises();
-            },
-          });
-          return response.source;
-        },
+        NextFreeLabelId: executeQuery,
       }),
     },
   });
@@ -103,8 +91,8 @@ describe('PlantLabelIdEdit', () => {
 
     const free = await validate();
     // the click and the validation each start a check
-    for (const { labelId, respond } of checks.slice(2)) {
-      expect(labelId).toBe('00000007');
+    for (const { variables, respond } of checks.slice(2)) {
+      expect(variables.label_id).toBe('00000007');
       await respond(nextFree('00000007'));
     }
     expect(free.result).toBe(true);
@@ -122,7 +110,7 @@ describe('PlantLabelIdEdit', () => {
       await enter('00000003');
       await wrapper.setProps({ modelValue: '00000005' });
       const current = await validate();
-      expect(checks.map(({ labelId }) => labelId)).toEqual([
+      expect(checks.map(({ variables }) => variables.label_id)).toEqual([
         '00000003',
         '00000005',
       ]);

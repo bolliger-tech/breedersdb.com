@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { fromValue, makeSubject } from 'wonka';
+import { fromValue } from 'wonka';
 import {
   mockConsoleError,
+  mockPendingQueries,
   mountComposable,
   urqlFailure,
   type MockQuery,
@@ -10,28 +11,13 @@ import { useIsUnique } from './useIsUnique';
 
 type Orchards = { orchards: { id: number }[] };
 
-// A urql mock that hands back one controllable subject per query, so the test
-// decides when - and in which order - the responses arrive.
-function makeQueryMock() {
-  const pending: { name: unknown; respond: (ids: number[]) => void }[] = [];
+const makeQueryMock = () =>
+  mockPendingQueries<
+    { where: { name: { _eq: string } } },
+    { data: Orchards }
+  >();
 
-  const executeQuery: MockQuery<Orchards> = (request) => {
-    const subject = makeSubject<{ data: Orchards }>();
-    const where = request.variables as { where: { name: { _eq: unknown } } };
-    pending.push({
-      name: where.where.name._eq,
-      respond: (ids) => {
-        subject.next({ data: { orchards: ids.map((id) => ({ id })) } });
-        subject.complete();
-      },
-    });
-    return subject.source;
-  };
-
-  return { executeQuery, pending };
-}
-
-function mountIsUnique(executeQuery: MockQuery<Orchards>) {
+function mountIsUnique(executeQuery: MockQuery) {
   const { result, wrapper } = mountComposable(
     () => useIsUnique({ tableName: 'orchards', existingId: 1 }),
     { urqlMock: { executeQuery } },
@@ -64,9 +50,12 @@ async function waitForQueries(
 
 // Answer every open query for the name it actually asked for, so a call that
 // queried the wrong term shows up as a wrong return value.
-function respondAll(pending: ReturnType<typeof makeQueryMock>['pending']) {
-  for (const query of pending) {
-    query.respond(query.name === 'taken' ? [2] : []);
+async function respondAll(
+  pending: ReturnType<typeof makeQueryMock>['pending'],
+) {
+  for (const { variables, respond } of pending) {
+    const isTaken = variables.where.name._eq === 'taken';
+    await respond({ data: { orchards: isTaken ? [{ id: 2 }] : [] } });
   }
 }
 
@@ -77,12 +66,12 @@ describe('useIsUnique', () => {
 
     const free = isUnique('free');
     await waitForQueries(pending, 1);
-    respondAll(pending);
+    await respondAll(pending);
     expect(await withTimeout(free, 'first call')).toBe(true);
 
     const taken = isUnique('taken');
     await waitForQueries(pending, 2);
-    respondAll(pending);
+    await respondAll(pending);
     expect(await withTimeout(taken, 'second call')).toBe(false);
   });
 
@@ -93,7 +82,7 @@ describe('useIsUnique', () => {
     const first = isUnique('taken');
     const second = isUnique('free');
     await waitForQueries(pending, 2);
-    respondAll(pending);
+    await respondAll(pending);
 
     expect(await withTimeout(first, 'first call')).toBe(false);
     expect(await withTimeout(second, 'second call')).toBe(true);
@@ -109,7 +98,7 @@ describe('useIsUnique', () => {
     await waitForQueries(pending, 1);
     const second = isUnique('free');
     await waitForQueries(pending, 2);
-    respondAll(pending);
+    await respondAll(pending);
 
     expect(await withTimeout(first, 'first call')).toBe(false);
     expect(await withTimeout(second, 'second call')).toBe(true);
@@ -134,7 +123,7 @@ describe('useIsUnique', () => {
 
     const own = isUnique('own name');
     await waitForQueries(pending, 1);
-    pending[0]!.respond([1]);
+    await pending[0]!.respond({ data: { orchards: [{ id: 1 }] } });
     expect(await withTimeout(own, 'call')).toBe(true);
   });
 
@@ -143,7 +132,7 @@ describe('useIsUnique', () => {
     ['the response has no data', () => fromValue({ data: undefined })],
   ])('returns the message of a failed check if %s', async (_, response) => {
     const logError = mockConsoleError();
-    const { isUnique } = mountIsUnique(response as MockQuery<Orchards>);
+    const { isUnique } = mountIsUnique(response);
 
     expect(await isUnique('free')).toBe(
       'Could not check this value. It is checked again when you save.',

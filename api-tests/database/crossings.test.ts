@@ -906,4 +906,63 @@ describe('name', () => {
     const { data } = await updateName('Äé_-1');
     expect(data.update_crossings_by_pk.name).toBe('Äé_-1');
   });
+
+  test.each(['lot', 'cultivar', 'plant group'])(
+    'with whitespace around it cannot conflict with the name_override of a %s',
+    async (entity) => {
+      const nameOverride = (owner: string) =>
+        owner === entity ? 'Taken' : null;
+      await postOrFail({
+        query: /* GraphQL */ `
+          mutation InsertPlantGroup(
+            $lot_name_override: citext
+            $cultivar_name_override: citext
+            $plant_group_name_override: citext
+          ) {
+            insert_plant_groups_one(
+              object: {
+                name_segment: "A"
+                name_override: $plant_group_name_override
+                cultivar: {
+                  data: {
+                    name_segment: "001"
+                    name_override: $cultivar_name_override
+                    lot: {
+                      data: {
+                        name_segment: "24A"
+                        name_override: $lot_name_override
+                        orchard: { data: { name: "TestOrch" } }
+                        crossing: { data: { name: "TestCr" } }
+                      }
+                    }
+                  }
+                }
+              }
+            ) {
+              id
+            }
+          }
+        `,
+        variables: {
+          lot_name_override: nameOverride('lot'),
+          cultivar_name_override: nameOverride('cultivar'),
+          plant_group_name_override: nameOverride('plant group'),
+        },
+      });
+      const message = `crossing name Taken conflicts with existing ${entity} name_override`;
+
+      const inserted = await post({
+        query: insertMutation,
+        variables: { name: 'Taken ' },
+      });
+      expect(inserted.errors?.[0].extensions.internal.error.message).toBe(
+        message,
+      );
+
+      const updated = await updateName('Taken ');
+      expect(updated.errors?.[0].extensions.internal.error.message).toBe(
+        message,
+      );
+    },
+  );
 });

@@ -780,6 +780,35 @@ test('insert TEXT empty', async () => {
   );
 });
 
+test('insert TEXT with only whitespace', async () => {
+  const attribution = await postOrFail({
+    query: insertAttributionMutation,
+    variables: {
+      author: 'Attribution Author',
+      date_attributed: '2021-01-01',
+      attribution_form_name: 'Attribution Form 1',
+      lot_name_segment: '24A',
+      crossing_name: 'Cross1',
+    },
+  });
+
+  const resp = await post({
+    query: insertMutation,
+    variables: {
+      exceptional_attribution: false,
+      attribution_id: attribution.data.insert_attributions_one.id,
+      attribute_name: 'Attribution Attribute 1',
+      attribute_type: 'OBSERVATION',
+      attribute_data_type: 'TEXT',
+      text_value: ' \t\n ',
+    },
+  });
+
+  expect(resp.errors[0].extensions.internal.error.message).toBe(
+    'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+  );
+});
+
 test('insert TEXT wrong column', async () => {
   const attribution = await postOrFail({
     query: insertAttributionMutation,

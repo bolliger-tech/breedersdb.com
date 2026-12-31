@@ -688,6 +688,76 @@ test('lot name_override can be updated without conflicts', async () => {
   expect(updated.data.update_lots_by_pk.name_override).toBe('UpdOvr');
 });
 
+test('whitespace around the name_segment is not part of the names', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      name_segment: ' \t24A\n ',
+      orchard_name: 'Orchard1',
+    },
+  });
+  const lot = resp.data.insert_crossings_one.lots[0];
+  expect(lot).toMatchObject({
+    name_segment: '24A',
+    full_name: 'Abcd.24A',
+    display_name: 'Abcd.24A',
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdateLot($id: Int!, $name_segment: citext!) {
+        update_lots_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_segment: $name_segment }
+        ) {
+          name_segment
+          full_name
+          display_name
+        }
+      }
+    `,
+    variables: { id: lot.id, name_segment: ' \t24B\n ' },
+  });
+  expect(updated.data.update_lots_by_pk).toEqual({
+    name_segment: '24B',
+    full_name: 'Abcd.24B',
+    display_name: 'Abcd.24B',
+  });
+});
+
+test('updating the lot name_override to whitespace sets it to null', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      name_segment: '24A',
+      name_override: 'Override',
+      orchard_name: 'Orchard1',
+    },
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdateLot($id: Int!) {
+        update_lots_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_override: "  " }
+        ) {
+          name_override
+          display_name
+        }
+      }
+    `,
+    variables: { id: resp.data.insert_crossings_one.lots[0].id },
+  });
+
+  expect(updated.data.update_lots_by_pk).toEqual({
+    name_override: null,
+    display_name: 'Abcd.24A',
+  });
+});
+
 describe('name_segment', () => {
   const save = {
     insert: (name_segment: string) =>

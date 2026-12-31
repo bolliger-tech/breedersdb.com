@@ -560,6 +560,75 @@ test('plant group name_override can be updated without conflicts', async () => {
   expect(data2.update_plant_groups_by_pk.name_override).toBe('UpdOvr3');
 });
 
+test('whitespace around the name_segments is not part of the names', async () => {
+  const { data } = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: ' 24A ',
+      cultivar_name_segment: ' 001 ',
+      name_segment: ' \tA\n ',
+    },
+  });
+  expect(data.insert_plant_groups_one).toMatchObject({
+    cultivar_name: 'Abcd.24A.001',
+    name_segment: 'A',
+    full_name: 'Abcd.24A.001.A',
+    display_name: 'Abcd.24A.001.A',
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdatePlantGroup($id: Int!, $name_segment: citext!) {
+        update_plant_groups_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_segment: $name_segment }
+        ) {
+          name_segment
+          full_name
+          display_name
+        }
+      }
+    `,
+    variables: {
+      id: data.insert_plant_groups_one.id,
+      name_segment: ' \tB\n ',
+    },
+  });
+  expect(updated.data.update_plant_groups_by_pk).toEqual({
+    name_segment: 'B',
+    full_name: 'Abcd.24A.001.B',
+    display_name: 'Abcd.24A.001.B',
+  });
+});
+
+test('updating the plant group name_override to whitespace sets it to null', async () => {
+  const { data } = await postOrFail({
+    query: insertMutation,
+    variables: { name_segment: 'A', name_override: 'Override' },
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdatePlantGroup($id: Int!) {
+        update_plant_groups_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_override: "  " }
+        ) {
+          name_override
+          display_name
+        }
+      }
+    `,
+    variables: { id: data.insert_plant_groups_one.id },
+  });
+
+  expect(updated.data.update_plant_groups_by_pk).toEqual({
+    name_override: null,
+    display_name: 'Abcd.24A.001.A',
+  });
+});
+
 describe('name_segment', () => {
   const updateNameSegment = async (name_segment: string) => {
     const inserted = await postOrFail({

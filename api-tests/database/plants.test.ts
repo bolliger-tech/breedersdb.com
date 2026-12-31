@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -1022,4 +1022,76 @@ test('row / serial combo not unique if is eliminated', async () => {
     resp2.data.insert_crossings_one.lots[0].cultivars[0].plant_groups[0]
       .plants[0].id,
   ).toBeGreaterThan(0);
+});
+
+describe('whitespace around the label_id', () => {
+  const insertPlant = (label_id: string, date_eliminated?: string) =>
+    post({
+      query: insertMutationMinimal,
+      variables: {
+        crossing_name: 'Abcd',
+        lot_name_segment: '24A',
+        cultivar_name_segment: '001',
+        label_id,
+        date_eliminated,
+      },
+    });
+
+  const insertAndUpdatePlant = async (changes: object) => {
+    const { data } = await insertPlant('98000001');
+    return postOrFail({
+      query: /* GraphQL */ `
+        mutation UpdatePlant($id: Int!, $changes: plants_set_input!) {
+          update_plants_by_pk(pk_columns: { id: $id }, _set: $changes) {
+            label_id
+            disabled
+          }
+        }
+      `,
+      variables: {
+        id: data.insert_crossings_one.lots[0].cultivars[0].plant_groups[0]
+          .plants[0].id,
+        changes,
+      },
+    });
+  };
+
+  test('prevents insertion of a prefixed label_id if not eliminated', async () => {
+    const { errors } = await insertPlant(' #98000079');
+    expect(errors?.[0].extensions.internal.error.message).toMatch(
+      "Cannot insert or update a plant with a label_id that is prefixed with a '#' but has no date_eliminated.",
+    );
+  });
+
+  test('insert accepts a prefixed label_id if eliminated', async () => {
+    const { data } = await insertPlant(' #98000080', '2024-03-23');
+    expect(
+      data.insert_crossings_one.lots[0].cultivars[0].plant_groups[0].plants[0],
+    ).toMatchObject({ label_id: '#98000080', disabled: true });
+  });
+
+  test.each(['#98000001', ' #98000001'])(
+    'update of an active plant to "%s" removes the prefix',
+    async (label_id) => {
+      const { data } = await insertAndUpdatePlant({ label_id });
+      expect(data.update_plants_by_pk).toEqual({
+        label_id: '98000001',
+        disabled: false,
+      });
+    },
+  );
+
+  test.each([' 98000001', ' #98000001'])(
+    'eliminating a plant and sending the label_id "%s" prefixes it once',
+    async (label_id) => {
+      const { data } = await insertAndUpdatePlant({
+        label_id,
+        date_eliminated: '2024-03-23',
+      });
+      expect(data.update_plants_by_pk).toEqual({
+        label_id: '#98000001',
+        disabled: true,
+      });
+    },
+  );
 });

@@ -39,6 +39,48 @@ const insertMutation = /* GraphQL */ `
   }
 `;
 
+const saveOperations = ['insert', 'update'] as const;
+
+async function saveAttribute(
+  operation: (typeof saveOperations)[number],
+  {
+    changes,
+    ...attribute
+  }: {
+    data_type: string;
+    validation_rule?: { min: number; max: number; step: number };
+    changes: { default_value: unknown } | { legend: unknown };
+  },
+) {
+  const variables = {
+    name: 'Attribution Attribute 1',
+    attribute_type: 'OBSERVATION',
+    ...attribute,
+  };
+
+  if (operation === 'insert') {
+    const { data, errors } = await post({
+      query: insertMutation,
+      variables: { ...variables, ...changes },
+    });
+    return { saved: data?.insert_attributes_one, errors };
+  }
+
+  const inserted = await postOrFail({ query: insertMutation, variables });
+  const { data, errors } = await post({
+    query: /* GraphQL */ `
+      mutation UpdateAttribute($id: Int!, $changes: attributes_set_input!) {
+        update_attributes_by_pk(pk_columns: { id: $id }, _set: $changes) {
+          legend
+          default_value
+        }
+      }
+    `,
+    variables: { id: inserted.data.insert_attributes_one.id, changes },
+  });
+  return { saved: data?.update_attributes_by_pk, errors };
+}
+
 afterEach(async () => {
   await postOrFail({
     query: /* GraphQL */ `
@@ -1031,63 +1073,52 @@ test('2024-07-32 is not a valid default value for DATE', async () => {
   expect(resp.errors[0].message).toMatch('date/time field value out of range:');
 });
 
-describe('the range of the default value for DATE', () => {
-  const insertDefault = (default_value: string | null) =>
-    post({
-      query: insertMutation,
-      variables: {
-        name: 'Attribution Attribute 1',
+describe.each(saveOperations)(
+  '%s of the default value for DATE',
+  (operation) => {
+    const saveDefault = (default_value: unknown) =>
+      saveAttribute(operation, {
         data_type: 'DATE',
-        attribute_type: 'OBSERVATION',
-        default_value,
+        changes: { default_value },
+      });
+
+    test.each(['1899-12-31', '2101-01-01'])('refuses %s', async (date) => {
+      const { errors } = await saveDefault(date);
+
+      expect(errors?.[0].extensions.internal.error.message).toBe(
+        'The default value must be a date between 1900-01-01 and 2100-12-31.',
+      );
+    });
+
+    test.each(['today', '12/24/2025', 'infinity', '2025-12-24 ', '', 20251224])(
+      'refuses %j, which is not in the format YYYY-MM-DD',
+      async (value) => {
+        const { errors } = await saveDefault(value);
+
+        expect(errors?.[0].extensions.internal.error.message).toBe(
+          'The default value must be a date in the format YYYY-MM-DD.',
+        );
       },
+    );
+
+    test('refuses 2025-02-30, which does not exist', async () => {
+      const { errors } = await saveDefault('2025-02-30');
+
+      expect(errors?.[0].message).toMatch(
+        'date/time field value out of range:',
+      );
     });
 
-  const updateDefault = async (default_value: string) => {
-    const inserted = await insertDefault(null);
-    return post({
-      query: /* GraphQL */ `
-        mutation UpdateDefaultValue($id: Int!, $default_value: jsonb) {
-          update_attributes_by_pk(
-            pk_columns: { id: $id }
-            _set: { default_value: $default_value }
-          ) {
-            default_value
-          }
-        }
-      `,
-      variables: { id: inserted.data.insert_attributes_one.id, default_value },
-    });
-  };
+    test.each(['1900-01-01', '2025-12-24', '2100-12-31'])(
+      'accepts %s',
+      async (date) => {
+        const { saved } = await saveDefault(date);
 
-  test.each(['1899-12-31', '2101-01-01', 'infinity'])(
-    'refuses %s',
-    async (date) => {
-      const message =
-        'The default value must be a date between 1900-01-01 and 2100-12-31.';
-
-      const inserted = await insertDefault(date);
-      expect(inserted.errors?.[0].extensions.internal.error.message).toBe(
-        message,
-      );
-
-      const updated = await updateDefault(date);
-      expect(updated.errors?.[0].extensions.internal.error.message).toBe(
-        message,
-      );
-    },
-  );
-
-  test.each(['1900-01-01', '2100-12-31'])('insert accepts %s', async (date) => {
-    const { data } = await insertDefault(date);
-    expect(data.insert_attributes_one.default_value).toBe(date);
-  });
-
-  test.each(['1900-01-01', '2100-12-31'])('update accepts %s', async (date) => {
-    const { data } = await updateDefault(date);
-    expect(data.update_attributes_by_pk.default_value).toBe(date);
-  });
-});
+        expect(saved.default_value).toBe(date);
+      },
+    );
+  },
+);
 
 test('false is a valid default value for BOOLEAN', async () => {
   const resp = await postOrFail({
@@ -1146,6 +1177,48 @@ test('"anything" is a valid default value for TEXT', async () => {
 
   expect(resp.data.insert_attributes_one.id).toBeGreaterThan(0);
 });
+
+describe.each(saveOperations)(
+  '%s of the default value for TEXT',
+  (operation) => {
+    const saveDefault = (default_value: unknown) =>
+      saveAttribute(operation, {
+        data_type: 'TEXT',
+        changes: { default_value },
+      });
+
+    test.each([[{ a: 1 }], [['a']], [1]])(
+      'refuses %j, which is not a string',
+      async (value) => {
+        const { errors } = await saveDefault(value);
+
+        expect(errors?.[0].extensions.internal.error.message).toBe(
+          'The default value must be a string.',
+        );
+      },
+    );
+
+    test('refuses 2048 characters', async () => {
+      const { errors } = await saveDefault('a'.repeat(2048));
+
+      expect(errors?.[0].extensions.internal.error.message).toBe(
+        'The default value must not be longer than 2047 characters.',
+      );
+    });
+
+    test('accepts 2047 characters', async () => {
+      const { saved } = await saveDefault('a'.repeat(2047));
+
+      expect(saved.default_value).toBe('a'.repeat(2047));
+    });
+
+    test.each(['', '  ', ' \t\r\n'])('saves %j as null', async (blank) => {
+      const { saved } = await saveDefault(blank);
+
+      expect(saved.default_value).toBeNull();
+    });
+  },
+);
 
 test('legend must be null for INTEGER', async () => {
   const resp = await post({
@@ -1323,4 +1396,39 @@ test('legend must only contain strings', async () => {
   expect(resp.errors[0].extensions.internal.error.message).toBe(
     'The legend must contain only strings.',
   );
+});
+
+describe.each(saveOperations)('%s of the legend', (operation) => {
+  const saveLegend = (legend: string[]) =>
+    saveAttribute(operation, {
+      data_type: 'RATING',
+      validation_rule: { min: 1, max: 2, step: 1 },
+      changes: { legend },
+    });
+
+  test('refuses an entry with 81 characters', async () => {
+    const { errors } = await saveLegend(['low', 'a'.repeat(81)]);
+
+    expect(errors?.[0].extensions.internal.error.message).toBe(
+      'The entries of the legend must not be longer than 80 characters.',
+    );
+  });
+
+  test('accepts an entry with 80 characters', async () => {
+    const { saved } = await saveLegend(['low', 'a'.repeat(80)]);
+
+    expect(saved.legend).toEqual(['low', 'a'.repeat(80)]);
+  });
+
+  test.each([[['', '']], [['  ', '']]])('saves %j as null', async (legend) => {
+    const { saved } = await saveLegend(legend);
+
+    expect(saved.legend).toBeNull();
+  });
+
+  test('accepts a legend with some empty entries', async () => {
+    const { saved } = await saveLegend(['low', '']);
+
+    expect(saved.legend).toEqual(['low', '']);
+  });
 });

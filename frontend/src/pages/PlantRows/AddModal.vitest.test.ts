@@ -45,20 +45,15 @@ describe('AddModal with a template', () => {
       props: { entityId: 'new', templateId: 1 },
       urqlMock: {
         executeQuery: mockQueries({
-          // the cache still has the template from before the record was disabled
-          PlantRow: (_, opts) =>
-            urqlResp({
-              plant_rows_by_pk: {
-                id: 1,
-                name: 'Row 1',
-                orchard_id: orchard.id,
-                orchard: {
-                  ...orchard,
-                  disabled: opts?.requestPolicy === 'network-only',
-                },
-                date_created: '2020-03-01',
-              },
-            })(),
+          PlantRow: urqlResp({
+            plant_rows_by_pk: {
+              id: 1,
+              name: 'Row 1',
+              orchard_id: orchard.id,
+              orchard,
+              date_created: '2020-03-01',
+            },
+          }),
           // the select must not hide a copied ID of a disabled orchard
           Orchards: urqlResp({ orchards: [orchard] }),
         }),

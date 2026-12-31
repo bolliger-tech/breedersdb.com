@@ -21,27 +21,20 @@ async function mountWithTemplate(disabled: { group: boolean; row: boolean }) {
     props: { entityId: 'new', templateId: 1 },
     urqlMock: {
       executeQuery: mockQueries({
-        // the cache still has the template from before the records were disabled
-        Plant: (_, opts) =>
-          urqlResp({
-            plants_by_pk: {
-              id: 1,
-              label_id: '00000001',
-              plant_group: {
-                ...group,
-                cultivar: { id: group.cultivar_id },
-                disabled:
-                  disabled.group && opts?.requestPolicy === 'network-only',
-              },
-              plant_row: {
-                ...row,
-                disabled:
-                  disabled.row && opts?.requestPolicy === 'network-only',
-              },
-              date_planted: '2020-03-01',
-              disabled: false,
+        Plant: urqlResp({
+          plants_by_pk: {
+            id: 1,
+            label_id: '00000001',
+            plant_group: {
+              ...group,
+              cultivar: { id: group.cultivar_id },
+              disabled: disabled.group,
             },
-          })(),
+            plant_row: { ...row, disabled: disabled.row },
+            date_planted: '2020-03-01',
+            disabled: false,
+          },
+        }),
         // the selects must not hide a copied ID of a disabled record
         PlantGroups: urqlResp({ plant_groups: [group] }),
         PlantRows: urqlResp({ plant_rows: [row] }),

@@ -48,14 +48,16 @@
 <script lang="ts" setup>
 import { useI18n } from 'src/composables/useI18n';
 import AnalyzeHeaderMoreMenu from './AnalyzeHeaderMoreMenu.vue';
-import type { FilterNode } from 'src/components/Analyze/Filter/filterNode';
-import { BaseTable } from 'src/components/Analyze/Filter/filterNode';
+import type {
+  BaseTable,
+  FilterNode,
+} from 'src/components/Analyze/Filter/filterNode';
 import { graphql } from 'src/graphql';
 import { useMutation } from '@urql/vue';
 import type { AnalysisFragment } from 'src/components/Analyze/analysisFragment';
 import { analysisFragment } from 'src/components/Analyze/analysisFragment';
+import { analysisBaseTables } from 'src/components/Analyze/analysisBaseTables';
 import { ref, computed, nextTick } from 'vue';
-import type { AnalysisBaseTables } from 'src/graphql';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import AnalyzeHeaderNameDialog from './AnalyzeHeaderNameDialog.vue';
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router';
@@ -79,22 +81,7 @@ const props = defineProps<AnalyzeHeaderProps>();
 const name = ref(props.name);
 const note = ref(props.note);
 
-const baseTable = computed<AnalysisBaseTables>(() => {
-  switch (props.baseTable) {
-    case BaseTable.Cultivars:
-      return 'CULTIVARS';
-    case BaseTable.Crossings:
-      return 'CROSSINGS';
-    case BaseTable.Lots:
-      return 'LOTS';
-    case BaseTable.PlantGroups:
-      return 'PLANT_GROUPS';
-    case BaseTable.Plants:
-      return 'PLANTS';
-  }
-  // @ts-expect-error don't move into switch so ts complains if we add a new base table
-  throw new Error('Invalid base table');
-});
+const baseTable = computed(() => analysisBaseTables[props.baseTable]);
 
 const router = useRouter();
 const route = useRoute();

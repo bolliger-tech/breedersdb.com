@@ -533,7 +533,6 @@ async function save(ignoreRequired = false) {
     await saveEdit(props.editId, attributions);
   } else {
     await saveInsert(attributions);
-    repeatCount.value += 1;
   }
 
   await nextTick();
@@ -549,6 +548,8 @@ async function save(ignoreRequired = false) {
     // e.g. on network error
     return;
   }
+
+  if (!props.editId) repeatCount.value += 1;
 
   $q.notify({
     type: 'positive',

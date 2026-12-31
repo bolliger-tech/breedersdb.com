@@ -19,7 +19,7 @@ import { i18n } from 'src/boot/i18n';
 import type { Locale } from 'src/composables/useI18n';
 import urql, { Client, CombinedError, getOperationName } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
-import { LocalStorage, QBtn, QLayout, SessionStorage } from 'quasar';
+import { LocalStorage, Notify, QBtn, QLayout, SessionStorage } from 'quasar';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import type { EntityPickerProps } from 'src/components/Entity/EntityPicker.vue';
 import { getEntityPickerInputMethodStorageKey } from 'src/utils/entityPickerUtils';
@@ -360,7 +360,7 @@ function withPromise<T>(mockFn: MockQuery<T>): MockQuery<T> {
 
 export function addQuasarPlugins() {
   installQuasarPlugin({
-    plugins: { LocalStorage, SessionStorage },
+    plugins: { LocalStorage, Notify, SessionStorage },
   });
 }
 

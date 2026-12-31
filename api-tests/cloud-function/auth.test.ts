@@ -685,20 +685,21 @@ describe('password reset flow', () => {
     }
 
     const resp = await fetch(`${config.MAILPIT_URL}/api/v1/message/${mailId}`);
-    return (await resp.json()) as {
+    const { Subject, Text, HTML } = (await resp.json()) as {
       Subject: string;
       Text: string;
       HTML: string;
     };
+    const [link, token] =
+      Text.match(/https?:\/\/\S+\/#\/reset-password\?token=([\w.-]+)/) ?? [];
+    if (!link || !token) {
+      throw new Error('No reset link in the password reset mail');
+    }
+    return { subject: Subject, text: Text, html: HTML, link, token };
   }
 
   async function requestResetToken(headers?: HeadersInit) {
-    const { Text } = await requestResetMail(headers);
-    const token = Text.match(/token=([\w.-]+)/)?.[1];
-    if (!token) {
-      throw new Error('No token in the password reset mail');
-    }
-    return token;
+    return (await requestResetMail(headers)).token;
   }
 
   afterEach(async () => {
@@ -761,9 +762,10 @@ describe('password reset flow', () => {
     };
 
     test.each([
-      ['de-CH', german],
       ['en-US', english],
       ['xx-XX', english],
+      // last, because the later tests use the same user and this is the default
+      ['de-CH', german],
     ])('mail for the locale %s', async (locale, expected) => {
       await postOrFail(
         {
@@ -782,18 +784,11 @@ describe('password reset flow', () => {
         adminHeaders,
       );
 
-      const mail = await requestResetMail();
-      const [link, token] =
-        mail.Text.match(/https?:\/\/\S+\/#\/reset-password\?token=([\w.-]+)/) ??
-        [];
-      if (!link) {
-        throw new Error('No link in the password reset mail');
-      }
-
+      const { subject, text, html, link, token } = await requestResetMail();
       expect({
-        subject: mail.Subject,
-        text: mail.Text.replaceAll('\r\n', '\n').replace(link, 'LINK').trim(),
-        html: mail.HTML.replaceAll(link, 'LINK').trim(),
+        subject,
+        text: text.replaceAll('\r\n', '\n').replace(link, 'LINK').trim(),
+        html: html.replaceAll(link, 'LINK').trim(),
       }).toEqual(expected);
 
       const reset = await postOrFail({

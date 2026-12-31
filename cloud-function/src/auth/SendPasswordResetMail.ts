@@ -92,7 +92,7 @@ export async function SendPasswordResetMail({
   };
 }
 
-// the database accepts any locale, so unknown ones get the English mail
+// English is the fallback, because the locale can be one without a translation
 function getMailContent(locale: string, resetLink: string) {
   if (locale === 'de-CH') {
     return {

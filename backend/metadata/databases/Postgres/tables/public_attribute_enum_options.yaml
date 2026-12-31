@@ -48,4 +48,4 @@ delete_permissions:
       filter: {}
     comment: ""
 configuration:
-  comment: Options of an attribute with the data_type ENUM. Such an attribute must have at least one option (disabled options count), other attributes must have none. Checked at the end of the transaction, so replace the last option in the same request. A violation is reported as "postgres tx error".
+  comment: 'The choices of an attribute with the data_type ENUM. Such an attribute always needs at least one option. Attributes with another data_type can''t have options.'

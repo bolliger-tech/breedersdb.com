@@ -11,8 +11,6 @@ const LOCAL_STORAGE_KEY = 'breedersdb-locale';
 
 export type Locale = MessageLanguages;
 
-// The locale of a user can be any string, but Intl throws on an invalid
-// language tag.
 export function toLocale(value: unknown): Locale {
   return locales.find((locale) => locale === value) ?? DEFAULT_LOCALE;
 }

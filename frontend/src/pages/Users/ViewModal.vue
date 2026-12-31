@@ -92,7 +92,13 @@ const query = graphql(
 const { data, error, fetching } = await useQuery({
   query,
   variables: { id: parseInt(props.entityId.toString()) },
-  context: { additionalTypenames: ['users'] },
+  context: {
+    additionalTypenames: [
+      'users',
+      'user_tokens',
+      'CreatePersonalAccessTokenOutput',
+    ],
+  },
 });
 
 const user = computed(() => data.value?.users_by_pk);

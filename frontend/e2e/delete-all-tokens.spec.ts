@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { formField, listRow } from './support/locators';
+import {
+  expectDialogClosed,
+  formField,
+  listRow,
+  navigateInApp,
+  save,
+} from './support/locators';
 import { signIn } from './support/sign-in';
 
 // The shared tester account must keep its tokens and its session, so both the
@@ -39,6 +45,18 @@ test('users can delete all their personal access tokens', async ({
   // without a reload: the deletion updates the open dialog
   await expect(page.getByText(token.name)).toHaveCount(0);
   await expect(deleteAllButton(page)).toHaveCount(0);
+
+  // a new token shows up although the user without tokens is cached
+  const viewPath = new URL(page.url()).hash.slice(1);
+  const newToken = `E2E UI PAT ${seed.uid()}`;
+  await navigateInApp(page, '/personal-access-tokens/new');
+  await formField(page, 'Name').locator('input').fill(newToken);
+  await save(page);
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expectDialogClosed(page);
+  await navigateInApp(page, viewPath);
+  await expect(page.getByText(newToken)).toBeVisible();
+  await expect(deleteAllButton(page)).toBeVisible();
 });
 
 test('users can delete all personal access tokens of another user', async ({
@@ -69,9 +87,7 @@ test('users can delete all personal access tokens of another user', async ({
   await passwordDialog
     .getByRole('checkbox', { name: 'Also delete all personal access tokens' })
     .click();
-  await passwordDialog
-    .getByRole('button', { name: 'Save', exact: true })
-    .click();
+  await save(passwordDialog);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 
   await openUser(page, other.email);

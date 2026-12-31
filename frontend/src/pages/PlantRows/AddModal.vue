@@ -33,6 +33,10 @@ const query = graphql(
     query PlantRow($id: Int!) {
       plant_rows_by_pk(id: $id) {
         ...plantRowFragment
+        orchard {
+          id
+          disabled
+        }
       }
     }
   `,
@@ -55,7 +59,9 @@ const plantRow = computed(() => {
     return {
       ...emptyPlantRow,
       date_created: data.value.plant_rows_by_pk.date_created,
-      orchard_id: data.value.plant_rows_by_pk.orchard_id,
+      ...(!data.value.plant_rows_by_pk.orchard.disabled && {
+        orchard_id: data.value.plant_rows_by_pk.orchard_id,
+      }),
     };
   } else {
     return emptyPlantRow;

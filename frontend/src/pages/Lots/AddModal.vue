@@ -45,6 +45,10 @@ const query = graphql(
     ) {
       lots_by_pk(id: $id) {
         ...lotFragment
+        orchard {
+          id
+          disabled
+        }
         cultivars {
           id
           display_name
@@ -74,7 +78,9 @@ const lot = computed(() => {
     }
     return {
       ...emptyLot,
-      orchard_id: data.value.lots_by_pk.orchard_id,
+      ...(!data.value.lots_by_pk.orchard.disabled && {
+        orchard_id: data.value.lots_by_pk.orchard_id,
+      }),
       crossing_id: data.value.lots_by_pk.crossing_id,
       date_sowed: data.value.lots_by_pk.date_sowed,
       seed_tray: data.value.lots_by_pk.seed_tray,

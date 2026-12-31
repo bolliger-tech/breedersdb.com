@@ -1,6 +1,7 @@
 import { ErrorWithStatus } from './errors';
 
 // ⚠️ EMAIL_REGEX is also used in frontend/src/utils/validationUtils.ts
+// and in the constraint users_email_check of the database
 // https://owasp.org/www-community/OWASP_Validation_Regex_Repository
 const EMAIL_REGEX =
   /^[a-zA-Z0-9_+&-]+(?:\.[a-zA-Z0-9_+&-]+)*@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,63}$/;

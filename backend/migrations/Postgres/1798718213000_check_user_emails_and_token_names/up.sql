@@ -14,8 +14,7 @@ alter table users
 ------------------------------------------------------------------------------------------------------------------------
 -- Trim the names of personal access tokens and refuse infinite expiry dates (#513)
 --
--- The clients can't parse an infinite date and would take the token as one that never expires. This migration fails if
--- an existing token has such a date.
+-- Null already means that a token never expires. This migration fails if an existing token has an infinite date.
 ------------------------------------------------------------------------------------------------------------------------
 
 -- Not on every update: the use of a token updates last_verify. This must not fail for an existing token whose name is

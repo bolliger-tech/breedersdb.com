@@ -47,7 +47,8 @@ const updateToken = (id: number, changes: object) =>
   );
 
 async function createTokenOrFail(name: string) {
-  const { data } = await createToken(name);
+  const { data, errors } = await createToken(name);
+  expect(errors).toBe(undefined);
   return data.CreatePersonalAccessToken as { id: number; token: string };
 }
 

@@ -16,6 +16,7 @@
     v-on="{
       save: createSaveThen(close),
       keydown: onKeydown,
+      input: onInput,
       cancel,
       resetErrors,
       ...(makeLabel && { saveThenPrint: createSaveThen(printLabel, close) }),
@@ -182,6 +183,26 @@ const hasSomethingToSave = computed(
 let isClosed = false;
 onBeforeUnmount(() => (isClosed = true));
 
+// Longer than the `debounce` of the inputs in the entity forms (300 ms)
+const INPUT_SETTLE_MS = 350;
+let lastInputDuringValidation = 0;
+
+function onInput() {
+  if (validating.value) {
+    lastInputDuringValidation = Date.now();
+  }
+}
+
+// The form does not know a typed text until the debounce of the input ends.
+async function waitForDebouncedInput() {
+  let remaining: number;
+  while (
+    (remaining = lastInputDuringValidation + INPUT_SETTLE_MS - Date.now()) > 0
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, remaining));
+  }
+}
+
 // The user can change a value while a rule waits for a query. Validate again
 // then, so that only validated values are saved.
 async function validateLatestValues() {
@@ -190,6 +211,7 @@ async function validateLatestValues() {
   do {
     validatedChangeCount = formChangeCount;
     isValid = await formRef.value?.validate();
+    await waitForDebouncedInput();
   } while (formChangeCount !== validatedChangeCount);
   return isValid;
 }

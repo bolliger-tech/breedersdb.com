@@ -12,6 +12,7 @@ import {
   mockQueries,
   mountModal,
   urqlResp,
+  waitPromise,
 } from 'src/utils/testHelpers';
 
 vi.mock('@sentry/vue', () => ({ captureException: vi.fn() }));
@@ -40,15 +41,28 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
     },
   });
 
+  const isSaving = () => getButton(modal, 'Save').props('loading');
+  const respondToChecks = async (name: string, result: 'free' | 'taken') => {
+    const orchards = result === 'taken' ? [{ id: 99 }] : [];
+    for (const { variables, respond } of checks) {
+      if (variables.where.name._eq === name) {
+        await respond({ data: { orchards } });
+      }
+    }
+  };
+
   return {
     modal,
     executeMutation,
-    enterName: async (name: string) => {
+    // like a user who stays in the field: the input delays the change
+    typeName: async (name: string) => {
       const input = getField(modal, 'Name').get('input');
-      await input.setValue(name);
-      // skips the debounce of the input
-      await input.trigger('change');
+      input.element.value = name;
+      await input.trigger('input');
     },
+    // setValue() also triggers "change", which skips the debounce of the input
+    enterName: (name: string) =>
+      getField(modal, 'Name').get('input').setValue(name),
     clickSave: async () => {
       await getButton(modal, 'Save').trigger('click');
       await flushPromises();
@@ -63,29 +77,34 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
         .trigger('click');
       await flushPromises();
     },
-    respondToCheck: async (name: string, result: 'free' | 'taken') => {
-      const pending = checks.filter(
-        ({ variables }) => variables.where.name._eq === name,
-      );
-      if (!pending.length) throw new Error(`No check of the name: ${name}`);
-      const orchards = result === 'taken' ? [{ id: 99 }] : [];
-      for (const { respond } of pending) await respond({ data: { orchards } });
-    },
-    isSaving: () => getButton(modal, 'Save').props('loading'),
+    respondToChecks,
+    // the input and the save each start a check, at different times
+    respondUntilSaveEnds: (name: string, result: 'free' | 'taken') =>
+      vi.waitFor(async () => {
+        await respondToChecks(name, result);
+        expect(isSaving()).toBe(false);
+      }),
+    isSaving,
   };
 }
 
 describe('EntityModalEdit', () => {
   it('does not save a taken value that was entered during the validation', async () => {
-    const { modal, executeMutation, enterName, clickSave, respondToCheck } =
-      await mountNewOrchard();
+    const {
+      modal,
+      executeMutation,
+      enterName,
+      clickSave,
+      respondToChecks,
+      respondUntilSaveEnds,
+    } = await mountNewOrchard();
     await enterName('first');
     await clickSave();
     await enterName('second');
-    await respondToCheck('first', 'free');
+    await respondToChecks('first', 'free');
     expect(executeMutation).not.toHaveBeenCalled();
 
-    await respondToCheck('second', 'taken');
+    await respondUntilSaveEnds('second', 'taken');
 
     expect(executeMutation).not.toHaveBeenCalled();
     expect(getField(modal, 'Name').text()).toContain(
@@ -94,16 +113,22 @@ describe('EntityModalEdit', () => {
   });
 
   it('saves another free value that was entered during the validation, after its check', async () => {
-    const { executeMutation, enterName, clickSave, respondToCheck, isSaving } =
-      await mountNewOrchard();
+    const {
+      executeMutation,
+      enterName,
+      clickSave,
+      respondToChecks,
+      respondUntilSaveEnds,
+      isSaving,
+    } = await mountNewOrchard();
     await enterName('first');
     await clickSave();
     await enterName('second');
-    await respondToCheck('first', 'free');
+    await respondToChecks('first', 'free');
     expect(executeMutation).not.toHaveBeenCalled();
     expect(isSaving()).toBe(true);
 
-    await respondToCheck('second', 'free');
+    await respondUntilSaveEnds('second', 'free');
 
     expect(executeMutation).toHaveBeenCalledOnce();
     expect(executeMutation).toHaveBeenCalledWith(
@@ -113,6 +138,56 @@ describe('EntityModalEdit', () => {
       expect.anything(),
     );
     expect(isSaving()).toBe(false);
+  });
+
+  it('saves the text that was typed right before the validation ended', async () => {
+    const {
+      executeMutation,
+      enterName,
+      typeName,
+      clickSave,
+      respondToChecks,
+      respondUntilSaveEnds,
+    } = await mountNewOrchard();
+    await enterName('first');
+    await clickSave();
+    await typeName('sec');
+    await respondToChecks('first', 'free');
+    // goes on typing while the save waits for the debounce
+    await waitPromise(200);
+    await typeName('second');
+    await waitPromise(250);
+    expect(executeMutation).not.toHaveBeenCalled();
+
+    await respondUntilSaveEnds('second', 'free');
+
+    expect(executeMutation).toHaveBeenCalledOnce();
+    expect(executeMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variables: { entity: { name: 'second', disabled: false } },
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('does not save if the form is closed right after typing', async () => {
+    const {
+      modal,
+      executeMutation,
+      enterName,
+      typeName,
+      clickSave,
+      respondToChecks,
+    } = await mountNewOrchard();
+    await enterName('first');
+    await clickSave();
+    await typeName('second');
+    await respondToChecks('first', 'free');
+
+    modal.unmount();
+    await waitPromise(500);
+
+    expect(executeMutation).not.toHaveBeenCalled();
   });
 
   it('does not save if the form is closed during the validation', async () => {

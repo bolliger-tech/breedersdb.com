@@ -69,6 +69,9 @@ const { data, error, fetching } = useQuery({
   variables: { id: props.templateId! },
   context: { additionalTypenames: ['lots'] },
   pause: !props.templateId,
+  // the form reads the template only once, so an outdated one could bring in
+  // a reference to a record that is disabled by now
+  requestPolicy: 'network-only',
 });
 
 const lot = computed(() => {

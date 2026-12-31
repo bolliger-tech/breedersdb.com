@@ -20,16 +20,21 @@ describe('AddModal with a template', () => {
       props: { entityId: 'new', templateId: 1 },
       urqlMock: {
         executeQuery: mockQueries({
-          Lot: urqlResp({
-            lots_by_pk: {
-              id: 1,
-              name_segment: '24A',
-              crossing_id: 3,
-              orchard_id: orchard.id,
-              orchard,
-              plot: 'North',
-            },
-          }),
+          // the cache still has the template from before the record was disabled
+          Lot: (_, opts) =>
+            urqlResp({
+              lots_by_pk: {
+                id: 1,
+                name_segment: '24A',
+                crossing_id: 3,
+                orchard_id: orchard.id,
+                orchard: {
+                  ...orchard,
+                  disabled: disabled && opts?.requestPolicy === 'network-only',
+                },
+                plot: 'North',
+              },
+            })(),
           Crossing: urqlResp({ crossings_by_pk: { id: 3, name: 'Abcd' } }),
           Crossings: urqlResp({ crossings: [{ id: 3, name: 'Abcd' }] }),
           Lots: urqlResp({ lots: [] }),

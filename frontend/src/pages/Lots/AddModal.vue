@@ -45,6 +45,10 @@ const query = graphql(
     ) {
       lots_by_pk(id: $id) {
         ...lotFragment
+        orchard {
+          id
+          disabled
+        }
         cultivars {
           id
           display_name
@@ -65,6 +69,7 @@ const { data, error, fetching } = useQuery({
   variables: { id: props.templateId! },
   context: { additionalTypenames: ['lots'] },
   pause: !props.templateId,
+  requestPolicy: 'cache-and-network',
 });
 
 const lot = computed(() => {
@@ -74,7 +79,9 @@ const lot = computed(() => {
     }
     return {
       ...emptyLot,
-      orchard_id: data.value.lots_by_pk.orchard_id,
+      ...(!data.value.lots_by_pk.orchard.disabled && {
+        orchard_id: data.value.lots_by_pk.orchard_id,
+      }),
       crossing_id: data.value.lots_by_pk.crossing_id,
       date_sowed: data.value.lots_by_pk.date_sowed,
       seed_tray: data.value.lots_by_pk.seed_tray,

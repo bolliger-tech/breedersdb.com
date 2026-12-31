@@ -37,6 +37,14 @@ const query = graphql(
     query Plant($id: Int!, $PlantWithSegments: Boolean = true) {
       plants_by_pk(id: $id) {
         ...plantFragment
+        plant_group {
+          id
+          disabled
+        }
+        plant_row {
+          id
+          disabled
+        }
       }
     }
   `,
@@ -49,6 +57,7 @@ const { data, error, fetching } = useQuery({
   variables: { id: props.templateId! },
   context: { additionalTypenames: ['plants'] },
   pause: !props.templateId,
+  requestPolicy: 'cache-and-network',
 });
 
 const plant = computed(() => {
@@ -60,13 +69,17 @@ const plant = computed(() => {
       throw new Error('Plant group is required');
     return {
       ...emptyPlant,
-      plant_group: data.value.plants_by_pk.plant_group,
+      ...(!data.value.plants_by_pk.plant_group.disabled && {
+        plant_group: data.value.plants_by_pk.plant_group,
+      }),
       date_grafted: data.value.plants_by_pk.date_grafted,
       date_planted: data.value.plants_by_pk.date_planted,
       date_labeled: data.value.plants_by_pk.date_labeled,
       rootstock: data.value.plants_by_pk.rootstock,
       grafting: data.value.plants_by_pk.grafting,
-      plant_row: data.value.plants_by_pk.plant_row,
+      plant_row: data.value.plants_by_pk.plant_row?.disabled
+        ? null
+        : data.value.plants_by_pk.plant_row,
     };
   } else {
     return emptyPlant;

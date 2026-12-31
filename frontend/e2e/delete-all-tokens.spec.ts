@@ -20,7 +20,10 @@ async function openUser(page: Page, email: string) {
 }
 
 function deleteAllButton(page: Page) {
-  return page.getByRole('button', { name: 'Delete all tokens', exact: true });
+  return page.getByRole('button', {
+    name: 'Delete all access tokens',
+    exact: true,
+  });
 }
 
 async function deleteAllTokens(page: Page) {
@@ -41,7 +44,7 @@ test('users can delete all their personal access tokens', async ({
   await expect(page.getByText(token.name)).toBeVisible();
   await deleteAllTokens(page);
 
-  await expect(page.getByText('All tokens deleted.')).toBeVisible();
+  await expect(page.getByText('All access tokens deleted.')).toBeVisible();
   // without a reload: the deletion updates the open dialog
   await expect(page.getByText(token.name)).toHaveCount(0);
   await expect(deleteAllButton(page)).toHaveCount(0);
@@ -72,7 +75,7 @@ test('users can delete all personal access tokens of another user', async ({
 
   await openUser(page, other.email);
   await deleteAllTokens(page);
-  await expect(page.getByText('All tokens deleted.')).toBeVisible();
+  await expect(page.getByText('All access tokens deleted.')).toBeVisible();
   expect(await seed.countUserTokens(other.email)).toBe(0);
 
   // along with a password change

@@ -54,15 +54,18 @@ describe('PersonalAccessTokenButtonDeleteAll', () => {
   const isDialogOpen = () => wrapper.findComponent(QCard).exists();
 
   it('names the user and deletes nothing before the confirmation', async () => {
-    const executeMutation = await openDialog(urqlResp(), 'Delete all tokens');
+    const executeMutation = await openDialog(
+      urqlResp(),
+      'Delete all access tokens',
+    );
 
     expect(wrapper.getComponent(QCard).text()).toContain('other@example.com');
     expect(executeMutation).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['en-US', 'Delete all tokens', 'All tokens deleted.'],
-    ['de-CH', 'Alle Token löschen', 'Alle Token gelöscht.'],
+    ['en-US', 'Delete all access tokens', 'All access tokens deleted.'],
+    ['de-CH', 'Alle Zugangs-Token löschen', 'Alle Zugangs-Token gelöscht.'],
   ] as const)(
     'closes and says in %s that the tokens are deleted',
     async (locale, label, message) => {
@@ -80,8 +83,8 @@ describe('PersonalAccessTokenButtonDeleteAll', () => {
   );
 
   it('shows the error if the deletion fails', async () => {
-    await openDialog(urqlFailure(), 'Delete all tokens');
-    await confirm('Delete all tokens');
+    await openDialog(urqlFailure(), 'Delete all access tokens');
+    await confirm('Delete all access tokens');
 
     expect(wrapper.getComponent(BaseGraphqlError).text()).toContain('failed');
     expect(notify).not.toHaveBeenCalled();

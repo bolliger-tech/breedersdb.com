@@ -15,10 +15,10 @@ export const personalAccessTokens = {
   tokenHidden:
     'Das vollständige Token wird nur bei der Erstellung angezeigt. Falls du das Token nicht mehr hast, lösche dieses und erstelle ein neues.',
   deleteAll: {
-    button: 'Alle Token löschen',
+    button: 'Alle Zugangs-Token löschen',
     confirmation:
-      'Alle persönlichen Zugangs-Token von {email} löschen? Alle Skripte und Tools, die ein Token verwenden, verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.',
-    success: 'Alle Token gelöscht.',
+      'Alle persönlichen Zugangs-Token von {email} löschen? Alle Skripte und Tools, die ein Zugangs-Token verwenden, verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.',
+    success: 'Alle Zugangs-Token gelöscht.',
   },
   created: {
     title: 'Persönliches Zugangs-Token erstellt',

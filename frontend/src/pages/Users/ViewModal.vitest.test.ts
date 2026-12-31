@@ -54,7 +54,7 @@ describe('Users ViewModal', () => {
 
       expect(wrapper.text()).toContain('user@example.com');
       const labels = wrapper.findAllComponents(QBtn).map((b) => b.text());
-      expect(labels.includes('Delete all tokens')).toBe(isShown);
+      expect(labels.includes('Delete all access tokens')).toBe(isShown);
       wrapper.unmount();
     },
   );

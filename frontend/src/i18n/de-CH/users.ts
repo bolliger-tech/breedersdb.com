@@ -27,6 +27,6 @@ export const users = {
   },
   changePasswordDeleteTokens: {
     label: 'Auch alle persönlichen Zugangs-Token löschen',
-    hint: 'Wähle dies, falls eines der Token in falsche Hände gekommen sein könnte. Alle Skripte und Tools, die ein Token verwenden, verlieren sofort den Zugriff.',
+    hint: 'Wähle dies, falls eines der Zugangs-Token in falsche Hände gekommen sein könnte. Alle Skripte und Tools, die ein Zugangs-Token verwenden, verlieren sofort den Zugriff.',
   },
 };

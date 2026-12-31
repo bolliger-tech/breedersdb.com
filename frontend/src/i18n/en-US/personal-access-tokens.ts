@@ -20,10 +20,10 @@ export const personalAccessTokens = {
     'The original token is only shown once upon creation. Delete this token and create a new one if you lost it.',
 
   deleteAll: {
-    button: 'Delete all tokens',
+    button: 'Delete all access tokens',
     confirmation:
-      "Delete all personal access tokens of {email}? All scripts and tools that use a token lose access immediately. This can't be undone.",
-    success: 'All tokens deleted.',
+      "Delete all personal access tokens of {email}? All scripts and tools that use an access token lose access immediately. This can't be undone.",
+    success: 'All access tokens deleted.',
   },
 
   created: {

@@ -949,19 +949,18 @@ describe('name', () => {
           plant_group_name_override: nameOverride('plant group'),
         },
       });
-      const message = `crossing name Taken conflicts with existing ${entity} name_override`;
 
       const inserted = await post({
         query: insertMutation,
         variables: { name: 'Taken ' },
       });
       expect(inserted.errors?.[0].extensions.internal.error.message).toBe(
-        message,
+        `crossing name Taken conflicts with existing ${entity} name_override`,
       );
 
       const updated = await updateName('Taken ');
       expect(updated.errors?.[0].extensions.internal.error.message).toBe(
-        message,
+        `crossing name Taken conflicts with existing ${entity} name_override`,
       );
     },
   );

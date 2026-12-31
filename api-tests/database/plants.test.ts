@@ -1024,7 +1024,7 @@ test('row / serial combo not unique if is eliminated', async () => {
   ).toBeGreaterThan(0);
 });
 
-describe('whitespace around the label_id', () => {
+describe('label_id prefix with and without whitespace', () => {
   const insertPlant = (label_id: string, date_eliminated?: string) =>
     post({
       query: insertMutationMinimal,
@@ -1037,7 +1037,7 @@ describe('whitespace around the label_id', () => {
       },
     });
 
-  const insertAndUpdatePlant = async (changes: object) => {
+  const updatePlant = async (changes: object) => {
     const { data } = await insertPlant('98000001');
     return postOrFail({
       query: /* GraphQL */ `
@@ -1073,7 +1073,7 @@ describe('whitespace around the label_id', () => {
   test.each(['#98000001', ' #98000001'])(
     'update of an active plant to "%s" removes the prefix',
     async (label_id) => {
-      const { data } = await insertAndUpdatePlant({ label_id });
+      const { data } = await updatePlant({ label_id });
       expect(data.update_plants_by_pk).toEqual({
         label_id: '98000001',
         disabled: false,
@@ -1084,7 +1084,7 @@ describe('whitespace around the label_id', () => {
   test.each([' 98000001', ' #98000001'])(
     'eliminating a plant and sending the label_id "%s" prefixes it once',
     async (label_id) => {
-      const { data } = await insertAndUpdatePlant({
+      const { data } = await updatePlant({
         label_id,
         date_eliminated: '2024-03-23',
       });

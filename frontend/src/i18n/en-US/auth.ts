@@ -25,6 +25,8 @@ export const auth = {
     sendEmail: 'Reset password',
     emailSent:
       'Follow the instructions in the email we just sent you. You can close this window.',
+    tooManyRequests:
+      'Too many password reset requests. Please try again later.',
   },
   resetPassword: {
     title: 'Reset password',

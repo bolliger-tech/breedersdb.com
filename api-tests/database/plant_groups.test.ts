@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -558,4 +558,54 @@ test('plant group name_override can be updated without conflicts', async () => {
   });
 
   expect(data2.update_plant_groups_by_pk.name_override).toBe('UpdOvr3');
+});
+
+describe('name_segment', () => {
+  const updateNameSegment = async (name_segment: string) => {
+    const inserted = await postOrFail({
+      query: insertMutation,
+      variables: { name_segment: 'A' },
+    });
+    return post({
+      query: /* GraphQL */ `
+        mutation UpdatePlantGroup($id: Int!, $name_segment: citext!) {
+          update_plant_groups_by_pk(
+            pk_columns: { id: $id }
+            _set: { name_segment: $name_segment }
+          ) {
+            name_segment
+          }
+        }
+      `,
+      variables: { id: inserted.data.insert_plant_groups_one.id, name_segment },
+    });
+  };
+
+  test('refuses non-ASCII digits', async () => {
+    const inserted = await post({
+      query: insertMutation,
+      variables: { name_segment: 'x٣' },
+    });
+    expect(inserted.errors?.[0].message).toContain(
+      'plant_groups_name_segment_check',
+    );
+
+    const updated = await updateNameSegment('x٣');
+    expect(updated.errors?.[0].message).toContain(
+      'plant_groups_name_segment_check',
+    );
+  });
+
+  test('insert accepts non-ASCII letters, dash and underscore', async () => {
+    const { data } = await postOrFail({
+      query: insertMutation,
+      variables: { name_segment: 'Äé_-1' },
+    });
+    expect(data.insert_plant_groups_one.name_segment).toBe('Äé_-1');
+  });
+
+  test('update accepts non-ASCII letters, dash and underscore', async () => {
+    const { data } = await updateNameSegment('Äé_-1');
+    expect(data.update_plant_groups_by_pk.name_segment).toBe('Äé_-1');
+  });
 });

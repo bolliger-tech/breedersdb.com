@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -686,4 +686,55 @@ test('lot name_override can be updated without conflicts', async () => {
   });
 
   expect(updated.data.update_lots_by_pk.name_override).toBe('UpdOvr');
+});
+
+describe('name_segment', () => {
+  const save = {
+    insert: (name_segment: string) =>
+      post({
+        query: insertMutation,
+        variables: {
+          crossing_name: 'Abcd',
+          orchard_name: 'Orchard1',
+          name_segment,
+        },
+      }),
+    update: async (name_segment: string) => {
+      const inserted = await save.insert('24A');
+      return post({
+        query: /* GraphQL */ `
+          mutation UpdateLot($id: Int!, $name_segment: citext!) {
+            update_lots_by_pk(
+              pk_columns: { id: $id }
+              _set: { name_segment: $name_segment }
+            ) {
+              name_segment
+            }
+          }
+        `,
+        variables: {
+          id: inserted.data.insert_crossings_one.lots[0].id,
+          name_segment,
+        },
+      });
+    },
+  };
+
+  test.each(['25a', '٢٥A'])('refuses %s', async (name_segment) => {
+    const inserted = await save.insert(name_segment);
+    expect(inserted.errors?.[0].message).toContain('lots_name_segment_check');
+
+    const updated = await save.update(name_segment);
+    expect(updated.errors?.[0].message).toContain('lots_name_segment_check');
+  });
+
+  test.each(['25A', '000'])('insert accepts %s', async (name_segment) => {
+    const { data } = await save.insert(name_segment);
+    expect(data.insert_crossings_one.lots[0].name_segment).toBe(name_segment);
+  });
+
+  test.each(['25A', '000'])('update accepts %s', async (name_segment) => {
+    const { data } = await save.update(name_segment);
+    expect(data.update_lots_by_pk.name_segment).toBe(name_segment);
+  });
 });

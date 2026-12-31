@@ -26,6 +26,8 @@ export const auth = {
     sendEmail: 'Passwort zurücksetzen',
     emailSent:
       'Folge den Anweisungen, die wir dir eben per E-Mail geschickt haben. Dieses Fenster kannst du schliessen.',
+    tooManyRequests:
+      'Zu viele Anfragen zum Zurücksetzen des Passworts. Bitte versuche es später erneut.',
   },
   resetPassword: {
     title: 'Passwort zurücksetzen',

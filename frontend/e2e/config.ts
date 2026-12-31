@@ -2,6 +2,9 @@
 // admin GraphQL and pre-flight probes alike) at another host.
 export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost';
 
+// Receives the mails of the cloud-function.
+export const MAILPIT_URL = 'http://localhost:8025';
+
 // Signed-in browser state produced by auth.setup.ts and reused by every spec.
 export const STORAGE_STATE = 'e2e/.auth/user.json';
 

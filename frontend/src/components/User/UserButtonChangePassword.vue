@@ -108,7 +108,10 @@ async function changePassword() {
       user_id: props.userId,
       password: data.value.password,
     })
-    .then(async () => {
+    .then(async (result) => {
+      if (result.error) {
+        return;
+      }
       if (props.userId === me.value?.id) {
         // trigger signin
         await router.push({ path: '/users' });

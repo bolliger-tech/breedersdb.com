@@ -1,18 +1,13 @@
 import { expect, test as setup } from '@playwright/test';
 import { E2E_USER, STORAGE_STATE } from './config';
 import { failOnCheckerOverlay } from './support/checker-overlay';
+import { signIn } from './support/sign-in';
 
 setup('sign in', async ({ page }) => {
   await failOnCheckerOverlay(page);
   await page.goto('/#/sign-in');
 
-  // The form has no test ids; autocomplete tokens are the stable hook and are
-  // locale independent, unlike the labels.
-  await page.fill('input[autocomplete="username"]', E2E_USER.email);
-  await page.fill('input[autocomplete="current-password"]', E2E_USER.password);
-  await page.click('button[type="submit"]');
-
-  await expect(page).toHaveURL(/#\/plants$/);
+  await signIn(page, E2E_USER);
 
   // The session lives in this cookie; wait for it, or storageState would be
   // written before the SignIn response lands.

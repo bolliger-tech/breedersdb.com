@@ -72,7 +72,7 @@ const userError = computed(() => {
     case 404:
       return t('auth.errors.404');
     case 429:
-      return t('auth.errors.429');
+      return t('auth.forgotPassword.tooManyRequests');
     default:
       return '';
   }

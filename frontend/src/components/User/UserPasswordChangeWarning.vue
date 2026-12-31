@@ -1,22 +1,19 @@
 <template>
   <BaseMessage type="warning" class="q-mt-xl q-mt-sm-lg" icon-size="md">
-    <p class="q-mb-sm">{{ t('users.changePasswordWarning.base') }}</p>
-    <ul class="q-mt-sm">
-      <li>
-        {{
-          isMe
-            ? t('users.changePasswordWarning.logoutMe')
-            : t('users.changePasswordWarning.logoutOthers')
-        }}
-      </li>
-      <li>
-        {{
-          isMe
-            ? t('users.changePasswordWarning.deletePatMe')
-            : t('users.changePasswordWarning.deletePatOthers')
-        }}
-      </li>
-    </ul>
+    <p class="q-mb-sm">
+      {{
+        isMe
+          ? t('users.changePasswordWarning.logoutMe')
+          : t('users.changePasswordWarning.logoutOthers')
+      }}
+    </p>
+    <p class="q-mb-none">
+      {{
+        isMe
+          ? t('users.changePasswordWarning.keepPatMe')
+          : t('users.changePasswordWarning.keepPatOthers')
+      }}
+    </p>
   </BaseMessage>
 </template>
 

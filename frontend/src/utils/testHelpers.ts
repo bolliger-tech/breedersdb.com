@@ -3,7 +3,7 @@ import {
   mount as VTUmount,
   type VueWrapper,
 } from '@vue/test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import {
   never,
   fromValue,
@@ -16,6 +16,7 @@ import {
 } from 'wonka';
 import { defineComponent, type Component, type Plugin } from 'vue';
 import { i18n } from 'src/boot/i18n';
+import type { Locale } from 'src/composables/useI18n';
 import urql, { Client, CombinedError, getOperationName } from '@urql/vue';
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest';
 import { LocalStorage, QBtn, QLayout, SessionStorage } from 'quasar';
@@ -35,6 +36,7 @@ export async function mountAsync(
   options: {
     urqlMock?: Parameters<typeof createUrqlMockClient>[0];
     props?: Record<string, unknown>;
+    plugins?: Plugin[];
   } = {},
 ): Promise<AsyncComponentWrapper> {
   const TestComponent = defineComponent({
@@ -43,7 +45,10 @@ export async function mountAsync(
     template: '<Suspense><AsyncComponent v-bind="props" /></Suspense>',
   });
 
-  const asyncWrapper = mount(TestComponent, { urqlMock: options.urqlMock });
+  const asyncWrapper = mount(TestComponent, {
+    urqlMock: options.urqlMock,
+    plugins: options.plugins ?? [],
+  });
   await waitUntilMounted(asyncWrapper, AsyncComponent);
   return asyncWrapper.getComponent(AsyncComponent);
 }
@@ -106,6 +111,9 @@ export function mountEntityForm(
 
 // Accepts every path. The tests mount their component without a router view.
 export function makeRouter() {
+  // the forms read this state. the router of the app sets it, but the memory
+  // history does not
+  history.replaceState({}, '');
   return createRouter({
     history: createMemoryHistory(),
     routes: ['/', '/:path(.*)'].map((path) => ({
@@ -348,6 +356,23 @@ function withPromise<T>(mockFn: MockQuery<T>): MockQuery<T> {
 export function addQuasarPlugins() {
   installQuasarPlugin({
     plugins: { LocalStorage, SessionStorage },
+  });
+}
+
+// Changes the language until the end of the test.
+export function setLocale(locale: Locale) {
+  const initialLocale = i18n.global.locale.value;
+  i18n.global.locale.value = locale;
+  onTestFinished(() => {
+    i18n.global.locale.value = initialLocale;
+  });
+}
+
+// Sets the user cookie until the end of the test.
+export function setSignedInUser(id: number) {
+  document.cookie = `breedersdb.user={"id":${id},"email":"me@example.com"}`;
+  onTestFinished(() => {
+    document.cookie = 'breedersdb.user=; Max-Age=0';
   });
 }
 

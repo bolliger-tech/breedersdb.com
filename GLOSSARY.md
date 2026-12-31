@@ -36,11 +36,11 @@ One physical tree of a plant group, identified by the label attached to it.
 _Avoid_: Tree, individual
 
 **Eliminated**:
-A plant that has been removed from the field. It stays in BreedersDB for its history but takes no new attributions. Only the app applies this: the database accepts them, for example to add old data. Its label ID is prefixed with `#` so the label can be reused. Only plants are eliminated.
+A plant that has been removed from the field. It stays in BreedersDB for its history but takes no new attributions (enforced only in the frontend). Its label ID is prefixed with `#` so the label can be reused. Only plants are eliminated.
 _Avoid_: Deleted, dead, disabled (for a plant)
 
 **Disabled**:
-An orchard, plant row, plant group, attribute, attribution form or enum option that is kept for its history but can no longer be chosen for new data. Only the app applies this: the database accepts new data that refers to a disabled record.
+An orchard, plant row, plant group, attribute, attribution form or enum option that is kept for its history but can no longer be chosen for new data (enforced only in the frontend).
 _Avoid_: Archived, inactive, eliminated (for anything but a plant)
 
 **Rootstock**:

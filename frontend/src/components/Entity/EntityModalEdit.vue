@@ -70,7 +70,7 @@ type FormRefConstructor = new (...args: any) => any;
 >
 import type { OperationContext } from '@urql/vue';
 import { useMutation } from '@urql/vue';
-import { computed, ref, nextTick } from 'vue';
+import { computed, ref, nextTick, onBeforeUnmount } from 'vue';
 import EntityModalContent from 'src/components/Entity/EntityModalContent.vue';
 import { useI18n } from 'src/composables/useI18n';
 import {
@@ -152,10 +152,14 @@ const {
   ...urqlEdit
 } = useMutation(props.editMutation);
 
+// The form passes its live data, so comparing it can't reveal a change.
+let formChangeCount = 0;
+
 function onFormChange(data: PartialWithUndefined<InsertVariables['entity']>) {
   if (!data) {
     return;
   }
+  formChangeCount++;
   // remove undefined values
   for (const key in data) {
     if (data[key] === undefined) {
@@ -175,10 +179,31 @@ const hasSomethingToSave = computed(
   () => !!editedData.value || !!insertData.value,
 );
 
+let isClosed = false;
+onBeforeUnmount(() => (isClosed = true));
+
+// The user can change a value while a rule waits for a query. Validate again
+// then, so that only validated values are saved.
+async function validateLatestValues() {
+  let isValid: boolean | undefined;
+  let validatedChangeCount: number;
+  do {
+    validatedChangeCount = formChangeCount;
+    isValid = await formRef.value?.validate();
+  } while (formChangeCount !== validatedChangeCount);
+  return isValid;
+}
+
 async function save() {
   validating.value = true;
-  const isValid = await formRef.value?.validate();
+  const isValid = await validateLatestValues();
   validating.value = false;
+
+  // Closing the form cancels the queries of its rules. Most rules then accept
+  // the value unchecked.
+  if (isClosed) {
+    throw new HandledError('Validation aborted: Form was closed');
+  }
 
   validationError.value = isValid ? null : t('base.validation.invalidFields');
   if (!isValid) {

@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------------------------------------------------------
--- Check the default value of TEXT and DATE attributes and the entries of legends completely (#523)
+-- Refuse invalid default values of TEXT and DATE attributes and too long legend entries, save blank ones as null (#523)
 --
 -- Existing rows are not checked.
 ------------------------------------------------------------------------------------------------------------------------

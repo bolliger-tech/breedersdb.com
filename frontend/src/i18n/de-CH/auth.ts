@@ -31,7 +31,7 @@ export const auth = {
   },
   resetPassword: {
     keepTokens:
-      'Deine persönlichen Zugangs-Token bleiben gültig. Falls andere eines davon kennen könnten, lösche es separat.',
+      'Deine persönlichen Zugangs-Token bleiben gültig. Falls eines davon in falsche Hände gekommen sein könnte, melde dich danach an und lösche es.',
     title: 'Passwort zurücksetzen',
     newPassword: 'Neues Passwort',
     save: 'Passwort speichern',

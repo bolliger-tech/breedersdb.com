@@ -30,7 +30,7 @@ export const auth = {
   },
   resetPassword: {
     keepTokens:
-      'Your personal access tokens stay valid. If others may know one of them, delete it separately.',
+      'Your personal access tokens stay valid. If one of them may have fallen into the wrong hands, sign in afterwards and delete it.',
     title: 'Reset password',
     newPassword: 'New password',
     save: 'Set password',

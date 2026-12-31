@@ -21,6 +21,7 @@ import { computed, type Ref, ref, watch, type UnwrapRef } from 'vue';
 import { useQuery } from '@urql/vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import { analysisFragment } from 'src/components/Analyze/analysisFragment';
+import { analysisBaseTables } from 'src/components/Analyze/analysisBaseTables';
 import { useQuasar } from 'quasar';
 import {
   BaseTable,
@@ -67,7 +68,10 @@ const { data, error } = await useQuery({
 });
 
 const show404 =
-  props.analysisId !== 'new' && !error.value && !data.value?.analyses_by_pk;
+  props.analysisId !== 'new' &&
+  !error.value &&
+  data.value?.analyses_by_pk?.base_table !==
+    analysisBaseTables[props.baseTable];
 
 const initialData = computed(() => {
   return {

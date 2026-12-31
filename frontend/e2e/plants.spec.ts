@@ -148,3 +148,29 @@ test('moving a plant to another cultivar is validated with the refreshed instead
   );
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 });
+
+// The changed label ID and the save each start a uniqueness check.
+test('a plant from a template is saved with one click right after typing the label ID, unless it is taken', async ({
+  page,
+  seed,
+}) => {
+  const template = await seed.plant();
+  const labelId = seed.labelId();
+  const input = formField(page, 'Label ID').locator('input');
+
+  await page.goto(`/#/plants/new/${template.id}`);
+  await input.fill(template.label_id);
+  await saveButton(page).click();
+  await expect(formField(page, 'Label ID')).toContainText(
+    'Label ID is already in use. Next free label ID is',
+  );
+  await expect(page.locator('.q-dialog')).toContainText('Invalid form fields');
+
+  await input.fill(labelId);
+  await saveButton(page).click();
+  await expectDialogClosed(page);
+  await seed.trackByName('plants', labelId, 'label_id');
+
+  await page.goto(`/#/plants?s=${encodeURIComponent(labelId)}`);
+  await expect(listRow(page, labelId)).toHaveCount(1);
+});

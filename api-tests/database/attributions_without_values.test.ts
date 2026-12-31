@@ -310,7 +310,7 @@ describe('insert', () => {
     });
 
     expect(resp.errors?.[0].extensions.internal.error.message).toBe(
-      'An attribution must have at least one attribution value.',
+      'An attribution needs at least one value. Insert the attribution and its attribution_values in the same request.',
     );
     expect(await getAttributionIds()).toEqual([]);
     const { data } = await postOrFail({

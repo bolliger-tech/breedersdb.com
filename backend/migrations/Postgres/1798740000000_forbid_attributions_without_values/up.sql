@@ -24,7 +24,7 @@ begin
     end if;
 
     if exists (select from attributions where id = new.id) then
-        raise exception 'An attribution must have at least one attribution value.';
+        raise exception 'An attribution needs at least one value. Insert the attribution and its attribution_values in the same request.';
     end if;
 
     return null;

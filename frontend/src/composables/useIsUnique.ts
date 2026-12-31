@@ -41,7 +41,6 @@ export function useIsUnique({
       { requestPolicy: 'cache-and-network' },
     );
 
-    // Torn down mid-check: there is no form left to keep from saving.
     if (!result) return true;
 
     const data = result.data as Record<TableName, { id: number }[]> | undefined;

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { defineComponent } from 'vue';
-import { fromValue, makeSubject, type Subject } from 'wonka';
+import { QCard, QDialog, QInput } from 'quasar';
+import { fromValue } from 'wonka';
 import AnalyzeHeader from './AnalyzeHeader.vue';
 import AnalyzeHeaderMoreMenu from './AnalyzeHeaderMoreMenu.vue';
 import AnalyzeHeaderNameDialog from './AnalyzeHeaderNameDialog.vue';
@@ -11,25 +12,20 @@ import {
   addQuasarPlugins,
   getButton,
   makeRouter,
+  mockPendingQueries,
   mount,
   type MockMutation,
-  type MockQuery,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
-type NameCheck = { data: { analyses: { id: number }[] } };
-
 async function mountHeader({ id, name }: { id: 'new' | number; name: string }) {
-  const checks: { name: string; subject: Subject<NameCheck> }[] = [];
+  const { executeQuery, pending: checks } = mockPendingQueries<
+    { where: { name: { _eq: string } } },
+    { data: { analyses: { id: number }[] } }
+  >();
   const savedNames: string[] = [];
 
-  const executeQuery: MockQuery = ({ variables }) => {
-    const subject = makeSubject<NameCheck>();
-    const { where } = variables as { where: { name: { _eq: string } } };
-    checks.push({ name: where.name._eq, subject });
-    return subject.source;
-  };
   const executeMutation: MockMutation = ({ variables }) => {
     const { name } = variables as { name: string };
     savedNames.push(name);
@@ -63,7 +59,7 @@ async function mountHeader({ id, name }: { id: 'new' | number; name: string }) {
   );
 
   const dialog = wrapper.getComponent(AnalyzeHeaderNameDialog);
-  const getInput = () => dialog.getComponent({ name: 'QInput' }).get('input');
+  const getInput = () => dialog.getComponent(QInput).get('input');
 
   async function openDialog() {
     wrapper.getComponent(AnalyzeHeaderMoreMenu).vm.$emit('rename');
@@ -74,41 +70,36 @@ async function mountHeader({ id, name }: { id: 'new' | number; name: string }) {
 
   return {
     savedNames,
-    checks,
     openDialog,
     getInput,
     getTitle: () => wrapper.get('h1').text(),
     isOpen: () => dialog.props('show') as boolean,
-    getDialogText: () => dialog.getComponent({ name: 'QCard' }).text(),
+    getDialogText: () => dialog.getComponent(QCard).text(),
     click: async (label: string) => {
       await getButton(dialog, label).trigger('click');
       await flushPromises();
     },
     // Quasar closes the dialog this way on Escape and on a click outside
     dismiss: async () => {
-      dialog
-        .getComponent({ name: 'QDialog' })
-        .vm.$emit('update:modelValue', false);
+      dialog.getComponent(QDialog).vm.$emit('update:modelValue', false);
       await flushPromises();
     },
+    // Does not send the change event, as a browser while the user types.
     enterName: async (value: string) => {
-      await getInput().setValue(value);
-      await getInput().trigger('change'); // skips the debounce
-      await flushPromises();
-    },
-    // Leaves the value in the debounce of the input.
-    typeName: async (value: string) => {
       getInput().element.value = value;
       await getInput().trigger('input');
     },
-    // Answers all open checks. Only the name "taken" is taken.
-    answerChecks: async () => {
-      for (const { name, subject } of checks.splice(0)) {
-        subject.next({
-          data: { analyses: name === 'taken' ? [{ id: 99 }] : [] },
-        });
-      }
+    pressEnter: async () => {
+      await getInput().trigger('keydown', { key: 'Enter' });
       await flushPromises();
+    },
+    getCheckedNames: () =>
+      checks.map(({ variables }) => variables.where.name._eq),
+    answerChecks: async () => {
+      for (const { variables, respond } of checks.splice(0)) {
+        const isTaken = variables.where.name._eq === 'taken';
+        await respond({ data: { analyses: isTaken ? [{ id: 99 }] : [] } });
+      }
     },
   };
 }
@@ -189,7 +180,7 @@ describe('AnalyzeHeader', () => {
       await header.enterName('other');
       await header.answerChecks();
       expect(header.savedNames).toEqual([]);
-      expect(header.checks.map(({ name }) => name)).toContain('other');
+      expect(header.getCheckedNames()).toContain('other');
 
       await header.answerChecks();
 
@@ -201,16 +192,28 @@ describe('AnalyzeHeader', () => {
     'checks the typed name on a fast Enter (id: $id)',
     async (analysis) => {
       const header = await mountHeader(analysis);
-      await header.typeName('free ');
-      await header.getInput().trigger('keydown', { key: 'Enter' });
-      await flushPromises();
-      expect(header.checks.map(({ name }) => name)).toContain('free');
+      await header.enterName('free ');
+      await header.pressEnter();
+      expect(header.getCheckedNames()).toContain('free');
 
       await header.answerChecks();
 
       expect(header.savedNames).toEqual(['free']);
     },
   );
+
+  it('checks a name typed right before the check ends', async () => {
+    const header = await mountHeader(savedAnalysis);
+    await header.enterName('free');
+    await header.pressEnter();
+    await header.enterName('other');
+    await header.answerChecks();
+    expect(header.savedNames).toEqual([]);
+
+    await header.answerChecks();
+
+    expect(header.savedNames).toEqual(['other']);
+  });
 
   it('keeps the new name if a second rename is canceled', async () => {
     const header = await mountHeader(savedAnalysis);

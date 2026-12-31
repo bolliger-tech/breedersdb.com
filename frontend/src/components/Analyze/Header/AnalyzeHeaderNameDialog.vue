@@ -30,8 +30,7 @@
           :loading="isUniqueFetching"
           :label="t('entity.commonColumns.name')"
           trim
-          debounce="300"
-          @keydown.enter="onEnter"
+          @keydown.enter="validateNameAndSave"
         />
       </q-card-section>
 
@@ -72,6 +71,7 @@ const show = defineModel<boolean>('show', { required: true });
 const emit = defineEmits<{ save: [name: string] }>();
 
 const inputRef = ref<InstanceType<typeof EntityInput> | null>(null);
+// Don't debounce the input: the save would miss a name typed just before.
 const enteredName = ref(props.name);
 
 const additionalWhere = computed(() => ({
@@ -102,6 +102,7 @@ async function validateNameAndSave() {
 
   // the user can change the name during the check
   do {
+    enteredName.value = enteredName.value.trim(); // Enter does not blur the input
     await nextTick(); // the input validates the value of its last render
     checkedName = enteredName.value;
     isValid = await inputRef.value?.validate();
@@ -112,12 +113,6 @@ async function validateNameAndSave() {
     show.value = false;
     emit('save', checkedName);
   }
-}
-
-async function onEnter(event: KeyboardEvent) {
-  // the debounce and the trim on blur may still be pending
-  enteredName.value = (event.target as HTMLInputElement).value.trim();
-  await validateNameAndSave();
 }
 
 const { t } = useI18n();

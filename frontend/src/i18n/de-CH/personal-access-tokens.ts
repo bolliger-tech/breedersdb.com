@@ -17,7 +17,7 @@ export const personalAccessTokens = {
   deleteAll: {
     button: 'Alle Token löschen',
     confirmation:
-      'Alle persönlichen Zugangs-Token von {email} löschen? Alle Skripte und Tools, die eines davon verwenden, verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.',
+      'Alle persönlichen Zugangs-Token von {email} löschen? Alle Skripte und Tools, die ein Token verwenden, verlieren sofort den Zugriff. Das kann nicht rückgängig gemacht werden.',
     success:
       'Es gab keine Token zu löschen. | {count} Token gelöscht. | {count} Token gelöscht.',
   },

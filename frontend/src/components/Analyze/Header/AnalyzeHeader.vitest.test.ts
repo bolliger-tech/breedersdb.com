@@ -78,7 +78,11 @@ async function mountHeader(
     hasForm: () => dialog.findComponent(QForm).exists(),
     getEnteredName: () => getInput().element.value,
     cancel: async () => {
-      await getInput().trigger('change'); // the click leaves the input
+      // The click leaves the input.
+      await getInput().trigger('focusin');
+      await getInput().trigger('change');
+      await getInput().trigger('focusout');
+      await waitPromise(0);
       await getButton(dialog, 'Cancel').trigger('click');
       await flushPromises();
     },

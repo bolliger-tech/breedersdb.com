@@ -38,10 +38,10 @@
   <AnalyzeHeaderNote ref="noteRef" v-model="note" />
   <AnalyzeHeaderNameDialog
     v-model:show="showNameDialog"
-    v-model:name="name"
+    :name="name"
     :analysis-id="analysisId"
     :base-table="baseTable"
-    @save="save"
+    @save="saveWithName"
   />
 </template>
 
@@ -230,6 +230,11 @@ async function save() {
       });
     }
   }
+}
+
+async function saveWithName(newName: string) {
+  name.value = newName;
+  await save();
 }
 
 const saving = computed(() => savingInsert.value || savingEdit.value);

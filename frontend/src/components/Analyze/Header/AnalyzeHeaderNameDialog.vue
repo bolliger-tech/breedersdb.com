@@ -5,7 +5,7 @@
         <h2 class="q-ma-none nowrap-ellipsis" style="width: calc(100% - 34px)">
           {{ t('analyze.header.addName') }}
         </h2>
-        <q-btn icon="close" flat round dense @click="onCancel" />
+        <q-btn icon="close" flat round dense @click="show = false" />
       </q-card-section>
 
       <q-separator />
@@ -13,7 +13,7 @@
       <q-card-section>
         <EntityInput
           ref="inputRef"
-          v-model="name"
+          v-model="enteredName"
           :rules="[
             (v: string | null | undefined) =>
               !!v ||
@@ -31,7 +31,7 @@
           :label="t('entity.commonColumns.name')"
           trim
           debounce="300"
-          @keydown.enter="validateNameAndSave"
+          @keydown.enter="onEnter"
         />
       </q-card-section>
 
@@ -41,7 +41,7 @@
           flat
           :label="t('base.cancel')"
           color="primary"
-          @click="onCancel"
+          @click="show = false"
         />
         <q-btn
           flat
@@ -57,22 +57,22 @@
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
 import EntityInput from 'src/components/Entity/Edit/EntityInput.vue';
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick, watch } from 'vue';
 import type { AnalysisBaseTables } from 'src/graphql';
 import { useIsUnique } from 'src/composables/useIsUnique';
 
 export interface AnalyzeHeaderNameDialogProps {
+  name: string;
   analysisId: 'new' | number;
   baseTable: AnalysisBaseTables;
 }
 
 const props = defineProps<AnalyzeHeaderNameDialogProps>();
-const name = defineModel<string>('name', { required: true });
 const show = defineModel<boolean>('show', { required: true });
-const emit = defineEmits<{ save: [] }>();
+const emit = defineEmits<{ save: [name: string] }>();
 
 const inputRef = ref<InstanceType<typeof EntityInput> | null>(null);
-const oldName = ref(name.value);
+const enteredName = ref(props.name);
 
 const additionalWhere = computed(() => ({
   base_table: { _eq: props.baseTable },
@@ -85,18 +85,39 @@ const { isUnique, fetching: isUniqueFetching } = useIsUnique({
   additionalWhere,
 });
 
+// Only the latest save may finish. Opening or closing the dialog discards it.
+let latestSaveId = 0;
+
+watch(show, (isOpen) => {
+  latestSaveId++;
+  if (isOpen) {
+    enteredName.value = props.name;
+  }
+});
+
 async function validateNameAndSave() {
-  await Promise.resolve(inputRef.value?.validate()).then((valid) => {
-    if (valid) {
-      show.value = false;
-      emit('save');
-    }
-  });
+  const saveId = ++latestSaveId;
+  let checkedName: string;
+  let isValid: boolean | undefined;
+
+  // the user can change the name during the check
+  do {
+    await nextTick(); // the input validates the value of its last render
+    checkedName = enteredName.value;
+    isValid = await inputRef.value?.validate();
+    if (saveId !== latestSaveId) return;
+  } while (enteredName.value !== checkedName);
+
+  if (isValid) {
+    show.value = false;
+    emit('save', checkedName);
+  }
 }
 
-function onCancel() {
-  name.value = oldName.value;
-  show.value = false;
+async function onEnter(event: KeyboardEvent) {
+  // the debounce and the trim on blur may still be pending
+  enteredName.value = (event.target as HTMLInputElement).value.trim();
+  await validateNameAndSave();
 }
 
 const { t } = useI18n();

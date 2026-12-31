@@ -5,18 +5,22 @@ import {
   type TranslateOptions,
 } from 'vue-i18n';
 import { LocalStorage } from 'quasar';
-import { locales, type MessageLanguages } from 'src/i18n';
+import { DEFAULT_LOCALE, locales, type MessageLanguages } from 'src/i18n';
 
 const LOCAL_STORAGE_KEY = 'breedersdb-locale';
 
 export type Locale = MessageLanguages;
 
-export function getPersistedLocale(): Locale | undefined {
+export function toLocale(value: unknown): Locale {
+  return locales.find((locale) => locale === value) ?? DEFAULT_LOCALE;
+}
+
+export function getPersistedLocale(): Locale {
   try {
-    return LocalStorage.getItem(LOCAL_STORAGE_KEY) as Locale;
+    return toLocale(LocalStorage.getItem(LOCAL_STORAGE_KEY));
   } catch (e) {
     console.warn('Failed to load persisted locale:', e);
-    return undefined;
+    return DEFAULT_LOCALE;
   }
 }
 

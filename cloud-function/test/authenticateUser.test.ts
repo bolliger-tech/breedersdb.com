@@ -73,16 +73,41 @@ test('the webhook accepts a valid cookie', async (t) => {
   });
 });
 
-test('the webhook allows SignIn with an invalid cookie', async (t) => {
-  mockHasura(t, { UserTokenQuery: unknownToken });
-  const { status, body } = await callWebhook(credentials.cookie, 'SignIn');
-  assert.equal(status, 200);
-  assert.deepEqual(body, { 'X-Hasura-Role': 'public' });
-});
+for (const operationName of [
+  'SignIn',
+  'SendPasswordResetMail',
+  'ResetPassword',
+]) {
+  test(`the webhook allows ${operationName} with an invalid cookie`, async (t) => {
+    mockHasura(t, { UserTokenQuery: unknownToken });
+    const { status, body } = await callWebhook(
+      credentials.cookie,
+      operationName,
+    );
+    assert.equal(status, 200);
+    assert.deepEqual(body, { 'X-Hasura-Role': 'public' });
+  });
 
-test('the webhook reports a failed lookup during SignIn as a temporary error', async (t) => {
-  mockHasura(t, { UserTokenQuery: failedLookup });
-  assert.equal((await callWebhook(credentials.cookie, 'SignIn')).status, 503);
+  test(`the webhook rejects ${operationName} with an invalid personal access token`, async (t) => {
+    mockHasura(t, { UserTokenQuery: unknownToken });
+    const { status } = await callWebhook(
+      credentials['personal access token'],
+      operationName,
+    );
+    assert.equal(status, 401);
+  });
+
+  for (const [name, headers] of Object.entries(credentials)) {
+    test(`the webhook reports a failed lookup of a ${name} during ${operationName} as a temporary error`, async (t) => {
+      mockHasura(t, { UserTokenQuery: failedLookup });
+      assert.equal((await callWebhook(headers, operationName)).status, 503);
+    });
+  }
+}
+
+test('the webhook rejects other operations with an invalid cookie', async (t) => {
+  mockHasura(t, { UserTokenQuery: unknownToken });
+  assert.equal((await callWebhook(credentials.cookie, 'Me')).status, 401);
 });
 
 for (const [name, headers] of Object.entries({

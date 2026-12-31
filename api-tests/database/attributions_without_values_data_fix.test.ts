@@ -77,7 +77,7 @@ beforeAll(async () => {
     cross join attributes;
   `);
   psql(await Bun.file(`${migrationsDir}/${migration}/up.sql`).text());
-});
+}, 60_000); // applies all earlier migrations, which can take longer than the default of 5 s
 
 afterAll(() => {
   runInPostgres(['dropdb', '-U', 'postgres', '--if-exists', database]);

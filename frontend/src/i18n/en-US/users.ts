@@ -29,10 +29,6 @@ export const users = {
       'Changing the password will immediately log you out on all devices, including this one.',
     logoutOthers:
       'Changing the password will immediately log out the user on all devices.',
-    keepPatMe:
-      'Your personal access tokens stay valid. If others may know one of them, delete it separately.',
-    keepPatOthers:
-      'The personal access tokens of this user stay valid. If others may know one of them, the user must delete it.',
   },
   changePasswordDeleteTokens: {
     label: 'Also delete all personal access tokens',

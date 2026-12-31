@@ -846,6 +846,76 @@ test('cultivar name_override can be updated without conflicts', async () => {
   expect(updated.data.update_cultivars_by_pk.name_override).toBe('UpdOvr2');
 });
 
+test('whitespace around the name_segment is not part of the names', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: ' 24A ',
+      name_segment: ' \t001\n ',
+    },
+  });
+  const cultivar = resp.data.insert_crossings_one.lots[0].cultivars[0];
+  expect(cultivar).toMatchObject({
+    name_segment: '001',
+    full_name: 'Abcd.24A.001',
+    display_name: 'Abcd.24A.001',
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdateCultivar($id: Int!, $name_segment: citext!) {
+        update_cultivars_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_segment: $name_segment }
+        ) {
+          name_segment
+          full_name
+          display_name
+        }
+      }
+    `,
+    variables: { id: cultivar.id, name_segment: ' \t002\n ' },
+  });
+  expect(updated.data.update_cultivars_by_pk).toEqual({
+    name_segment: '002',
+    full_name: 'Abcd.24A.002',
+    display_name: 'Abcd.24A.002',
+  });
+});
+
+test('updating the cultivar name_override to whitespace sets it to null', async () => {
+  const resp = await postOrFail({
+    query: insertMutation,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      name_segment: '001',
+      name_override: 'Override',
+    },
+  });
+
+  const updated = await postOrFail({
+    query: /* GraphQL */ `
+      mutation UpdateCultivar($id: Int!) {
+        update_cultivars_by_pk(
+          pk_columns: { id: $id }
+          _set: { name_override: "  " }
+        ) {
+          name_override
+          display_name
+        }
+      }
+    `,
+    variables: { id: resp.data.insert_crossings_one.lots[0].cultivars[0].id },
+  });
+
+  expect(updated.data.update_cultivars_by_pk).toEqual({
+    name_override: null,
+    display_name: 'Abcd.24A.001',
+  });
+});
+
 describe('allowed characters', () => {
   const insertBreedersCultivar = (columns: object) =>
     post({

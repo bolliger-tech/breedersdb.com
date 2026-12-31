@@ -132,6 +132,34 @@ const cookieReqHeaderFromRespHeader = (cookies: string) =>
     .filter((cookie) => cookie?.startsWith('breedersdb.'))
     .join('; ');
 
+async function signIn(email: string, password: string) {
+  const { resp } = await postOrFailRaw({
+    query: signinMutation,
+    variables: { email, password },
+  });
+  return cookieReqHeaderFromRespHeader(resp.headers.get('set-cookie')!);
+}
+
+async function createToken(cookies: string, name: string) {
+  const result = await postOrFail(
+    { query: createPersonalAccessTokenMutation, variables: { name } },
+    { Cookie: cookies },
+  );
+  return {
+    Authorization: 'Bearer ' + result.data.CreatePersonalAccessToken.token,
+  };
+}
+
+async function expectSignedIn(headers: HeadersInit, email: string) {
+  const json = await postOrFail({ query: meQuery }, headers);
+  expect(json.data.Me.user.email).toBe(email);
+}
+
+async function expectAccessDenied(headers: HeadersInit) {
+  const json = await post({ query: meQuery }, headers);
+  expect(json.errors[0].extensions.code).toBe('access-denied');
+}
+
 // ⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️
 // Warning: These tests are not independent but describe a sequence of actions
 // that depend on each other. They should be run in the order they are defined.
@@ -807,20 +835,8 @@ describe('password reset flow', () => {
     });
 
     test('signs the user out but keeps the personal access tokens', async () => {
-      const { resp } = await postOrFailRaw({
-        query: signinMutation,
-        variables: { email: user1.email, password: user1.password2 },
-      });
-      const cookies = cookieReqHeaderFromRespHeader(
-        resp.headers.get('set-cookie')!,
-      );
-      const created = await postOrFail(
-        {
-          query: createPersonalAccessTokenMutation,
-          variables: { name: 'before password reset' },
-        },
-        { Cookie: cookies },
-      );
+      const cookies = await signIn(user1.email, user1.password2);
+      const token = await createToken(cookies, 'before password reset');
 
       await postOrFail({
         query: resetPasswordMutation,
@@ -830,23 +846,9 @@ describe('password reset flow', () => {
         },
       });
 
-      const withCookies = await post({ query: meQuery }, { Cookie: cookies });
-      expect(withCookies.errors[0].extensions.code).toBe('access-denied');
-
-      const withPat = await postOrFail(
-        { query: meQuery },
-        {
-          Authorization:
-            'Bearer ' + created.data.CreatePersonalAccessToken.token,
-        },
-      );
-      expect(withPat.data.Me.user.email).toBe(user1.email);
-
-      const otherUser = await postOrFail(
-        { query: meQuery },
-        { Cookie: user2CookiesReqHeader },
-      );
-      expect(otherUser.data.Me.user.email).toBe(user2.email);
+      await expectAccessDenied({ Cookie: cookies });
+      await expectSignedIn(token, user1.email);
+      await expectSignedIn({ Cookie: user2CookiesReqHeader }, user2.email);
     });
   });
 });
@@ -1153,34 +1155,6 @@ describe('personal access tokens', () => {
         }
       }
     `;
-
-    async function signIn(email: string, password: string) {
-      const { resp } = await postOrFailRaw({
-        query: signinMutation,
-        variables: { email, password },
-      });
-      return cookieReqHeaderFromRespHeader(resp.headers.get('set-cookie')!);
-    }
-
-    async function createToken(cookies: string, name: string) {
-      const result = await postOrFail(
-        { query: createPersonalAccessTokenMutation, variables: { name } },
-        { Cookie: cookies },
-      );
-      return {
-        Authorization: 'Bearer ' + result.data.CreatePersonalAccessToken.token,
-      };
-    }
-
-    async function expectSignedIn(headers: HeadersInit, email: string) {
-      const json = await postOrFail({ query: meQuery }, headers);
-      expect(json.data.Me.user.email).toBe(email);
-    }
-
-    async function expectAccessDenied(headers: HeadersInit) {
-      const json = await post({ query: meQuery }, headers);
-      expect(json.errors[0].extensions.code).toBe('access-denied');
-    }
 
     let user1Cookies: string;
 

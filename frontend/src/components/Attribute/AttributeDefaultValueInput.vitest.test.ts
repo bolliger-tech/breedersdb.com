@@ -1,18 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import AttributeDefaultValueInput from './AttributeDefaultValueInput.vue';
+import EntityInput from 'src/components/Entity/Edit/EntityInput.vue';
 import { addQuasarPlugins, mount } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
-function mountInput(modelValue: string) {
+function mountInput(modelValue: string, dataType: 'DATE' | 'TEXT' = 'DATE') {
   return mount(AttributeDefaultValueInput, {
     props: {
       modelValue,
-      dataType: 'DATE',
+      dataType,
       validationRule: null,
       inputRef: null,
     },
   });
+}
+
+function validateInput(wrapper: ReturnType<typeof mountInput>) {
+  return wrapper.getComponent(EntityInput).vm.validate();
 }
 
 describe('AttributeDefaultValueInput', () => {
@@ -50,4 +55,18 @@ describe('AttributeDefaultValueInput', () => {
       expect(days).toHaveLength(0);
     },
   );
+
+  it('rejects a text longer than the database limit', async () => {
+    const wrapper = mountInput('a'.repeat(2048), 'TEXT');
+
+    expect(await validateInput(wrapper)).toBe(false);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('The maximum length is 2047.');
+  });
+
+  it('accepts a text at the database limit', async () => {
+    const wrapper = mountInput('a'.repeat(2047), 'TEXT');
+
+    expect(await validateInput(wrapper)).toBe(true);
+  });
 });

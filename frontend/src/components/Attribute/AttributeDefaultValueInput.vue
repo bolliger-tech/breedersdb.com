@@ -136,6 +136,12 @@ const rules = computed(() => {
         t('attributions.add.invalidNumber', { ...props.validationRule }),
     );
   }
+  if ('TEXT' === props.dataType) {
+    r.push(
+      (val: string | null) =>
+        !val || val.length <= 2047 || t('base.validation.maxLen', { x: 2047 }),
+    );
+  }
   return r;
 });
 

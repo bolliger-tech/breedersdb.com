@@ -45,7 +45,7 @@ Query attribution values from **`cached_attributions`**. It has one row per valu
 | `PHOTO`, `ATTACHMENT` | `text_value`    | A file name for the tool `get_file`                        |
 
 - **`legend`** of an attribute explains its rating values, in the same order: the first entry belongs to the `min` of the `validation_rule`, the next one to `min + 1`, and so on. Count empty entries too: they belong to values without an explanation.
-- **`text_note`** and **`photo_note`** (a file name for `get_file`) can exist on every value.
+- **`text_note`** can exist on every value, **`photo_note`** (a file name for `get_file`) on every value of an attribute that is not a `PHOTO`.
 - **`not_attributable: true`** means that the attribute could not be recorded, for example because the plant had no fruit. Such a row has no value, but it is counted unless you exclude it.
 
 A value belongs to the entity it was recorded on and to the levels above it, up to the cultivar. The relationship `cached_attributions` includes them:

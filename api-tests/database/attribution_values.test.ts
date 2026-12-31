@@ -838,7 +838,7 @@ test('insert PHOTO png invalid', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    "The photo's filename must match /^\\w{64}\\.(jpe?g|avif)$/.",
+    "The photo's filename must match /^([0-9a-f]{32}|[0-9a-f]{64})\\.(jpe?g|avif)$/.",
   );
 });
 
@@ -856,7 +856,34 @@ test('insert PHOTO name invalid', async () => {
   });
 
   expect(resp.errors[0].extensions.internal.error.message).toBe(
-    "The photo's filename must match /^\\w{64}\\.(jpe?g|avif)$/.",
+    "The photo's filename must match /^([0-9a-f]{32}|[0-9a-f]{64})\\.(jpe?g|avif)$/.",
+  );
+});
+
+test.each([
+  'g51fd56a7e0528c5c35f2669750e2c65.jpg',
+  'g51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.jpg',
+  'B51FD56A7E0528C5C35F2669750E2C65.jpg',
+  'B51FD56A7E0528C5C35F2669750E2C65B51FD56A7E0528C5C35F2669750E2C65.jpg',
+  'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.JPG',
+])('reject PHOTO %s on insert and update', async (text_value) => {
+  const message =
+    "The photo's filename must match /^([0-9a-f]{32}|[0-9a-f]{64})\\.(jpe?g|avif)$/.";
+
+  const rejectedInsert = await insertValueOfDataType('PHOTO', { text_value });
+  expect(rejectedInsert.errors[0].extensions.internal.error.message).toBe(
+    message,
+  );
+
+  const inserted = await insertValueOfDataType('PHOTO', {
+    text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+  });
+  const rejectedUpdate = await updateValue(
+    inserted.data.insert_attribution_values_one.id,
+    { text_value },
+  );
+  expect(rejectedUpdate.errors[0].extensions.internal.error.message).toBe(
+    message,
   );
 });
 
@@ -1015,8 +1042,8 @@ test('insert photo_note jpg', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note:
         'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.jpg',
     },
@@ -1036,8 +1063,8 @@ test('insert photo_note jpeg', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note:
         'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.jpeg',
     },
@@ -1057,8 +1084,8 @@ test('insert photo_note avif', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note:
         'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.avif',
     },
@@ -1078,8 +1105,8 @@ test('insert photo_note png invalid', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note:
         'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.png',
     },
@@ -1098,8 +1125,8 @@ test('insert photo_note name invalid', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note: 'b51fd.jpg',
     },
   });
@@ -1107,6 +1134,29 @@ test('insert photo_note name invalid', async () => {
   expect(resp.errors[0].message).toBe(
     'Check constraint violation. new row for relation "attribution_values" violates check constraint "attribution_values_photo_note_check"',
   );
+});
+
+test.each([
+  'g51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.jpg',
+  'B51FD56A7E0528C5C35F2669750E2C65B51FD56A7E0528C5C35F2669750E2C65.jpg',
+  'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65.JPG',
+  'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+])('reject photo_note %s on insert and update', async (photo_note) => {
+  const message =
+    'Check constraint violation. new row for relation "attribution_values" violates check constraint "attribution_values_photo_note_check"';
+
+  const rejectedInsert = await insertValueOfDataType('INTEGER', {
+    integer_value: 1,
+    photo_note,
+  });
+  expect(rejectedInsert.errors[0].message).toBe(message);
+
+  const inserted = await insertValueOfDataType('INTEGER', { integer_value: 1 });
+  const rejectedUpdate = await updateValue(
+    inserted.data.insert_attribution_values_one.id,
+    { photo_note },
+  );
+  expect(rejectedUpdate.errors[0].message).toBe(message);
 });
 
 test('insert photo_note empty', async () => {
@@ -1117,8 +1167,8 @@ test('insert photo_note empty', async () => {
       attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
-      attribute_data_type: 'PHOTO',
-      text_value: 'b51fd56a7e0528c5c35f2669750e2c65.jpg',
+      attribute_data_type: 'TEXT',
+      text_value: 'Text Value 1',
       photo_note: '',
     },
   });
@@ -1387,20 +1437,23 @@ describe('not attributable', () => {
     });
   });
 
-  test.each(allDataTypes)('insert %s with notes', async (data_type) => {
-    const resp = await insertValueOfDataType(data_type, {
-      not_attributable: true,
-      text_note: 'No fruit',
-      photo_note: `${attachmentHash}.jpg`,
-    });
+  test.each(allDataTypes.filter((data_type) => data_type !== 'PHOTO'))(
+    'insert %s with notes',
+    async (data_type) => {
+      const resp = await insertValueOfDataType(data_type, {
+        not_attributable: true,
+        text_note: 'No fruit',
+        photo_note: `${attachmentHash}.jpg`,
+      });
 
-    expect(resp.errors).toBeUndefined();
-    expect(resp.data.insert_attribution_values_one).toMatchObject({
-      not_attributable: true,
-      text_note: 'No fruit',
-      photo_note: `${attachmentHash}.jpg`,
-    });
-  });
+      expect(resp.errors).toBeUndefined();
+      expect(resp.data.insert_attribution_values_one).toMatchObject({
+        not_attributable: true,
+        text_note: 'No fruit',
+        photo_note: `${attachmentHash}.jpg`,
+      });
+    },
+  );
 
   test.each([
     ['RATING', { integer_value: 1 }],
@@ -1492,6 +1545,48 @@ describe('not attributable', () => {
       'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
     );
   });
+});
+
+describe.each([
+  ['PHOTO value', { text_value: `${attachmentHash}.jpg` }],
+  ['not attributable PHOTO value', { not_attributable: true }],
+])('photo note on a %s', (_, value) => {
+  const message = 'A value of a PHOTO attribute must not have a photo note.';
+  const photo_note = `${attachmentHash}.jpg`;
+
+  test('reject on insert', async () => {
+    const resp = await insertValueOfDataType('PHOTO', { ...value, photo_note });
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(message);
+  });
+
+  test('reject on an update of only photo_note', async () => {
+    const inserted = await insertValueOfDataType('PHOTO', value);
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { photo_note },
+    );
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(message);
+  });
+});
+
+test.each([
+  ['value', { integer_value: 1 }],
+  ['not attributable value', { not_attributable: true }],
+])('update only photo_note of an INTEGER %s', async (_, value) => {
+  const inserted = await insertValueOfDataType('INTEGER', value);
+
+  const resp = await updateValue(
+    inserted.data.insert_attribution_values_one.id,
+    { photo_note: `${attachmentHash}.jpg` },
+  );
+
+  expect(resp.errors).toBeUndefined();
+  expect(resp.data.update_attribution_values_by_pk.photo_note).toBe(
+    `${attachmentHash}.jpg`,
+  );
 });
 
 test('reject an update of the attribute to one of another data type', async () => {

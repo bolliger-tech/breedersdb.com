@@ -24,6 +24,10 @@ export const users = {
       'Mit der Änderung des Passworts wirst du sofort auf allen Geräten abgemeldet, einschliesslich diesem.',
     logoutOthers:
       'Mit der Änderung des Passworts wird dieser User sofort auf allen Geräten abgemeldet.',
+    keepPatMe:
+      'Deine persönlichen Zugangs-Token bleiben gültig. Falls andere eines davon kennen könnten, lösche es separat.',
+    keepPatOthers:
+      'Die persönlichen Zugangs-Token dieses Users bleiben gültig. Falls andere eines davon kennen könnten, muss der User es selbst löschen.',
   },
   changePasswordDeleteTokens: {
     label: 'Auch alle persönlichen Zugangs-Token löschen',

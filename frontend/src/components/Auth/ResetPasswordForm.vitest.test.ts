@@ -8,7 +8,6 @@ import {
   getField,
   makeRouter,
   mount,
-  setLocale,
   urqlResp,
 } from 'src/utils/testHelpers';
 
@@ -53,14 +52,5 @@ describe('ResetPasswordForm', () => {
     expect(
       getButton(form, 'Get new password reset link').attributes('href'),
     ).toBe('/forgot-password');
-  });
-
-  it.each([
-    ['en-US', 'Your personal access tokens stay valid.'],
-    ['de-CH', 'Deine persönlichen Zugangs-Token bleiben gültig.'],
-  ] as const)('says in %s that the tokens stay valid', async (locale, text) => {
-    setLocale(locale);
-    const form = await mountForm('/reset-password?token=bogus');
-    expect(form.text()).toContain(text);
   });
 });

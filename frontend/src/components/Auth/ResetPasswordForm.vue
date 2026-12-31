@@ -47,11 +47,7 @@
       :is-me="true"
       class="rounded-borders q-pt-md q-px-md"
       style="background: color-mix(in srgb, var(--q-warning) 10%, transparent)"
-    >
-      <p class="q-mt-sm q-mb-none">
-        {{ t('auth.resetPassword.keepTokens') }}
-      </p>
-    </UserPasswordChangeWarning>
+    />
   </form>
   <template v-else>
     <BaseMessage

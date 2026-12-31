@@ -31,7 +31,13 @@
             t('users.validation.invalidPassword'),
         ]"
       />
-      <UserPasswordChangeWarning :is-me="me?.id === userId" />
+      <BaseMessage type="warning" class="q-mt-xl q-mt-sm-lg" icon-size="md">
+        {{
+          me?.id === userId
+            ? t('users.changePasswordWarning.logoutMe')
+            : t('users.changePasswordWarning.logoutOthers')
+        }}
+      </BaseMessage>
       <q-checkbox
         v-model="data.deleteTokens"
         class="q-mt-md"
@@ -60,7 +66,7 @@ import EntityModalContent from 'src/components/Entity/EntityModalContent.vue';
 import { isValidPassword } from 'src/utils/validationUtils';
 import { useRouter } from 'vue-router';
 import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
-import UserPasswordChangeWarning from './UserPasswordChangeWarning.vue';
+import BaseMessage from 'src/components/Base/BaseMessage.vue';
 
 export interface UserButtonChangePasswordProps {
   userId: number;

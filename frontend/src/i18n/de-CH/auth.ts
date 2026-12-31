@@ -30,8 +30,6 @@ export const auth = {
       'Zu viele Anfragen zum Zurücksetzen des Passworts. Bitte versuche es später erneut.',
   },
   resetPassword: {
-    keepTokens:
-      'Deine persönlichen Zugangs-Token bleiben gültig. Falls eines davon in falsche Hände gekommen sein könnte, melde dich danach an und lösche es.',
     title: 'Passwort zurücksetzen',
     newPassword: 'Neues Passwort',
     save: 'Passwort speichern',

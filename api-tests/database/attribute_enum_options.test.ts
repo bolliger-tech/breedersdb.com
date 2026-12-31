@@ -306,7 +306,9 @@ test('ENUM attribution value rejects a typed value column', async () => {
     `,
     variables: { a: attributeId, att: attribution, o: optionId },
   });
-  expect(resp.errors).toBeDefined();
+  expect(resp.errors[0].extensions.internal.error.message).toBe(
+    'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
+  );
 });
 
 test('ENUM attribution value requires an option', async () => {
@@ -326,7 +328,9 @@ test('ENUM attribution value requires an option', async () => {
     `,
     variables: { a: attributeId, att: attribution },
   });
-  expect(resp.errors).toBeDefined();
+  expect(resp.errors[0].extensions.internal.error.message).toBe(
+    'The value type does not match the attribute type.',
+  );
 });
 
 test('an option from another attribute is rejected (composite FK)', async () => {
@@ -342,7 +346,7 @@ test('an option from another attribute is rejected (composite FK)', async () => 
       attribute_enum_option_id: attrB.optionIds[0],
     },
   });
-  expect(resp.errors).toBeDefined();
+  expect(resp.errors[0].message).toContain('attribution_values_enum_option_fk');
 });
 
 test('an in-use option cannot be deleted, an unused one can', async () => {

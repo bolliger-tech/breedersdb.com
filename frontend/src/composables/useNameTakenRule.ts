@@ -1,5 +1,6 @@
 import { graphql, type VariablesOf } from 'src/graphql';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
+import { useFailedCheckMessage } from 'src/composables/useFailedCheckMessage';
 import { useI18n } from 'src/composables/useI18n';
 
 // Mirrors the triggers prevent_name_override_conflicts() and
@@ -46,6 +47,7 @@ export function useNameTakenRule({
   existingId?: number | undefined;
 }) {
   const { query: queryOnce, fetching } = useOneShotQuery();
+  const { withFailedCheckMessage } = useFailedCheckMessage();
   const { t } = useI18n();
 
   function buildWhere(type: NamedEntityType, name: string) {
@@ -82,11 +84,13 @@ export function useNameTakenRule({
     );
   }
 
-  async function nameTakenRule(name: string | null | undefined) {
-    if (!name) return true;
-    const holder = await findNameHolder(name);
-    return !holder || t(`base.validation.nameUsedBy.${holder}`);
-  }
+  const nameTakenRule = withFailedCheckMessage(
+    async (name: string | null | undefined) => {
+      if (!name) return true;
+      const holder = await findNameHolder(name);
+      return !holder || t(`base.validation.nameUsedBy.${holder}`);
+    },
+  );
 
   return { nameTakenRule, fetching };
 }

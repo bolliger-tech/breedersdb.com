@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { makeSubject } from 'wonka';
-import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
+import { fromValue, makeSubject } from 'wonka';
+import {
+  mockConsoleError,
+  mountComposable,
+  urqlFailure,
+  type MockQuery,
+} from 'src/utils/testHelpers';
 import { useIsUnique } from './useIsUnique';
 
 type Orchards = { orchards: { id: number }[] };
@@ -131,5 +136,18 @@ describe('useIsUnique', () => {
     await waitForQueries(pending, 1);
     pending[0]!.respond([1]);
     expect(await withTimeout(own, 'call')).toBe(true);
+  });
+
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('returns the message of a failed check if %s', async (_, response) => {
+    const logError = mockConsoleError();
+    const { isUnique } = mountIsUnique(response as MockQuery<Orchards>);
+
+    expect(await isUnique('free')).toBe(
+      'Could not check this value. It is checked again when you save.',
+    );
+    expect(logError).toHaveBeenCalled();
   });
 });

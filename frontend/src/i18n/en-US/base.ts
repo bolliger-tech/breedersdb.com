@@ -61,6 +61,8 @@ export const base = {
     xIsRequired: '{x} is required',
     invalidFields:
       'Invalid form fields. Please check the form fields for errors and try again.',
+    checkFailed:
+      'Could not check this value. It is checked again when you save.',
     maxLen: 'The maximum length is {x}.',
     min: 'The minimum value is {x}.',
     max: 'The maximum value is {x}.',

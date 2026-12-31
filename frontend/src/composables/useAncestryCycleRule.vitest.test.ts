@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fromValue } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -9,13 +12,15 @@ import { useAncestryCycleRule } from './useAncestryCycleRule';
 function mountRule({
   link,
   entityId,
-  hasDescendant,
+  hasDescendant = false,
+  response = urqlResp({
+    entity: hasDescendant === null ? null : { hasDescendant },
+  }),
 }: Parameters<typeof useAncestryCycleRule>[0] & {
-  hasDescendant: boolean | null;
+  hasDescendant?: boolean | null;
+  response?: MockQuery;
 }) {
-  const executeQuery = vi.fn<MockQuery>(
-    urqlResp({ entity: hasDescendant === null ? null : { hasDescendant } }),
-  );
+  const executeQuery = vi.fn(response);
   const { result } = mountComposable(
     () => useAncestryCycleRule({ link, entityId }),
     { urqlMock: { executeQuery } },
@@ -102,4 +107,21 @@ describe('useAncestryCycleRule', () => {
       );
     },
   );
+
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('says that the check failed if %s', async (_, response) => {
+    const logError = mockConsoleError();
+    const { ancestryCycleRule } = mountRule({
+      link: 'crossingParent',
+      entityId: 1,
+      response,
+    });
+
+    expect(await ancestryCycleRule({ id: 2 })).toBe(
+      'Could not check this value. It is checked again when you save.',
+    );
+    expect(logError).toHaveBeenCalled();
+  });
 });

@@ -57,6 +57,8 @@ export const base = {
     xIsRequired: '{x} ist zwingend',
     invalidFields:
       'Ungültige Formularfelder. Bitte überprüfe die Formularfelder auf Fehler und versuche es erneut.',
+    checkFailed:
+      'Dieser Wert konnte nicht überprüft werden. Beim Speichern wird er erneut überprüft.',
     maxLen: 'Die maximale Länge ist {x}.',
     min: 'Der Minimalwert ist {x}.',
     max: 'Der Maximalwert ist {x}.',

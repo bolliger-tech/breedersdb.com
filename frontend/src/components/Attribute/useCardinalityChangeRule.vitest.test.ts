@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fromValue } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -11,18 +14,16 @@ function mountRule({
   attributeId,
   initialCardinality,
   duplicatedEntitiesCount = 0,
+  response = urqlResp({
+    attributes_by_pk: { duplicated_entities_count: duplicatedEntitiesCount },
+  }),
 }: {
   attributeId: number | undefined;
   initialCardinality: AttributeCardinalities;
   duplicatedEntitiesCount?: number;
+  response?: MockQuery;
 }) {
-  const executeQuery = vi.fn<MockQuery>(
-    urqlResp({
-      attributes_by_pk: {
-        duplicated_entities_count: duplicatedEntitiesCount,
-      },
-    }),
-  );
+  const executeQuery = vi.fn(response);
   const { result } = mountComposable(
     () => useCardinalityChangeRule({ attributeId, initialCardinality }),
     { urqlMock: { executeQuery } },
@@ -86,5 +87,22 @@ describe('useCardinalityChangeRule', () => {
       "Can't limit this attribute to once only: 3 entities have more than one value of it. Remove the duplicates first.",
     );
     expect(executeQuery.mock.calls[0]![0].variables).toEqual({ id: 1 });
+  });
+
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('says that the check failed if %s', async (_, response) => {
+    const logError = mockConsoleError();
+    const { cardinalityChangeRule } = mountRule({
+      attributeId: 1,
+      initialCardinality: 'REPEATABLE',
+      response,
+    });
+
+    expect(await cardinalityChangeRule('UNIQUE_BLOCK')).toBe(
+      'Could not check this value. It is checked again when you save.',
+    );
+    expect(logError).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+import { fromValue } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
+  urqlFailure,
   urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
@@ -14,17 +17,17 @@ const initialValidationRule = { min: 0, max: 999, step: 1 };
 function mountRule({
   attributeId,
   valuesNotMatchingCount = 0,
+  response = urqlResp({
+    attributes_by_pk: {
+      values_not_matching_validation_rule_count: valuesNotMatchingCount,
+    },
+  }),
 }: {
   attributeId: number | undefined;
   valuesNotMatchingCount?: number;
+  response?: MockQuery;
 }) {
-  const executeQuery = vi.fn<MockQuery>(
-    urqlResp({
-      attributes_by_pk: {
-        values_not_matching_validation_rule_count: valuesNotMatchingCount,
-      },
-    }),
-  );
+  const executeQuery = vi.fn(response);
   const { result } = mountComposable(
     () => useValidationRuleChangeRule({ attributeId, initialValidationRule }),
     { urqlMock: { executeQuery } },
@@ -115,5 +118,21 @@ describe('useValidationRuleChangeRule', () => {
     ).toBe(
       "Can't change this: 1 existing value doesn't match the new minimum value, maximum value and step. Change or delete it first.",
     );
+  });
+
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('says that the check failed if %s', async (_, response) => {
+    const logError = mockConsoleError();
+    const { validationRuleChangeRule } = mountRule({
+      attributeId: 1,
+      response,
+    });
+
+    expect(
+      await validationRuleChangeRule('max', { min: 0, max: 1, step: 1 }),
+    ).toBe('Could not check this value. It is checked again when you save.');
+    expect(logError).toHaveBeenCalled();
   });
 });

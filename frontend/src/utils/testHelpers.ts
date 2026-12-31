@@ -373,6 +373,13 @@ export function setLocale(locale: Locale) {
   });
 }
 
+// Keeps expected errors out of the test output until the end of the test.
+export function mockConsoleError() {
+  const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => logError.mockRestore());
+  return logError;
+}
+
 // Sets the user cookie until the end of the test.
 export function setSignedInUser(id: number) {
   document.cookie = `breedersdb.user={"id":${id},"email":"me@example.com"}`;

@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { fromValue, never } from 'wonka';
-import { mountComposable, type MockQuery } from 'src/utils/testHelpers';
+import {
+  mockConsoleError,
+  mountComposable,
+  urqlFailure,
+  type MockQuery,
+} from 'src/utils/testHelpers';
 import { useNameTakenRule, type NamedEntityType } from './useNameTakenRule';
 
 type TableName = 'crossings' | 'lots' | 'cultivars' | 'plant_groups';
@@ -121,11 +126,16 @@ describe('useNameTakenRule', () => {
     expect(await check).toBe(true);
   });
 
-  it('fails if the response has no data', async () => {
-    const { nameTakenRule } = mountNameTakenRule(
-      () => fromValue({ data: undefined }),
-      'plantGroup',
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('says that the check failed if %s', async (_, response) => {
+    const logError = mockConsoleError();
+    const { nameTakenRule } = mountNameTakenRule(response, 'plantGroup');
+
+    expect(await nameTakenRule('TopRes')).toBe(
+      'Could not check this value. It is checked again when you save.',
     );
-    await expect(nameTakenRule('TopRes')).rejects.toThrow();
+    expect(logError).toHaveBeenCalled();
   });
 });

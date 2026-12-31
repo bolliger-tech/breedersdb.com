@@ -80,9 +80,7 @@ export async function SendPasswordResetMail({
   try {
     await sendEmail({
       to: emailAddress,
-      subject: 'Your Password Reset Request for BreedersDB',
-      text: `Hi,\n\nFollow this link to reset your password: ${resetLink}\n\nIf you did not request a password reset, please ignore this email.\n\nHave an excellent day,\nBreedersDB`,
-      html: `<p>Hi,</p><p>Click the following link to reset your password: <a href="${resetLink}">${resetLink}</a></p><p>If you did not request a password reset, please ignore this email.</p><p>Have an excellent day,<br />BreedersDB</p>`,
+      ...getMailContent(user.locale, resetLink),
     });
   } catch (err) {
     console.error('Error sending email:', err);
@@ -91,5 +89,22 @@ export async function SendPasswordResetMail({
 
   return {
     response: { id: user.id },
+  };
+}
+
+// English is the fallback, because the locale can be one without a translation
+function getMailContent(locale: string, resetLink: string) {
+  if (locale === 'de-CH') {
+    return {
+      subject: 'Deine Anfrage zum Zurücksetzen des Passworts für BreedersDB',
+      text: `Hallo\n\nÖffne diesen Link, um dein Passwort zurückzusetzen: ${resetLink}\n\nFalls du das Zurücksetzen des Passworts nicht angefordert hast, ignoriere bitte diese E-Mail.\n\nEinen schönen Tag wünscht dir\nBreedersDB`,
+      html: `<p>Hallo</p><p>Klicke auf den folgenden Link, um dein Passwort zurückzusetzen: <a href="${resetLink}">${resetLink}</a></p><p>Falls du das Zurücksetzen des Passworts nicht angefordert hast, ignoriere bitte diese E-Mail.</p><p>Einen schönen Tag wünscht dir<br />BreedersDB</p>`,
+    };
+  }
+
+  return {
+    subject: 'Your Password Reset Request for BreedersDB',
+    text: `Hi,\n\nFollow this link to reset your password: ${resetLink}\n\nIf you did not request a password reset, please ignore this email.\n\nHave an excellent day,\nBreedersDB`,
+    html: `<p>Hi,</p><p>Click the following link to reset your password: <a href="${resetLink}">${resetLink}</a></p><p>If you did not request a password reset, please ignore this email.</p><p>Have an excellent day,<br />BreedersDB</p>`,
   };
 }

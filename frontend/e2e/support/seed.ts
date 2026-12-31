@@ -509,6 +509,30 @@ export class Seeder {
     return { email, password };
   }
 
+  // A personal access token of a seeded user. It only exists in the database:
+  // its hash belongs to no token, so nobody can sign in with it.
+  async userToken(email: string): Promise<{ name: string }> {
+    const name = `E2E PAT ${this.uid()}`;
+    const { users } = await adminGql<{ users: [IdRow] }>(
+      `query ($email: citext!) { users(where: { email: { _eq: $email } }) { id } }`,
+      { email },
+    );
+    await adminGql(
+      `mutation ($object: user_tokens_insert_input!) {
+        insert_user_tokens_one(object: $object) { id }
+      }`,
+      {
+        object: {
+          user_id: users[0].id,
+          type: 'pat',
+          name,
+          token_hash: name,
+        },
+      },
+    );
+    return { name };
+  }
+
   // Deletes everything this Seeder created, plus attributions/values the UI
   // attached to seeded entities during the test.
   async cleanup(): Promise<void> {

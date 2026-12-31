@@ -12,8 +12,6 @@ on:
       - '.github/workflows/frontend-e2e.yml'
       - '.github/actions/**'
   pull_request:
-    branches:
-      - main
     paths:
       - 'frontend/**'
       - 'backend/**'

@@ -41,7 +41,6 @@ export function useCardinalityChangeRule({
         { requestPolicy: 'network-only' },
       );
 
-      // torn down mid-check: there is no form left to keep from saving
       if (!result) return true;
 
       const count = result.data!.attributes_by_pk!.duplicated_entities_count!;

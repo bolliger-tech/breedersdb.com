@@ -68,7 +68,6 @@ export function useAncestryCycleRule({
         { requestPolicy: 'network-only' },
       );
 
-      // torn down mid-check: there is no form left to keep from saving
       if (!result) return true;
 
       // deleted meanwhile (e.g. in another tab): there are no descendants left

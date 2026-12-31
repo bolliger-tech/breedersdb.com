@@ -69,7 +69,6 @@ export function useValidationRuleChangeRule({
         { requestPolicy: 'network-only' },
       );
 
-      // torn down mid-check: there is no form left to keep from saving
       if (!result) return true;
 
       const count =

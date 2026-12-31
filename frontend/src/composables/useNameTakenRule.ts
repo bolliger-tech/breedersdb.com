@@ -71,7 +71,6 @@ export function useNameTakenRule({
       requestPolicy: 'cache-and-network',
     });
 
-    // Torn down mid-check: there is no form left to keep from saving.
     if (!result) return null;
 
     const { data } = result;

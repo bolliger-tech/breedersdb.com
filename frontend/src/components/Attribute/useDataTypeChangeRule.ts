@@ -40,7 +40,6 @@ export function useDataTypeChangeRule({
         { requestPolicy: 'network-only' },
       );
 
-      // torn down mid-check: there is no form left to keep from saving
       if (!result) return true;
 
       const count = result.data!.attribution_values_aggregate.aggregate!.count;

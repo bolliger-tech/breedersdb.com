@@ -1,8 +1,9 @@
-import { beforeEach, describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { LocalStorage, QCard } from 'quasar';
 import { makeSubject } from 'wonka';
 import AttributionAddForm from './AttributionAddForm.vue';
+import AttributionAddRepeatCounter from './AttributionAddRepeatCounter.vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import type { AttributeCardinalities } from 'src/graphql';
 import {
@@ -11,8 +12,10 @@ import {
   getButton,
   getField,
   makeAttribute,
+  mockConsoleError,
   mountAttributionAddForm,
   urqlFailure,
+  urqlResp,
   type MockQuery,
 } from 'src/utils/testHelpers';
 
@@ -22,10 +25,14 @@ async function mountForm({
   cardinality,
   existingValues,
   requiredAttribute,
+  repeatTarget = 1,
+  editId,
 }: {
   cardinality: AttributeCardinalities;
   existingValues?: MockQuery;
   requiredAttribute?: ReturnType<typeof makeAttribute>;
+  repeatTarget?: number;
+  editId?: number;
 }) {
   const attribute = makeAttribute({ cardinality });
   const { wrapper, save, executeMutation } = await mountAttributionAddForm(
@@ -53,7 +60,8 @@ async function mountForm({
         values: {},
         date: '2026-01-01',
         author: 'Tester',
-        repeatTarget: 1,
+        repeatTarget,
+        editId,
         edit: () => {},
       },
       ...(existingValues && {
@@ -70,6 +78,9 @@ async function mountForm({
       await flushPromises();
     },
     field: getField(wrapper, attribute.name),
+    savedEvents: () =>
+      wrapper.getComponent(AttributionAddForm).emitted('saved'),
+    counter: () => wrapper.getComponent(AttributionAddRepeatCounter).text(),
     save,
     executeMutation,
   };
@@ -142,5 +153,61 @@ describe('AttributionAddForm', () => {
     await save();
     await clickInDialog('Save Anyway');
     expect(executeMutation).toHaveBeenCalledOnce();
+  });
+
+  it('does not count an attribution that could not be saved', async () => {
+    mockConsoleError();
+    const { field, save, counter, executeMutation } = await mountForm({
+      cardinality: 'REPEATABLE',
+      repeatTarget: 3,
+    });
+    executeMutation.mockImplementation(urqlFailure());
+    await field.get('input[type="number"]').setValue('42');
+    await save();
+
+    expect(executeMutation).toHaveBeenCalledOnce();
+    expect(counter()).toBe('0\u00a0/\u00a03');
+    expect(LocalStorage.getItem('breedersdb-attribute-repeat-count')).toEqual(
+      [],
+    );
+  });
+
+  it('counts an attribution once it is saved after a failed attempt', async () => {
+    mockConsoleError();
+    const options = { cardinality: 'REPEATABLE', repeatTarget: 3 } as const;
+    const { field, save, savedEvents, executeMutation } =
+      await mountForm(options);
+    executeMutation.mockImplementationOnce(urqlFailure());
+    executeMutation.mockImplementationOnce(
+      urqlResp({ insert_attributions_one: { id: 30 } }),
+    );
+    await field.get('input[type="number"]').setValue('42');
+    await save();
+    await save();
+    await vi.waitFor(() => expect(savedEvents()).toEqual([[1]]));
+
+    // the saved form shows its progress in place of the counter
+    const { counter } = await mountForm(options);
+    expect(counter()).toBe('1\u00a0/\u00a03');
+  });
+
+  it('does not count a saved edit', async () => {
+    const { field, save, counter, savedEvents, executeMutation } =
+      await mountForm({
+        cardinality: 'REPEATABLE',
+        repeatTarget: 3,
+        editId: 30,
+      });
+    executeMutation.mockImplementation(
+      urqlResp({
+        delete_attribution_values: { affected_rows: 1 },
+        insert_attribution_values: { affected_rows: 1 },
+      }),
+    );
+    await field.get('input[type="number"]').setValue('42');
+    await save();
+    await vi.waitFor(() => expect(savedEvents()).toEqual([[0]]));
+
+    expect(counter()).toBe('0\u00a0/\u00a03');
   });
 });

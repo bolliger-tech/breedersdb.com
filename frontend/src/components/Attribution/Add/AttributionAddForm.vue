@@ -80,6 +80,7 @@ import { useMutation, useQuery, type CombinedError } from '@urql/vue';
 import { AttributableEntities } from 'src/components/Attribution/attributableEntities';
 import { ref, computed, nextTick } from 'vue';
 import { useQuasar } from 'quasar';
+import { v7 as uuidv7 } from 'uuid';
 import { useI18n } from 'src/composables/useI18n';
 import { useEntityForm, type InputRef } from 'src/composables/useEntityForm';
 import { useRepeatCounter } from './useRepeatCounter';
@@ -349,8 +350,23 @@ const { validate } = useEntityForm({
   initialData: props.values,
 });
 
+// The client sends the mutation again if its response gets lost, and so does the
+// user by saving again. All attempts share this ID, so they save one
+// attribution. Each new attribution mounts a new form and thus gets a new ID.
+const offlineId = uuidv7();
+
+// Repeating it with the same offline ID gives the same result:
+// 1. `lock` creates the attribution, or waits for an unfinished earlier attempt
+//    and locks its attribution. Without it, the delete does not see the values
+//    of an unfinished attempt, and they are recorded twice.
+// 2. The delete removes the values of an earlier attempt. `on_conflict` can't
+//    replace them, because the check for unique attributes runs before it.
+// 3. The last step adds the values.
+// Hasura returns no row for an existing attribution if `update_columns` is
+// empty.
 const insertMutation = graphql(`
   mutation InsertAttributions(
+    $offlineId: uuid!
     $formId: Int!
     $author: citext!
     $dateAttributed: date!
@@ -360,8 +376,32 @@ const insertMutation = graphql(`
     $plantId: Int
     $attributionValues: [attribution_values_insert_input!]!
   ) {
+    lock: insert_attributions_one(
+      object: {
+        offline_id: $offlineId
+        attribution_form_id: $formId
+        author: $author
+        date_attributed: $dateAttributed
+        lot_id: $lotId
+        cultivar_id: $cultivarId
+        plant_group_id: $plantGroupId
+        plant_id: $plantId
+      }
+      on_conflict: {
+        constraint: attributions_offline_id_key
+        update_columns: [author, date_attributed]
+      }
+    ) {
+      id
+    }
+    delete_attribution_values(
+      where: { attribution: { offline_id: { _eq: $offlineId } } }
+    ) {
+      affected_rows
+    }
     insert_attributions_one(
       object: {
+        offline_id: $offlineId
         attribution_form_id: $formId
         author: $author
         date_attributed: $dateAttributed
@@ -370,6 +410,10 @@ const insertMutation = graphql(`
         plant_group_id: $plantGroupId
         plant_id: $plantId
         attribution_values: { data: $attributionValues }
+      }
+      on_conflict: {
+        constraint: attributions_offline_id_key
+        update_columns: [author, date_attributed]
       }
     ) {
       id
@@ -387,6 +431,7 @@ const {
 function saveInsert(attributions: AttributionValue[]) {
   return urqlInsert.executeMutation(
     {
+      offlineId,
       formId: props.formId,
       author: props.author,
       dateAttributed: props.date,

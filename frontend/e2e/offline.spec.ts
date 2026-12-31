@@ -15,7 +15,7 @@ function collectUnexpectedErrors(context: BrowserContext) {
   context.on('console', (msg) => {
     if (
       msg.type() === 'error' &&
-      !/net::ERR_INTERNET_DISCONNECTED|\[Network\] Failed to fetch/.test(
+      !/net::ERR_(INTERNET_DISCONNECTED|CONNECTION_RESET)|\[Network\] Failed to fetch/.test(
         msg.text(),
       )
     )
@@ -54,6 +54,49 @@ test('a failed save offline tells the user and keeps the entered value', async (
 
   await page.goto(`/#/cultivars/${cultivar.id}`);
   await expect(page.locator('.q-dialog')).toContainText(value);
+  expect(unexpectedErrors).toEqual([]);
+});
+
+test('an attribution is recorded once if the response of the save is lost', async ({
+  page,
+  context,
+  seed,
+}) => {
+  const unexpectedErrors = collectUnexpectedErrors(context);
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  const responses: unknown[] = [];
+  await page.route('**/v1/graphql', async (route) => {
+    if (route.request().postDataJSON()?.operationName !== 'InsertAttributions')
+      return route.fallback();
+    const response = await route.fetch(); // the server saves
+    responses.push(await response.json());
+    if (responses.length === 1) return route.abort('connectionreset');
+    return route.fulfill({ response });
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  const input = formField(page, attribute.name).locator('textarea');
+  await input.fill('recorded once');
+  await saveAttribution(page);
+  // the server has handled both attempts
+  expect(responses).toHaveLength(2);
+  for (const response of responses)
+    expect(response).not.toHaveProperty('errors');
+
+  await page
+    .locator('.q-notification')
+    .getByRole('button', { name: 'Edit' })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Delete Attribution' }),
+  ).toBeVisible();
+  await expect(input).toHaveValue('recorded once');
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  const row = listRow(page, attribute.name);
+  await expect(row).toHaveText(/recorded once/);
   expect(unexpectedErrors).toEqual([]);
 });
 

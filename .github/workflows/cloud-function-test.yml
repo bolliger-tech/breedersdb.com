@@ -10,8 +10,6 @@ on:
       - '.github/workflows/cloud-function-test.yml'
       - '.github/actions/**'
   pull_request:
-    branches:
-      - main
     paths:
       - 'cloud-function/**'
       - '!**/*.md'

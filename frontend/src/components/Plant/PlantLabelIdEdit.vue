@@ -9,13 +9,12 @@
     :hint="t('plants.hints.labelId')"
     debounce="300"
     :loading="fetching"
-    :error="labelIdIsNotUnique"
     reactive-rules
     required
     trim
     @blur="paddLabelId"
   >
-    <template v-if="labelIdIsNotUnique" #error>
+    <template v-if="nextFreeLabelId" #error>
       <i18n-t
         keypath="plants.errors.labelIdNextFree"
         :values="{ labelId: nextFreeLabelId }"
@@ -25,7 +24,7 @@
           <button
             v-ripple
             class="text-negative bg-transparent no-border cursor-pointer q-pa-none plant-label-id-next-free-button"
-            @click="() => (labelId = nextFreeLabelId || '')"
+            @click="() => (labelId = nextFreeLabelId!)"
           >
             {{ nextFreeLabelId }}
           </button>
@@ -42,7 +41,7 @@ import { computed, ref } from 'vue';
 import { watch } from 'vue';
 import { nextTick } from 'vue';
 import { graphql } from 'src/graphql';
-import { useQuery } from '@urql/vue';
+import { useOneShotQuery } from 'src/composables/useOneShotQuery';
 import type { ValidationRule } from 'quasar';
 import { plantLabelIdUtils } from 'src/utils/labelIdUtils';
 import { focusInView } from 'src/utils/focusInView';
@@ -89,17 +88,15 @@ const uniqueQuery = graphql(`
   }
 `);
 
-const queryVariables = ref({
-  label_id: plantLabelIdUtils.zeroFill(labelId.value),
-});
-const { fetching, ...urql } = useQuery({
-  query: uniqueQuery,
-  variables: queryVariables,
-  pause: true,
-  context: { additionalTypenames: ['plants'] },
-});
+const { query: queryOnce, fetching } = useOneShotQuery();
 
-const nextFreeLabelId = ref<string | null>(null);
+// One entry per taken label ID, so that the message always belongs to the
+// current value, even if an older check answers last.
+const nextFreeByTakenLabelId = ref<Record<string, string>>({});
+const nextFreeLabelId = computed(
+  () => nextFreeByTakenLabelId.value[plantLabelIdUtils.zeroFill(labelId.value)],
+);
+
 async function uniqueRule(newLabelId: string) {
   if (
     !newLabelId ||
@@ -111,34 +108,33 @@ async function uniqueRule(newLabelId: string) {
 
   // check if the label id is unique in the database
   // if not, the next free label id is returned
-  queryVariables.value.label_id = newLabelId;
-  await nextTick(); // wait for the refs to be updated
-  const { data, error } = await urql.executeQuery();
-
-  if (error.value || !data.value) {
-    console.error(error.value || new Error('No data returned'));
+  let result;
+  try {
+    result = await queryOnce(
+      uniqueQuery,
+      { label_id: newLabelId },
+      {
+        additionalTypenames: ['plants'],
+        // someone else can take or free the label ID at any time
+        requestPolicy: 'cache-and-network',
+      },
+    );
+  } catch {
+    // useOneShotQuery has logged the error
     return t('plants.errors.labelIdQueryError');
   }
 
-  nextFreeLabelId.value =
-    data.value.plants_next_free_label_id[0]?.label_id ?? null;
+  // The form was closed during the check. A pending save must not continue with
+  // an unchecked label ID.
+  if (!result) return false;
 
-  // we use "external validation" in combination with the "error" slot for this.
-  // to ignore "internal validation", we always return true here.
-  //
-  // @see labelIdIsNotUnique for the external validation
-  // @link https://quasar.dev/vue-components/input#external-validation
-  return true;
+  const nextFree = result.data!.plants_next_free_label_id[0]!.label_id;
+  if (nextFree === newLabelId) return true;
+
+  nextFreeByTakenLabelId.value[newLabelId] = nextFree;
+  // without a message, the input shows the "error" slot
+  return false;
 }
-
-const labelIdIsNotUnique = computed(() => {
-  return (
-    !!labelId.value &&
-    !plantLabelIdUtils.isPrefixed(labelId.value) &&
-    !!nextFreeLabelId.value &&
-    nextFreeLabelId.value !== plantLabelIdUtils.zeroFill(labelId.value)
-  );
-});
 
 const rules = computed(() => {
   const rules: ValidationRule[] = [

@@ -662,13 +662,17 @@ describe('password reset flow', () => {
     return messages[0]?.ID;
   }
 
-  async function requestResetToken() {
+  async function requestResetToken(headers?: HeadersInit) {
     // mailpit keeps the mails of earlier runs
     const previousMailId = await getLatestMailId();
-    const { data } = await postOrFail({
-      query: sendPasswordResetMailMutation,
-      variables: { email: user1.email },
-    });
+    const { data } = await postOrFail(
+      {
+        query: sendPasswordResetMailMutation,
+        variables: { email: user1.email },
+        operationName: 'SendPasswordResetMail',
+      },
+      headers,
+    );
     expect(data.SendPasswordResetMail.id).toBe(user1Id);
 
     let mailId = await getLatestMailId();
@@ -735,6 +739,35 @@ describe('password reset flow', () => {
         variables: { email: 'tester@breedersdb.com' },
       });
       expectError(json, 404, 'Not Found: User not found');
+    });
+  });
+
+  describe('with the cookie of a revoked session', () => {
+    let revokedSession: { Cookie: string };
+
+    beforeAll(async () => {
+      revokedSession = { Cookie: await signIn(user1.email, user1.password) };
+      await postOrFail({ query: signOutMutation }, revokedSession);
+      await expectAccessDenied(revokedSession);
+    });
+
+    test('sends the password reset mail', async () => {
+      await requestResetToken(revokedSession);
+    });
+
+    test('sets the new password', async () => {
+      await postOrFail(
+        {
+          query: resetPasswordMutation,
+          variables: {
+            token: await signResetToken({}),
+            password: user1.password2,
+          },
+          operationName: 'ResetPassword',
+        },
+        revokedSession,
+      );
+      await signIn(user1.email, user1.password2);
     });
   });
 

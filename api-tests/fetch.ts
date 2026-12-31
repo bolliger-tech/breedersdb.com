@@ -13,6 +13,7 @@ export const adminHeaders = {
 type GraphQLRequest = {
   query: string;
   variables?: Record<string, unknown>;
+  operationName?: string;
 };
 
 export async function postRaw(

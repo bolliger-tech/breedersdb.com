@@ -8,13 +8,12 @@ import {
   mockQueries,
   mount,
   startValidation,
+  waitPromise,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
-const TAKEN_MESSAGE = 'Label ID is already in use. Next free label ID is ';
-
-type Response =
+type CheckResponse =
   | { data: { plants_next_free_label_id: { label_id: string }[] } }
   | { error: CombinedError };
 
@@ -22,7 +21,7 @@ type Response =
 function mountLabelIdEdit(props: Record<string, unknown> = {}) {
   const checks: {
     labelId: unknown;
-    respond: (response: Response) => Promise<void>;
+    respond: (response: CheckResponse) => Promise<void>;
   }[] = [];
 
   const wrapper = mount(PlantLabelIdEdit, {
@@ -37,7 +36,7 @@ function mountLabelIdEdit(props: Record<string, unknown> = {}) {
     urqlMock: {
       executeQuery: mockQueries({
         NextFreeLabelId: (request) => {
-          const response = makeSubject<Response>();
+          const response = makeSubject<CheckResponse>();
           checks.push({
             labelId: (request.variables as { label_id: unknown }).label_id,
             respond: async (result) => {
@@ -58,14 +57,14 @@ function mountLabelIdEdit(props: Record<string, unknown> = {}) {
     enter: async (modelValue: string) => {
       await wrapper.setProps({ modelValue });
       // Quasar starts the validation of a changed value in a timeout
-      await new Promise((resolve) => setTimeout(resolve));
+      await waitPromise(0);
       await flushPromises();
     },
     validate: () => startValidation(wrapper),
   };
 }
 
-function nextFree(labelId: string): Response {
+function nextFree(labelId: string): CheckResponse {
   return { data: { plants_next_free_label_id: [{ label_id: labelId }] } };
 }
 
@@ -88,12 +87,16 @@ describe('PlantLabelIdEdit', () => {
 
     await enter('00000005');
     await checks[0]!.respond(nextFree('00000007'));
-    expect(wrapper.text()).toContain(TAKEN_MESSAGE + '00000007');
+    expect(wrapper.text()).toContain(
+      'Label ID is already in use. Next free label ID is 00000007',
+    );
 
     const taken = await validate();
     await checks[1]!.respond(nextFree('00000007'));
     expect(taken.result).toBe(false);
-    expect(wrapper.text()).toContain(TAKEN_MESSAGE + '00000007');
+    expect(wrapper.text()).toContain(
+      'Label ID is already in use. Next free label ID is 00000007',
+    );
 
     await wrapper.get('.plant-label-id-next-free-button').trigger('click');
     expect(wrapper.get('input').element.value).toBe('00000007');
@@ -105,7 +108,7 @@ describe('PlantLabelIdEdit', () => {
       await respond(nextFree('00000007'));
     }
     expect(free.result).toBe(true);
-    expect(wrapper.text()).not.toContain(TAKEN_MESSAGE);
+    expect(wrapper.text()).not.toContain('Label ID is already in use');
   });
 
   it.each([
@@ -126,7 +129,11 @@ describe('PlantLabelIdEdit', () => {
 
       await checks[1]!.respond(nextFree(nextFreeForCurrent));
       const text = wrapper.text();
-      expect(text.includes(TAKEN_MESSAGE + '00000006')).toBe(!isValid);
+      expect(
+        text.includes(
+          'Label ID is already in use. Next free label ID is 00000006',
+        ),
+      ).toBe(!isValid);
 
       await checks[0]!.respond(nextFree('00000004'));
       expect(current.result).toBe(isValid);
@@ -148,7 +155,7 @@ describe('PlantLabelIdEdit', () => {
     expect(wrapper.text()).toContain('Failed to check if label ID is unique');
   });
 
-  it('ends a check without an error if the form is closed', async () => {
+  it('stops the save without an error if the form is closed during the check', async () => {
     const { wrapper, checks, validate } = mountLabelIdEdit({
       modelValue: '00000005',
     });
@@ -158,7 +165,7 @@ describe('PlantLabelIdEdit', () => {
     wrapper.unmount();
     await flushPromises();
 
-    expect(validation.result).toBe(true);
+    expect(validation.result).toBe(false);
   });
 
   it.each([

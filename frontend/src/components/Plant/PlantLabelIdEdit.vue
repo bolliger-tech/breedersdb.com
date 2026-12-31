@@ -90,11 +90,11 @@ const uniqueQuery = graphql(`
 
 const { query: queryOnce, fetching } = useOneShotQuery();
 
-// Keyed by the taken label ID, so that the message always belongs to the
+// One entry per taken label ID, so that the message always belongs to the
 // current value, even if an older check answers last.
-const nextFreeLabelIds = ref<Record<string, string>>({});
+const nextFreeByTakenLabelId = ref<Record<string, string>>({});
 const nextFreeLabelId = computed(
-  () => nextFreeLabelIds.value[plantLabelIdUtils.zeroFill(labelId.value)],
+  () => nextFreeByTakenLabelId.value[plantLabelIdUtils.zeroFill(labelId.value)],
 );
 
 async function uniqueRule(newLabelId: string) {
@@ -124,13 +124,14 @@ async function uniqueRule(newLabelId: string) {
     return t('plants.errors.labelIdQueryError');
   }
 
-  // Torn down mid-check: there is no form left to keep from saving.
-  if (!result) return true;
+  // The form was closed during the check. A pending save must not continue with
+  // an unchecked label ID.
+  if (!result) return false;
 
   const nextFree = result.data!.plants_next_free_label_id[0]!.label_id;
   if (nextFree === newLabelId) return true;
 
-  nextFreeLabelIds.value[newLabelId] = nextFree;
+  nextFreeByTakenLabelId.value[newLabelId] = nextFree;
   // without a message, the input shows the "error" slot
   return false;
 }

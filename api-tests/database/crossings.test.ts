@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -860,4 +860,50 @@ test('crossing name can be updated without conflicts', async () => {
   });
 
   expect(updated.data.update_crossings_by_pk.name).toBe('Updated');
+});
+
+describe('name', () => {
+  const updateName = async (name: string) => {
+    const inserted = await postOrFail({
+      query: insertMutation,
+      variables: { name: 'Abcd' },
+    });
+    return post({
+      query: /* GraphQL */ `
+        mutation UpdateCrossing($id: Int!, $name: citext!) {
+          update_crossings_by_pk(
+            pk_columns: { id: $id }
+            _set: { name: $name }
+          ) {
+            name
+          }
+        }
+      `,
+      variables: { id: inserted.data.insert_crossings_one.id, name },
+    });
+  };
+
+  test('refuses non-ASCII digits', async () => {
+    const inserted = await post({
+      query: insertMutation,
+      variables: { name: 'x٣' },
+    });
+    expect(inserted.errors?.[0].message).toContain('crossings_name_check');
+
+    const updated = await updateName('x٣');
+    expect(updated.errors?.[0].message).toContain('crossings_name_check');
+  });
+
+  test('insert accepts non-ASCII letters, dash and underscore', async () => {
+    const { data } = await postOrFail({
+      query: insertMutation,
+      variables: { name: 'Äé_-1' },
+    });
+    expect(data.insert_crossings_one.name).toBe('Äé_-1');
+  });
+
+  test('update accepts non-ASCII letters, dash and underscore', async () => {
+    const { data } = await updateName('Äé_-1');
+    expect(data.update_crossings_by_pk.name).toBe('Äé_-1');
+  });
 });

@@ -1031,6 +1031,64 @@ test('2024-07-32 is not a valid default value for DATE', async () => {
   expect(resp.errors[0].message).toMatch('date/time field value out of range:');
 });
 
+describe('the range of the default value for DATE', () => {
+  const insertDefault = (default_value: string | null) =>
+    post({
+      query: insertMutation,
+      variables: {
+        name: 'Attribution Attribute 1',
+        data_type: 'DATE',
+        attribute_type: 'OBSERVATION',
+        default_value,
+      },
+    });
+
+  const updateDefault = async (default_value: string) => {
+    const inserted = await insertDefault(null);
+    return post({
+      query: /* GraphQL */ `
+        mutation UpdateDefaultValue($id: Int!, $default_value: jsonb) {
+          update_attributes_by_pk(
+            pk_columns: { id: $id }
+            _set: { default_value: $default_value }
+          ) {
+            default_value
+          }
+        }
+      `,
+      variables: { id: inserted.data.insert_attributes_one.id, default_value },
+    });
+  };
+
+  test.each(['1899-12-31', '2101-01-01', 'infinity'])(
+    'refuses %s',
+    async (date) => {
+      const message =
+        'The default value must be a date between 1900-01-01 and 2100-12-31.';
+
+      const inserted = await insertDefault(date);
+      expect(inserted.errors?.[0].extensions.internal.error.message).toBe(
+        message,
+      );
+
+      const updated = await updateDefault(date);
+      expect(updated.errors?.[0].extensions.internal.error.message).toBe(
+        message,
+      );
+    },
+  );
+
+  test.each(['1900-01-01', '2100-12-31'])('insert accepts %s', async (date) => {
+    const { data } = await insertDefault(date);
+    expect(data.insert_attributes_one.default_value).toBe(date);
+  });
+
+  test.each(['1900-01-01', '2100-12-31'])('update accepts %s', async (date) => {
+    const { data } = await updateDefault(date);
+    expect(data.update_attributes_by_pk.default_value).toBe(date);
+  });
+});
+
 test('false is a valid default value for BOOLEAN', async () => {
   const resp = await postOrFail({
     query: insertMutation,

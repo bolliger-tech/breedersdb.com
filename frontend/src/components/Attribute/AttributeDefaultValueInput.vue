@@ -18,6 +18,7 @@
       v-model="dateModelValue"
       first-day-of-week="1"
       mask="YYYY-MM-DD"
+      v-bind="DATE_PICKER_RANGE"
       minimal
     />
   </BaseInputLabel>
@@ -45,6 +46,7 @@ import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { computed } from 'vue';
 import type { InputRef } from 'src/composables/useEntityForm';
 import { isValidFloat, isValidInteger } from 'src/utils/validationUtils';
+import { DATE_PICKER_RANGE } from 'src/utils/dateUtils';
 
 export interface AttributeLegendInputProps {
   dataType: AttributeDataTypes;

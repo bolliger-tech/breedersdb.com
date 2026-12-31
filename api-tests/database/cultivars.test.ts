@@ -1,4 +1,4 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
 import { iso8601dateRegex } from '../utils';
 
@@ -844,4 +844,144 @@ test('cultivar name_override can be updated without conflicts', async () => {
   });
 
   expect(updated.data.update_cultivars_by_pk.name_override).toBe('UpdOvr2');
+});
+
+describe('allowed characters', () => {
+  const insertBreedersCultivar = (columns: object) =>
+    post({
+      query: insertMutation,
+      variables: {
+        crossing_name: 'Abcd',
+        lot_name_segment: '24A',
+        name_segment: '001',
+        ...columns,
+      },
+    });
+
+  const insertVariety = (name_segment: string) =>
+    post({
+      query: insertMutation,
+      variables: {
+        crossing_name: 'APPLE',
+        orchard_name: 'Orchard 2',
+        lot_name_segment: '000',
+        name_segment,
+        is_variety: true,
+      },
+    });
+
+  const updateCultivar = (id: number, changes: object) =>
+    post({
+      query: /* GraphQL */ `
+        mutation UpdateCultivar($id: Int!, $changes: cultivars_set_input!) {
+          update_cultivars_by_pk(pk_columns: { id: $id }, _set: $changes) {
+            name_segment
+            acronym
+            is_variety
+          }
+        }
+      `,
+      variables: { id, changes },
+    });
+
+  const updateBreedersCultivar = async (changes: object) => {
+    const { data } = await insertBreedersCultivar({ name_segment: '999' });
+    return updateCultivar(
+      data.insert_crossings_one.lots[0].cultivars[0].id,
+      changes,
+    );
+  };
+
+  test.each(['gala', '1', '0001', '٠٠١'])(
+    "refuses the name_segment %s for a breeder's cultivar",
+    async (name_segment) => {
+      const inserted = await insertBreedersCultivar({ name_segment });
+      expect(inserted.errors?.[0].message).toContain(
+        'cultivars_name_segment_check',
+      );
+
+      const updated = await updateBreedersCultivar({ name_segment });
+      expect(updated.errors?.[0].message).toContain(
+        'cultivars_name_segment_check',
+      );
+    },
+  );
+
+  test("accepts the name_segment 001 for a breeder's cultivar on update", async () => {
+    const { data } = await updateBreedersCultivar({ name_segment: '001' });
+    expect(data.update_cultivars_by_pk.name_segment).toBe('001');
+  });
+
+  test.each(['gala', 'Müller-1', 'a_b'])(
+    'accepts the name_segment %s for a variety',
+    async (name_segment) => {
+      const { data } = await insertVariety(name_segment);
+      expect(data.insert_crossings_one.lots[0].cultivars[0].name_segment).toBe(
+        name_segment,
+      );
+    },
+  );
+
+  test('refuses non-ASCII digits in the name_segment of a variety', async () => {
+    const { errors } = await insertVariety('x٣');
+    expect(errors?.[0].message).toContain('cultivars_name_segment_check');
+  });
+
+  test("a variety that moves into the lot of a breeder's crossing needs 3 digits", async () => {
+    const variety = await insertVariety('gala');
+    const { id } = variety.data.insert_crossings_one.lots[0].cultivars[0];
+    const breeders = await insertBreedersCultivar({});
+    const lot_id = breeders.data.insert_crossings_one.lots[0].id;
+
+    const refused = await updateCultivar(id, { lot_id });
+    expect(refused.errors?.[0].message).toContain(
+      'cultivars_name_segment_check',
+    );
+
+    const accepted = await updateCultivar(id, { lot_id, name_segment: '002' });
+    expect(accepted.data.update_cultivars_by_pk).toMatchObject({
+      name_segment: '002',
+      is_variety: false,
+    });
+  });
+
+  test("a crossing can't stop being a variety if the name_segment of a cultivar isn't 3 digits", async () => {
+    const variety = await insertVariety('gala');
+
+    const { errors } = await post({
+      query: /* GraphQL */ `
+        mutation UpdateCrossing($id: Int!) {
+          update_crossings_by_pk(
+            pk_columns: { id: $id }
+            _set: { is_variety: false }
+          ) {
+            id
+          }
+        }
+      `,
+      variables: { id: variety.data.insert_crossings_one.id },
+    });
+
+    expect(errors?.[0].message).toContain('cultivars_name_segment_check');
+  });
+
+  test('refuses non-ASCII digits in the acronym', async () => {
+    const inserted = await insertBreedersCultivar({ acronym: 'x٣' });
+    expect(inserted.errors?.[0].message).toContain('cultivars_acronym_check');
+
+    const updated = await updateBreedersCultivar({ acronym: 'x٣' });
+    expect(updated.errors?.[0].message).toContain('cultivars_acronym_check');
+  });
+
+  test('insert accepts non-ASCII letters, dash and underscore in the acronym', async () => {
+    const { data } = await insertBreedersCultivar({ acronym: 'Äé_-1' });
+    expect(data.insert_crossings_one.lots[0].cultivars[0].acronym).toBe(
+      'Äé_-1',
+    );
+  });
+
+  test('update accepts non-ASCII letters, dash and underscore in the acronym', async () => {
+    const { data } = await updateBreedersCultivar({ acronym: 'Äé_-1' });
+    expect(data.update_cultivars_by_pk.acronym).toBe('Äé_-1');
+  });
 });

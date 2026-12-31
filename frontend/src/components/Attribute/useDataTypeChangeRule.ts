@@ -2,9 +2,8 @@ import { graphql, type AttributeDataTypes } from 'src/graphql';
 import { useI18n } from 'src/composables/useI18n';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
 
-// The data type can't be changed once the attribute has values. The database
-// enforces this too, but its message doesn't reach the user in production, so
-// check it upfront.
+// The data type can't be changed once the attribute has values. Check it
+// upfront, so that the user sees a clear message instead of a failed save.
 export function useDataTypeChangeRule({
   attributeId,
   initialDataType,

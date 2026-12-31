@@ -116,6 +116,6 @@ describe('AttributeDataTypeSelect', () => {
 
     select.unmount();
     await flushPromises();
-    expect(validation.result).not.toBe('pending');
+    expect(validation.result).toBe(true);
   });
 });

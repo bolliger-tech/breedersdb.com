@@ -662,7 +662,7 @@ describe('password reset flow', () => {
     return messages[0]?.ID;
   }
 
-  async function requestResetToken(headers?: HeadersInit) {
+  async function requestResetMail(headers?: HeadersInit) {
     // mailpit keeps the mails of earlier runs
     const previousMailId = await getLatestMailId();
     const { data } = await postOrFail(
@@ -685,7 +685,15 @@ describe('password reset flow', () => {
     }
 
     const resp = await fetch(`${config.MAILPIT_URL}/api/v1/message/${mailId}`);
-    const { Text } = (await resp.json()) as { Text: string };
+    return (await resp.json()) as {
+      Subject: string;
+      Text: string;
+      HTML: string;
+    };
+  }
+
+  async function requestResetToken(headers?: HeadersInit) {
+    const { Text } = await requestResetMail(headers);
     const token = Text.match(/token=([\w.-]+)/)?.[1];
     if (!token) {
       throw new Error('No token in the password reset mail');
@@ -739,6 +747,60 @@ describe('password reset flow', () => {
         variables: { email: 'tester@breedersdb.com' },
       });
       expectError(json, 404, 'Not Found: User not found');
+    });
+
+    const english = {
+      subject: 'Your Password Reset Request for BreedersDB',
+      text: 'Hi,\n\nFollow this link to reset your password: LINK\n\nIf you did not request a password reset, please ignore this email.\n\nHave an excellent day,\nBreedersDB',
+      html: '<p>Hi,</p><p>Click the following link to reset your password: <a href="LINK">LINK</a></p><p>If you did not request a password reset, please ignore this email.</p><p>Have an excellent day,<br />BreedersDB</p>',
+    };
+    const german = {
+      subject: 'Deine Anfrage zum Zurücksetzen des Passworts für BreedersDB',
+      text: 'Hallo\n\nÖffne diesen Link, um dein Passwort zurückzusetzen: LINK\n\nFalls du das Zurücksetzen des Passworts nicht angefordert hast, ignoriere bitte diese E-Mail.\n\nEinen schönen Tag wünscht dir\nBreedersDB',
+      html: '<p>Hallo</p><p>Klicke auf den folgenden Link, um dein Passwort zurückzusetzen: <a href="LINK">LINK</a></p><p>Falls du das Zurücksetzen des Passworts nicht angefordert hast, ignoriere bitte diese E-Mail.</p><p>Einen schönen Tag wünscht dir<br />BreedersDB</p>',
+    };
+
+    test.each([
+      ['de-CH', german],
+      ['en-US', english],
+      ['xx-XX', english],
+    ])('mail for the locale %s', async (locale, expected) => {
+      await postOrFail(
+        {
+          query: /* GraphQL */ `
+            mutation SetLocale($id: Int!, $locale: String!) {
+              update_users_by_pk(
+                pk_columns: { id: $id }
+                _set: { locale: $locale }
+              ) {
+                id
+              }
+            }
+          `,
+          variables: { id: user1Id, locale },
+        },
+        adminHeaders,
+      );
+
+      const mail = await requestResetMail();
+      const [link, token] =
+        mail.Text.match(/https?:\/\/\S+\/#\/reset-password\?token=([\w.-]+)/) ??
+        [];
+      if (!link) {
+        throw new Error('No link in the password reset mail');
+      }
+
+      expect({
+        subject: mail.Subject,
+        text: mail.Text.replaceAll('\r\n', '\n').replace(link, 'LINK').trim(),
+        html: mail.HTML.replaceAll(link, 'LINK').trim(),
+      }).toEqual(expected);
+
+      const reset = await postOrFail({
+        query: resetPasswordMutation,
+        variables: { token, password: user1.password },
+      });
+      expect(reset.data.ResetPassword.id).toBe(user1Id);
     });
   });
 

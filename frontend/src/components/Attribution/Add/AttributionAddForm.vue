@@ -186,6 +186,11 @@ const attributedEntityName = computed(() =>
     : props.entity.data.display_name,
 );
 
+// The client sends the insert mutation again if its response gets lost, and so
+// does the user by saving again. All attempts share this ID, so they save one
+// attribution. Each new attribution mounts a new form and thus gets a new ID.
+const offlineId = uuidv7();
+
 const uniqueAttributeIds = computed<number[]>((previous) => {
   const ids = attributeInputs.value
     .filter((field) => field.attribute.cardinality !== 'REPEATABLE')
@@ -231,6 +236,10 @@ const {
     where: {
       attribute_id: { _in: uniqueAttributeIds.value },
       [entityIdColumn.value]: { _eq: props.entity.data.id },
+      // A save with a lost response may have recorded values. They don't
+      // collide, because the next attempt replaces them. If they did, their
+      // inputs would be locked and the next attempt would delete them.
+      _not: { attribution: { offline_id: { _eq: offlineId } } },
     },
   })),
   pause: computed(() => uniqueAttributeIds.value.length === 0),
@@ -349,11 +358,6 @@ const { validate } = useEntityForm({
   data: attributionValues,
   initialData: props.values,
 });
-
-// The client sends the mutation again if its response gets lost, and so does the
-// user by saving again. All attempts share this ID, so they save one
-// attribution. Each new attribution mounts a new form and thus gets a new ID.
-const offlineId = uuidv7();
 
 // Repeating it with the same offline ID gives the same result:
 // 1. `lock` creates the attribution, or waits for an unfinished earlier attempt

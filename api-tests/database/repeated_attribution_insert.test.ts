@@ -2,9 +2,13 @@ import { test, expect, beforeEach, afterEach, describe } from 'bun:test';
 import { SQL, randomUUIDv7 } from 'bun';
 import { postOrFail } from '../fetch';
 
-// The client sends a mutation again if its response gets lost. This is the
-// mutation of the frontend that saves a new attribution, reduced to one kind
-// of attributed entity. Its three steps must stay the same as there.
+// Saves a new attribution so that a client can safely send the mutation again
+// if it does not know whether the first one was handled:
+// 1. `lock` creates the attribution, or waits for the transaction of an earlier
+//    run and locks its attribution. Only then does the delete see its values.
+// 2. The delete removes the values of an earlier run, because the cardinality
+//    trigger of attribution_values runs before `on_conflict`.
+// 3. The last step adds the values.
 const insertMutation = /* GraphQL */ `
   mutation InsertAttributions(
     $offlineId: uuid!

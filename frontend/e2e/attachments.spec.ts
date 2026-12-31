@@ -1,6 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { saveAttribution, walkToForm } from './support/attribute-flow';
+import {
+  editSavedAttribution,
+  saveAttribution,
+  walkToForm,
+} from './support/attribute-flow';
 import {
   escapeRegExp,
   expectDialogClosed,
@@ -244,10 +248,7 @@ test('editing an attribution in the form keeps its attachment', async ({
 
   // the toast's edit action reopens the attribution in the form, which
   // saves by deleting and re-inserting all values
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   const field = formField(page, attribute.name);
   const existingHref = await attachmentLink(field).getAttribute('href');
   const storedFile = existingHref!.match(/\?file=[0-9a-f]{64}\.pdf$/)?.[0];

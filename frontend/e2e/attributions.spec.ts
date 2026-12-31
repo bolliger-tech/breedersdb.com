@@ -1,5 +1,9 @@
 import { expect, test } from './support/fixtures';
-import { saveAttribution, walkToForm } from './support/attribute-flow';
+import {
+  editSavedAttribution,
+  saveAttribution,
+  walkToForm,
+} from './support/attribute-flow';
 import {
   confirmDialog,
   expectDialogClosed,
@@ -160,10 +164,7 @@ test('editing an attribution in the form keeps its photo note', async ({
   await expect(preview).toBeVisible();
   await saveAttribution(page);
 
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   // the stored photo note is loaded into the form
   await expect(preview).toBeVisible();
   await expect(preview).toHaveAttribute('src', /\/api\/assets\/images\//);

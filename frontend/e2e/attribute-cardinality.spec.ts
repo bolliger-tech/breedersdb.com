@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   attributionSaveButton,
+  editSavedAttribution,
   saveAttribution,
   uploadPhoto,
   walkToForm,
@@ -233,10 +234,7 @@ test('editing: the unfilled hint shows on attributes with and without a value', 
   await formField(page, filled.name).locator('textarea').fill('first');
   await saveAttribution(page);
 
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   await expect(formField(page, filled.name).locator('textarea')).toHaveValue(
     'first',
   );

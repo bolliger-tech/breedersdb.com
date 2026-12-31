@@ -2,6 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   attributionSaveButton,
+  editSavedAttribution,
   saveAttribution,
   walkToForm,
 } from './support/attribute-flow';
@@ -85,10 +86,7 @@ test('an attribution is recorded once if the response of the save is lost', asyn
   for (const response of responses)
     expect(response).not.toHaveProperty('errors');
 
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   await expect(
     page.getByRole('button', { name: 'Delete Attribution' }),
   ).toBeVisible();
@@ -114,10 +112,7 @@ test('a failed delete offline tells the user and keeps the edit mode open', asyn
   const input = formField(page, attribute.name).locator('textarea');
   await input.fill('saved');
   await saveAttribution(page);
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   await expect(input).toHaveValue('saved');
   await input.fill('changed');
 

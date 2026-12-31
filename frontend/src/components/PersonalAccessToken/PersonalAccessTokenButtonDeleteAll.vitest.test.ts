@@ -61,18 +61,14 @@ describe('PersonalAccessTokenButtonDeleteAll', () => {
   });
 
   it.each([
-    ['en-US', 'Delete all tokens', 0, 'There were no tokens to delete.'],
-    ['en-US', 'Delete all tokens', 1, '1 token deleted.'],
-    ['en-US', 'Delete all tokens', 3, '3 tokens deleted.'],
-    ['de-CH', 'Alle Token löschen', 0, 'Es gab keine Token zu löschen.'],
-    ['de-CH', 'Alle Token löschen', 1, '1 Token gelöscht.'],
-    ['de-CH', 'Alle Token löschen', 3, '3 Token gelöscht.'],
+    ['en-US', 'Delete all tokens', 'All tokens deleted.'],
+    ['de-CH', 'Alle Token löschen', 'Alle Token gelöscht.'],
   ] as const)(
-    'closes and says in %s how many tokens were deleted (%s: %i)',
-    async (locale, label, count, message) => {
+    'closes and says in %s that the tokens are deleted',
+    async (locale, label, message) => {
       setLocale(locale);
       const executeMutation = await openDialog(
-        urqlResp({ delete_user_tokens: { affected_rows: count } }),
+        urqlResp({ delete_user_tokens: { affected_rows: 3 } }),
         label,
       );
       await confirm(label);

@@ -533,6 +533,19 @@ export class Seeder {
     return { name };
   }
 
+  // The UI does not show the personal access tokens of other users.
+  async countUserTokens(email: string): Promise<number> {
+    const { rows } = await adminGql<{ rows: IdRow[] }>(
+      `query ($email: citext!) {
+        rows: user_tokens(
+          where: { user: { email: { _eq: $email } }, type: { _eq: "pat" } }
+        ) { id }
+      }`,
+      { email },
+    );
+    return rows.length;
+  }
+
   // Deletes everything this Seeder created, plus attributions/values the UI
   // attached to seeded entities during the test.
   async cleanup(): Promise<void> {

@@ -58,10 +58,7 @@ async function deleteAllPersonalAccessTokens() {
   }
   notify({
     type: 'positive',
-    message: t(
-      'personalAccessTokens.deleteAll.success',
-      data.delete_user_tokens.affected_rows,
-    ),
+    message: t('personalAccessTokens.deleteAll.success'),
     timeout: 3000,
     position: 'top',
   });

@@ -23,8 +23,7 @@ export const personalAccessTokens = {
     button: 'Delete all tokens',
     confirmation:
       "Delete all personal access tokens of {email}? All scripts and tools that use a token lose access immediately. This can't be undone.",
-    success:
-      'There were no tokens to delete. | {count} token deleted. | {count} tokens deleted.',
+    success: 'All tokens deleted.',
   },
 
   created: {

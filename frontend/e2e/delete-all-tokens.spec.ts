@@ -41,7 +41,7 @@ test('users can delete all their personal access tokens', async ({
   await expect(page.getByText(token.name)).toBeVisible();
   await deleteAllTokens(page);
 
-  await expect(page.getByText('1 token deleted.')).toBeVisible();
+  await expect(page.getByText('All tokens deleted.')).toBeVisible();
   // without a reload: the deletion updates the open dialog
   await expect(page.getByText(token.name)).toHaveCount(0);
   await expect(deleteAllButton(page)).toHaveCount(0);
@@ -72,7 +72,8 @@ test('users can delete all personal access tokens of another user', async ({
 
   await openUser(page, other.email);
   await deleteAllTokens(page);
-  await expect(page.getByText('2 tokens deleted.')).toBeVisible();
+  await expect(page.getByText('All tokens deleted.')).toBeVisible();
+  expect(await seed.countUserTokens(other.email)).toBe(0);
 
   // along with a password change
   await seed.userToken(other.email);
@@ -89,8 +90,5 @@ test('users can delete all personal access tokens of another user', async ({
     .click();
   await save(passwordDialog);
   await expect(page.locator('.q-dialog')).toHaveCount(1);
-
-  await openUser(page, other.email);
-  await deleteAllTokens(page);
-  await expect(page.getByText('There were no tokens to delete.')).toBeVisible();
+  expect(await seed.countUserTokens(other.email)).toBe(0);
 });

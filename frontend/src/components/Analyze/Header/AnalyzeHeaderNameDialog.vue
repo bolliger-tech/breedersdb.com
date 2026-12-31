@@ -56,7 +56,7 @@
 <script setup lang="ts">
 import { useI18n } from 'src/composables/useI18n';
 import EntityInput from 'src/components/Entity/Edit/EntityInput.vue';
-import { ref, computed, nextTick, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type { AnalysisBaseTables } from 'src/graphql';
 import { useIsUnique } from 'src/composables/useIsUnique';
 
@@ -71,7 +71,7 @@ const show = defineModel<boolean>('show', { required: true });
 const emit = defineEmits<{ save: [name: string] }>();
 
 const inputRef = ref<InstanceType<typeof EntityInput> | null>(null);
-// Don't debounce the input: the save would miss a name typed just before.
+// Don't debounce the input: Enter would miss a name typed just before.
 const enteredName = ref(props.name);
 
 const additionalWhere = computed(() => ({
@@ -85,33 +85,18 @@ const { isUnique, fetching: isUniqueFetching } = useIsUnique({
   additionalWhere,
 });
 
-// Only the latest save may finish. Opening or closing the dialog discards it.
-let latestSaveId = 0;
-
 watch(show, (isOpen) => {
-  latestSaveId++;
   if (isOpen) {
     enteredName.value = props.name;
   }
 });
 
 async function validateNameAndSave() {
-  const saveId = ++latestSaveId;
-  let checkedName: string;
-  let isValid: boolean | undefined;
-
-  // the user can change the name during the check
-  do {
-    enteredName.value = enteredName.value.trim(); // Enter does not blur the input
-    await nextTick(); // the input validates the value of its last render
-    checkedName = enteredName.value;
-    isValid = await inputRef.value?.validate();
-    if (saveId !== latestSaveId) return;
-  } while (enteredName.value !== checkedName);
-
-  if (isValid) {
+  // the user can change the name during the validation
+  const validatedName = enteredName.value;
+  if (await inputRef.value?.validate()) {
     show.value = false;
-    emit('save', checkedName);
+    emit('save', validatedName);
   }
 }
 

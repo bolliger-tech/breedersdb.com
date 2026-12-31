@@ -5,7 +5,7 @@
     "
     :error="error"
     :fetching="deleting"
-    @delete="deleteAttribution"
+    @delete="deleteAttributionValue"
     @reset-errors="resetErrors"
   />
 </template>
@@ -43,10 +43,10 @@ function resetErrors() {
   error.value = undefined;
 }
 
-async function deleteAttribution() {
+async function deleteAttributionValue() {
   const result = await urqlDeleteAttributionValue.executeMutation(
     { attributionValueId: props.attributionValueId },
-    // the database deletes the attribution together with its last value
+    // deleting the last value also removes the attribution from the results
     { additionalTypenames: ['attributions', 'cached_attributions'] },
   );
 

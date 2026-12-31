@@ -455,7 +455,7 @@ function saveEdit(
     },
     {
       additionalTypenames: [
-        // UNIQUE_REPLACE can delete another attribution
+        // a replaced value can be the last one of another attribution
         'attributions',
         'attribution_values',
         'cached_attributions',

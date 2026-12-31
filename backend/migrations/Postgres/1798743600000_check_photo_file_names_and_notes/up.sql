@@ -16,6 +16,8 @@ declare
     _validation_rule jsonb;
     _value_count     int;
     _value_columns   constant text := 'integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id';
+    -- the legacy photos have a 32 character filename, the new ones have 64
+    _photo_pattern   constant text := '^([0-9a-f]{32}|[0-9a-f]{64})\.(jpe?g|avif)$';
 begin
     -- sanitize text values
     if new.text_value is not null then
@@ -71,10 +73,8 @@ begin
     end if;
 
     -- The casts to text are needed because text_value is citext, whose regex match would ignore case.
-    if _data_type = 'PHOTO' and
-        -- the legacy photos have a 32 character filename, the new ones have 64
-       new.text_value::text !~ '^([0-9a-f]{32}|[0-9a-f]{64})\.(jpe?g|avif)$' then
-        raise exception 'The photo''s filename must match /^([0-9a-f]{32}|[0-9a-f]{64})\.(jpe?g|avif)$/.';
+    if _data_type = 'PHOTO' and new.text_value::text !~ _photo_pattern then
+        raise exception 'The photo''s filename must match /%/.', _photo_pattern;
     end if;
 
     if _data_type = 'ATTACHMENT' and

@@ -55,7 +55,7 @@ const insertMutation = /* GraphQL */ `
   }
 `;
 
-const insertIntoLot = (columns: object) =>
+const insertCultivarIntoLot = (columns: object) =>
   post({
     query: /* GraphQL */ `
       mutation InsertCultivar($columns: cultivars_insert_input!) {
@@ -70,6 +70,16 @@ const insertIntoLot = (columns: object) =>
     `,
     variables: { columns },
   });
+
+const insertVariety = async (columns: object) => {
+  const { lot_id } = await insertVarietyCrossing();
+  return insertCultivarIntoLot({
+    lot_id,
+    name_segment: 'gala',
+    name_override: 'Gala',
+    ...columns,
+  });
+};
 
 const updateCultivar = (id: number, changes: object) =>
   post({
@@ -918,11 +928,6 @@ describe('allowed characters', () => {
       },
     });
 
-  const insertVariety = async (name_segment: string) => {
-    const { lot_id } = await insertVarietyCrossing();
-    return insertIntoLot({ lot_id, name_segment, name_override: 'Gala' });
-  };
-
   const updateBreedersCultivar = async (changes: object) => {
     const { data } = await insertBreedersCultivar({ name_segment: '999' });
     return updateCultivar(
@@ -954,18 +959,18 @@ describe('allowed characters', () => {
   test.each(['gala', 'Müller-1', 'a_b'])(
     'accepts the name_segment %s for a variety',
     async (name_segment) => {
-      const { data } = await insertVariety(name_segment);
+      const { data } = await insertVariety({ name_segment });
       expect(data.insert_cultivars_one.name_segment).toBe(name_segment);
     },
   );
 
   test('refuses non-ASCII digits in the name_segment of a variety', async () => {
-    const { errors } = await insertVariety('x٣');
+    const { errors } = await insertVariety({ name_segment: 'x٣' });
     expect(errors?.[0].message).toContain('cultivars_name_segment_check');
   });
 
-  test("a variety that moves into the lot of a breeder's crossing needs 3 digits", async () => {
-    const variety = await insertVariety('gala');
+  test('a variety that moves into the lot of a breeding crossing needs 3 digits', async () => {
+    const variety = await insertVariety({});
     const { id } = variety.data.insert_cultivars_one;
     const breeders = await insertBreedersCultivar({});
     const lot_id = breeders.data.insert_crossings_one.lots[0].id;
@@ -984,7 +989,7 @@ describe('allowed characters', () => {
 
   test("a crossing can't stop being a variety if the name_segment of a cultivar isn't 3 digits", async () => {
     const { crossing_id, lot_id } = await insertVarietyCrossing();
-    await insertIntoLot({
+    await insertCultivarIntoLot({
       lot_id,
       name_segment: 'gala',
       name_override: 'Gala',
@@ -1045,11 +1050,6 @@ describe('rules for varieties', () => {
     return { id: lot.cultivars[0].id, lot_id: lot.id };
   };
 
-  const insertVariety = async (columns: object) => {
-    const { lot_id } = await insertVarietyCrossing();
-    return insertIntoLot({ lot_id, name_segment: 'gala', ...columns });
-  };
-
   test.each([null, '  '])(
     'refuses a variety with the name_override %p',
     async (name_override) => {
@@ -1061,7 +1061,7 @@ describe('rules for varieties', () => {
   );
 
   test("can't remove the name_override of a variety", async () => {
-    const { data } = await insertVariety({ name_override: 'Gala' });
+    const { data } = await insertVariety({});
     expect(data.insert_cultivars_one).toMatchObject({
       display_name: 'Gala',
       is_variety: true,
@@ -1082,7 +1082,7 @@ describe('rules for varieties', () => {
   test("refuses a breeder for a breeder's cultivar", async () => {
     const { id, lot_id } = await insertBreedersCultivar();
 
-    const inserted = await insertIntoLot({
+    const inserted = await insertCultivarIntoLot({
       lot_id,
       name_segment: '002',
       breeder: 'Poma Culta',
@@ -1099,7 +1099,6 @@ describe('rules for varieties', () => {
 
   test('accepts a breeder for a variety', async () => {
     const inserted = await insertVariety({
-      name_override: 'Gala',
       breeder: 'Poma Culta',
     });
     expect(inserted.data.insert_cultivars_one.breeder).toBe('Poma Culta');
@@ -1113,7 +1112,6 @@ describe('rules for varieties', () => {
 
   test("a variety that moves into the lot of a breeding crossing can't keep its breeder", async () => {
     const variety = await insertVariety({
-      name_override: 'Gala',
       breeder: 'J. H. Kidd',
     });
     const { id } = variety.data.insert_cultivars_one;

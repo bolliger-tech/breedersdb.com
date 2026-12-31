@@ -43,11 +43,6 @@ begin
 end;
 $$;
 
-
-------------------------------------------------------------------------------------------------------------------------
--- A variety needs a name_override, and only a variety can have a breeder
-------------------------------------------------------------------------------------------------------------------------
-
 alter table cultivars
     add constraint cultivars_variety_name_override_check check ( not is_variety or name_override is not null ),
     add constraint cultivars_variety_breeder_check check ( is_variety or breeder is null );
@@ -69,11 +64,6 @@ begin
     return new;
 end;
 $$ language plpgsql;
-
-
-------------------------------------------------------------------------------------------------------------------------
--- A mother plant can't use a variety crossing
-------------------------------------------------------------------------------------------------------------------------
 
 create function check_mother_plant_crossing() returns trigger as
 $$

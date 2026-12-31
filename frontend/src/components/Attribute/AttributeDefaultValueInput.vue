@@ -18,6 +18,8 @@
       v-model="dateModelValue"
       first-day-of-week="1"
       mask="YYYY-MM-DD"
+      :navigation-min-year-month="MIN_YEAR_MONTH"
+      :navigation-max-year-month="MAX_YEAR_MONTH"
       minimal
     />
   </BaseInputLabel>
@@ -45,6 +47,7 @@ import BaseInputLabel from 'src/components/Base/BaseInputLabel.vue';
 import { computed } from 'vue';
 import type { InputRef } from 'src/composables/useEntityForm';
 import { isValidFloat, isValidInteger } from 'src/utils/validationUtils';
+import { MAX_YEAR_MONTH, MIN_YEAR_MONTH } from 'src/utils/constants';
 
 export interface AttributeLegendInputProps {
   dataType: AttributeDataTypes;

@@ -185,35 +185,50 @@ onBeforeUnmount(() => (isClosed = true));
 
 // Longer than the `debounce` of the inputs in the entity forms (300 ms)
 const INPUT_SETTLE_MS = 350;
-let lastInputDuringValidation = 0;
+let lastInputAt = 0;
+let typedField: HTMLElement | null = null;
 
-function onInput() {
+function onInput(event: Event) {
   if (validating.value) {
-    lastInputDuringValidation = Date.now();
+    lastInputAt = Date.now();
+    typedField = event.target as HTMLElement;
   }
 }
 
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 // The form does not know a typed text until the debounce of the input ends.
-async function waitForDebouncedInput() {
-  let remaining: number;
-  while (
-    (remaining = lastInputDuringValidation + INPUT_SETTLE_MS - Date.now()) > 0
-  ) {
-    await new Promise((resolve) => setTimeout(resolve, remaining));
+// Some inputs also correct it when the user leaves them, e.g. trim it.
+async function finishTyping() {
+  if (!typedField) {
+    return;
   }
+  let remaining: number;
+  while ((remaining = lastInputAt + INPUT_SETTLE_MS - Date.now()) > 0) {
+    await wait(remaining);
+  }
+  typedField.blur();
+  typedField = null;
+  // Quasar emits the blur event in a timeout
+  await wait(0);
 }
 
 // The user can change a value while a rule waits for a query. Validate again
 // then, so that only validated values are saved.
 async function validateLatestValues() {
-  let isValid: boolean | undefined;
   let validatedChangeCount: number;
   do {
     validatedChangeCount = formChangeCount;
-    isValid = await formRef.value?.validate();
-    await waitForDebouncedInput();
+    // Stop at an invalid value: the form has moved the focus to its field, so
+    // it can contain text that the user typed for another field.
+    if (!(await formRef.value?.validate())) {
+      return false;
+    }
+    await finishTyping();
   } while (formChangeCount !== validatedChangeCount);
-  return isValid;
+  return true;
 }
 
 async function save() {

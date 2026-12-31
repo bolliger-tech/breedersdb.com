@@ -1,4 +1,5 @@
 import {
+  type DOMWrapper,
   flushPromises,
   mount as VTUmount,
   type VueWrapper,
@@ -60,10 +61,12 @@ export function mount(
     urqlMock?: Parameters<typeof createUrqlMockClient>[0];
     props?: Record<string, unknown>;
     plugins?: Plugin[];
+    attachTo?: HTMLElement;
   } = {},
 ) {
   return VTUmount(Component, {
     props: options.props ?? null,
+    ...(options.attachTo && { attachTo: options.attachTo }),
     global: {
       plugins: [
         i18n,
@@ -144,8 +147,15 @@ export async function mountModal(
   const wrapper = mount(TestComponent, {
     urqlMock: options.urqlMock,
     plugins: [makeRouter()],
+    // only an element in the document can have the focus
+    attachTo: document.body,
   });
   await flushPromises();
+  const container = wrapper.element.parentElement!;
+  onTestFinished(() => {
+    // the open error message of a mounted modal takes the focus in later tests
+    if (container.isConnected) wrapper.unmount();
+  });
   return wrapper;
 }
 
@@ -217,6 +227,17 @@ export function getField(wrapper: AsyncComponentWrapper, label: string) {
 export function getFieldValue(wrapper: AsyncComponentWrapper, label: string) {
   return getField(wrapper, label).get<HTMLInputElement>('input, textarea')
     .element.value;
+}
+
+// Types like a user who stays in the field, so the debounce of the input delays
+// the change. setValue() also triggers "change", which skips the debounce.
+export async function typeText(
+  input: Omit<DOMWrapper<HTMLInputElement>, 'exists'>,
+  text: string,
+) {
+  input.element.focus();
+  input.element.value = text;
+  await input.trigger('input');
 }
 
 // The entity pickers remember the input method that the user chose last.

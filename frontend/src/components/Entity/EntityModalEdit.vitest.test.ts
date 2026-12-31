@@ -11,6 +11,7 @@ import {
   mockPendingQueries,
   mockQueries,
   mountModal,
+  typeText,
   urqlResp,
   waitPromise,
 } from 'src/utils/testHelpers';
@@ -54,13 +55,8 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
   return {
     modal,
     executeMutation,
-    // like a user who stays in the field: the input delays the change
-    typeName: async (name: string) => {
-      const input = getField(modal, 'Name').get('input');
-      input.element.value = name;
-      await input.trigger('input');
-    },
-    // setValue() also triggers "change", which skips the debounce of the input
+    typeName: (name: string) =>
+      typeText(getField(modal, 'Name').get('input'), name),
     enterName: (name: string) =>
       getField(modal, 'Name').get('input').setValue(name),
     clickSave: async () => {
@@ -112,6 +108,26 @@ describe('EntityModalEdit', () => {
     );
   });
 
+  // The focus moves to the invalid field. What the user goes on typing for
+  // another field ends up in there, so it must not be saved.
+  it('stops the save at an invalid value, even if it was changed during the validation', async () => {
+    const {
+      executeMutation,
+      enterName,
+      clickSave,
+      respondToChecks,
+      respondUntilSaveEnds,
+    } = await mountNewOrchard();
+    await enterName('first');
+    await clickSave();
+    await enterName('second');
+    await respondToChecks('first', 'taken');
+
+    await respondUntilSaveEnds('second', 'free');
+
+    expect(executeMutation).not.toHaveBeenCalled();
+  });
+
   it('saves another free value that was entered during the validation, after its check', async () => {
     const {
       executeMutation,
@@ -155,7 +171,8 @@ describe('EntityModalEdit', () => {
     await respondToChecks('first', 'free');
     // goes on typing while the save waits for the debounce
     await waitPromise(200);
-    await typeName('second');
+    // leaving the field removes the space
+    await typeName('second ');
     await waitPromise(250);
     expect(executeMutation).not.toHaveBeenCalled();
 

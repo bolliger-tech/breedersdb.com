@@ -29,7 +29,7 @@ declare module 'vue-i18n' {
  * @ts-ignore: No overload matches this call.
  */
 export const i18n = createI18n({
-  locale: getPersistedLocale() || DEFAULT_LOCALE,
+  locale: getPersistedLocale(),
   fallbackLocale: DEFAULT_LOCALE,
   legacy: false,
   messages,

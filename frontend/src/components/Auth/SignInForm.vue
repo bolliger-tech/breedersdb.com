@@ -64,8 +64,7 @@ import { useMutation } from '@urql/vue';
 import { graphql } from 'src/graphql';
 import { onBeforeUnmount, ref } from 'vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
-import { useI18n } from 'src/composables/useI18n';
-import type { Locale } from 'src/composables/useI18n';
+import { toLocale, useI18n } from 'src/composables/useI18n';
 import { toLocaleRelativeTimeString } from 'src/utils/dateUtils';
 import { useInterval } from 'quasar';
 import EntityInputPassword from 'src/components/Entity/Edit/EntityInputPassword.vue';
@@ -99,11 +98,7 @@ async function onSubmit() {
       if (result.error) {
         return;
       }
-      if (result.data?.SignIn.locale) {
-        i18n.setAndPersistLocale(result.data.SignIn.locale as Locale);
-      } else {
-        console.error('No locale in SignIn response');
-      }
+      i18n.setAndPersistLocale(toLocale(result.data?.SignIn.locale));
       await redirect();
     });
 }

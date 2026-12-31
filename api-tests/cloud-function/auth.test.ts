@@ -49,7 +49,7 @@ const usersQuery = /* GraphQL */ `
     users(order_by: { created: asc }) {
       ${UserFields}
       password_hash
-      user_tokens_aggregate {
+      user_tokens_aggregate(where: { type: { _eq: "cookie" } }) {
         aggregate {
           max {
             last_verify
@@ -144,6 +144,7 @@ const user1 = {
 };
 let user1Id: number;
 let user1CookiesReqHeader: string;
+let user1Pat: string;
 const user2 = {
   email: 'tester2@breedersdb.com',
   password: 'Asdfasdf1?',
@@ -366,6 +367,17 @@ test('failed sign in attempts reset', async () => {
   expect(result.data.Me.user.failed_signin_attempts).toBe(0);
 });
 
+test('create personal access token before password change', async () => {
+  const result = await postOrFail(
+    {
+      query: createPersonalAccessTokenMutation,
+      variables: { name: 'before password change' },
+    },
+    { Cookie: user1CookiesReqHeader },
+  );
+  user1Pat = result.data.CreatePersonalAccessToken.token;
+});
+
 test('change password', async () => {
   const result = await postOrFail({
     query: changePasswordMutation,
@@ -392,6 +404,14 @@ test('signed out after password change', async () => {
   expect(json.data).toBe(undefined);
 });
 
+test('personal access token still valid after password change', async () => {
+  const result = await postOrFail(
+    { query: meQuery },
+    { Authorization: 'Bearer ' + user1Pat },
+  );
+  expect(result.data.Me.user.email).toBe(user1.email);
+});
+
 test('user2 still signed in', async () => {
   const result = await postOrFail(
     { query: meQuery },
@@ -412,7 +432,7 @@ test('user token last verify', async () => {
   expect(result.data.users[0].last_signin).not.toBe(null);
   expect(
     result.data.users[0].user_tokens_aggregate.aggregate.max.last_verify,
-  ).toBe(null); // after sign out there is no token left
+  ).toBe(null); // after the password change there is no cookie token left
   expect(result.data.users[0].last_seen).not.toBe(null); // kept after sign out
 
   expect(result.data.users[1].email).toBe(user2.email);
@@ -784,6 +804,49 @@ describe('password reset flow', () => {
         variables: { email: user1.email, password: user1.password2 },
       });
       expect(signIn.data.SignIn.id).toBe(user1Id);
+    });
+
+    test('signs the user out but keeps the personal access tokens', async () => {
+      const { resp } = await postOrFailRaw({
+        query: signinMutation,
+        variables: { email: user1.email, password: user1.password2 },
+      });
+      const cookies = cookieReqHeaderFromRespHeader(
+        resp.headers.get('set-cookie')!,
+      );
+      const created = await postOrFail(
+        {
+          query: createPersonalAccessTokenMutation,
+          variables: { name: 'before password reset' },
+        },
+        { Cookie: cookies },
+      );
+
+      await postOrFail({
+        query: resetPasswordMutation,
+        variables: {
+          token: await signResetToken({}),
+          password: user1.password,
+        },
+      });
+
+      const withCookies = await post({ query: meQuery }, { Cookie: cookies });
+      expect(withCookies.errors[0].extensions.code).toBe('access-denied');
+
+      const withPat = await postOrFail(
+        { query: meQuery },
+        {
+          Authorization:
+            'Bearer ' + created.data.CreatePersonalAccessToken.token,
+        },
+      );
+      expect(withPat.data.Me.user.email).toBe(user1.email);
+
+      const otherUser = await postOrFail(
+        { query: meQuery },
+        { Cookie: user2CookiesReqHeader },
+      );
+      expect(otherUser.data.Me.user.email).toBe(user2.email);
     });
   });
 });

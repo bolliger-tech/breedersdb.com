@@ -13,8 +13,8 @@ export async function ChangePassword({
     throw new ErrorWithStatus(400, 'Bad Request: Missing user_id or password');
   }
 
-  // The trigger user_tokens_delete_on_password_change deletes all tokens
-  // for this user. If the user changed their own password, we must
+  // The trigger user_tokens_delete_on_password_change deletes all cookie
+  // tokens of this user. If the user changed their own password, we must
   // clear it's cookies so the frontend automatically does the right thing.
   // validateFrontendAuth needs to be called before the mutation
   // otherwise the token is already invalid

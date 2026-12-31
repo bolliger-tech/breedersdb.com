@@ -29,6 +29,8 @@ export const auth = {
       'Too many password reset requests. Please try again later.',
   },
   resetPassword: {
+    keepTokens:
+      'Your personal access tokens stay valid. If others may know one of them, delete it separately.',
     title: 'Reset password',
     newPassword: 'New password',
     save: 'Set password',

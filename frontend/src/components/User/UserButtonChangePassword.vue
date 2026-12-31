@@ -4,7 +4,7 @@
       color="primary"
       unelevated
       :label="t('users.changePassword')"
-      @click="open = true"
+      @click="openDialog"
     />
   </BaseInputLabel>
 
@@ -32,6 +32,14 @@
         ]"
       />
       <UserPasswordChangeWarning :is-me="me?.id === userId" />
+      <q-checkbox
+        v-model="data.deleteTokens"
+        class="q-mt-md"
+        :label="t('users.changePasswordDeleteTokens.label')"
+      />
+      <div class="text-caption">
+        {{ t('users.changePasswordDeleteTokens.hint') }}
+      </div>
       <template #action-left><div /></template>
     </EntityModalContent>
   </q-dialog>
@@ -63,9 +71,15 @@ const open = ref(false);
 
 const initialData = {
   password: null,
+  deleteTokens: false,
 };
 
 const data = ref({ ...initialData });
+
+function openDialog() {
+  data.value = { ...initialData };
+  open.value = true;
+}
 
 const refs = ref<{ [key: string]: InputRef | null }>({
   passwordRef: null,
@@ -84,10 +98,20 @@ const makeModalPersistent = useInjectOrThrow(makeModalPersistentSymbol);
 watch(isDirty, () => makeModalPersistent(isDirty.value));
 
 const { error, fetching, ...urql } = useMutation(
+  // the password must come first: if it is rejected, the tokens must stay
   graphql(`
-    mutation ChangePassword($password: String!, $user_id: Int!) {
+    mutation ChangePassword(
+      $password: String!
+      $user_id: Int!
+      $delete_tokens: Boolean!
+    ) {
       ChangePassword(password: $password, user_id: $user_id) {
         id
+      }
+      delete_user_tokens(
+        where: { user_id: { _eq: $user_id }, type: { _eq: "pat" } }
+      ) @include(if: $delete_tokens) {
+        affected_rows
       }
     }
   `),
@@ -104,10 +128,14 @@ async function changePassword() {
   }
 
   return urql
-    .executeMutation({
-      user_id: props.userId,
-      password: data.value.password,
-    })
+    .executeMutation(
+      {
+        user_id: props.userId,
+        password: data.value.password,
+        delete_tokens: data.value.deleteTokens,
+      },
+      { additionalTypenames: ['user_tokens'] },
+    )
     .then(async (result) => {
       if (result.error) {
         return;

@@ -66,6 +66,45 @@ test('attributions can be viewed, edited and deleted', async ({
   );
 });
 
+test('deleting one of several values of an attribution keeps the others', async ({
+  page,
+  seed,
+}) => {
+  const [deleted, kept] = [
+    await seed.attribute({ dataType: 'INTEGER' }),
+    await seed.attribute({ dataType: 'INTEGER' }),
+  ];
+  const form = await seed.attributionForm([
+    { id: deleted.id },
+    { id: kept.id },
+  ]);
+  const cultivar = await seed.cultivar();
+  await seed.attribution({
+    formId: form.id,
+    cultivarId: cultivar.id,
+    values: [
+      { attributeId: deleted.id, dataType: 'INTEGER', value: 5 },
+      { attributeId: kept.id, dataType: 'INTEGER', value: 6 },
+    ],
+  });
+
+  const listUrl = (name: string) =>
+    `/#/attributions?s=${encodeURIComponent(name)}`;
+  await page.goto(listUrl(deleted.name));
+  await listRow(page, deleted.name).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .locator('.q-dialog')
+    .last()
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await expectDialogClosed(page);
+
+  await expectRowGone(page, listUrl(deleted.name), deleted.name);
+  await page.goto(listUrl(kept.name));
+  await expect(listRow(page, kept.name)).toContainText('6');
+});
+
 // The edit modal renders one control per data type; for a selection value it
 // is a dropdown over the attribute's options.
 test('a recorded selection value can be changed', async ({ page, seed }) => {

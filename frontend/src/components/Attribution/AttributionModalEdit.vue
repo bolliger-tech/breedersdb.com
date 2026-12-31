@@ -25,7 +25,6 @@
 
     <template #action-left>
       <AttributionButtonDelete
-        :attribution-id="attribution.attribution_id"
         :attribution-value-id="attribution.id"
         @deleted="
           () => $router.push({ path: '/attributions', query: $route.query })

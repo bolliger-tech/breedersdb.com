@@ -454,7 +454,12 @@ function saveEdit(
       })),
     },
     {
-      additionalTypenames: ['attribution_values', 'cached_attributions'],
+      additionalTypenames: [
+        // UNIQUE_REPLACE can delete another attribution
+        'attributions',
+        'attribution_values',
+        'cached_attributions',
+      ],
     },
   );
 }

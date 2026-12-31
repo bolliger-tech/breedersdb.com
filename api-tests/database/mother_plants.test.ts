@@ -1,6 +1,6 @@
-import { test, expect, afterEach } from 'bun:test';
+import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
-import { iso8601dateRegex } from '../utils';
+import { insertVarietyCrossing, iso8601dateRegex } from '../utils';
 
 const insertCultivarMutation = /* GraphQL */ `
   mutation InsertCultivar(
@@ -752,4 +752,88 @@ test('modified', async () => {
   ).toBeGreaterThan(
     new Date(resp.data.insert_mother_plants_one.modified).getTime(),
   );
+});
+
+describe('a mother plant can not use a variety crossing', () => {
+  // with the cultivar of the plant as its mother, so that only the rule for varieties refuses the crossing
+  const setUp = async () => {
+    const cultivar = await postOrFail({
+      query: insertCultivarMutation,
+      variables: { name_segment: '001' },
+    });
+    const cultivar_id = cultivar.data.insert_cultivars_one.id;
+    const plant = await postOrFail({
+      query: insertPlantMutation,
+      variables: { cultivar_id, label_id: '00000001' },
+    });
+    const { crossing_id } = await insertVarietyCrossing();
+    await postOrFail({
+      query: /* GraphQL */ `
+        mutation SetMotherCultivar($crossing_id: Int!, $cultivar_id: Int!) {
+          update_crossings_by_pk(
+            pk_columns: { id: $crossing_id }
+            _set: { mother_cultivar_id: $cultivar_id }
+          ) {
+            id
+          }
+        }
+      `,
+      variables: { crossing_id, cultivar_id },
+    });
+    return {
+      cultivar_id,
+      plant_id: plant.data.insert_plants_one.id,
+      crossing_id,
+    };
+  };
+
+  test('on insert', async () => {
+    const { plant_id, crossing_id } = await setUp();
+
+    const { errors } = await post({
+      query: /* GraphQL */ `
+        mutation InsertMotherPlant($plant_id: Int!, $crossing_id: Int!) {
+          insert_mother_plants_one(
+            object: {
+              name: "Mother plant 1"
+              plant_id: $plant_id
+              crossing_id: $crossing_id
+            }
+          ) {
+            id
+          }
+        }
+      `,
+      variables: { plant_id, crossing_id },
+    });
+
+    expect(errors?.[0].extensions.internal.error.message).toBe(
+      'A mother plant cannot use a variety crossing.',
+    );
+  });
+
+  test('on update', async () => {
+    const { cultivar_id, plant_id, crossing_id } = await setUp();
+    const motherPlant = await postOrFail({
+      query: insertMutation,
+      variables: {
+        name: 'Mother plant 1',
+        plant_id,
+        crossing_name: 'C2',
+        crossing_mother_cultivar_id: cultivar_id,
+      },
+    });
+
+    const { errors } = await post({
+      query: updateMotherPlantMutation,
+      variables: {
+        id: motherPlant.data.insert_mother_plants_one.id,
+        entity: { crossing_id },
+      },
+    });
+
+    expect(errors?.[0].extensions.internal.error.message).toBe(
+      'A mother plant cannot use a variety crossing.',
+    );
+  });
 });

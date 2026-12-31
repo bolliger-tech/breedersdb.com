@@ -965,3 +965,35 @@ describe('name', () => {
     },
   );
 });
+
+test('the role user can not insert is_variety', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation InsertCrossing {
+        insert_crossings_one(object: { name: "Abcd", is_variety: true }) {
+          id
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors?.[0].message).toEqual(
+    "field 'is_variety' not found in type: 'crossings_insert_input'",
+  );
+});
+
+test('the role user can not update is_variety', async () => {
+  const resp = await post({
+    query: /* GraphQL */ `
+      mutation UpdateCrossings {
+        update_crossings(where: {}, _set: { is_variety: true }) {
+          affected_rows
+        }
+      }
+    `,
+  });
+
+  expect(resp.errors?.[0].message).toEqual(
+    "field 'is_variety' not found in type: 'crossings_set_input'",
+  );
+});

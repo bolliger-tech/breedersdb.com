@@ -1,6 +1,6 @@
 import { test, expect, afterEach, describe } from 'bun:test';
 import { post, postOrFail } from '../fetch';
-import { iso8601dateRegex } from '../utils';
+import { insertVarietyCrossing, iso8601dateRegex } from '../utils';
 
 const insertMutation = /* GraphQL */ `
   mutation InsertLot(
@@ -16,12 +16,10 @@ const insertMutation = /* GraphQL */ `
     $plot: String
     $orchard_name: citext
     $note: String
-    $is_variety: Boolean = false
   ) {
     insert_crossings_one(
       object: {
         name: $crossing_name
-        is_variety: $is_variety
         lots: {
           data: {
             name_segment: $name_segment
@@ -387,79 +385,66 @@ test('modified', async () => {
   );
 });
 
-test('updating is_variety on crossings updates it on lots', async () => {
-  const resp = await post({
-    query: insertMutation,
-    variables: {
-      crossing_name: 'Abcd',
-      orchard_name: 'Orchard1',
-      name_segment: '24A',
-      is_variety: false,
-    },
-  });
+describe('changing the crossing_id', () => {
+  const insertBreedingLot = async (crossing_name: string) => {
+    const { data } = await postOrFail({
+      query: insertMutation,
+      variables: {
+        crossing_name,
+        orchard_name: `Orchard ${crossing_name}`,
+        name_segment: '24A',
+      },
+    });
+    const crossing = data.insert_crossings_one;
+    return { crossing_id: crossing.id, lot_id: crossing.lots[0].id };
+  };
 
-  const updated = await post({
-    query: /* GraphQL */ `
-      mutation UpdateCrossing($id: Int!) {
-        update_crossings_by_pk(
-          pk_columns: { id: $id }
-          _set: { is_variety: true }
-        ) {
-          id
-          lots {
-            id
+  const moveLot = (id: number, crossing_id: number) =>
+    post({
+      query: /* GraphQL */ `
+        mutation UpdateLot($id: Int!, $crossing_id: Int!) {
+          update_lots_by_pk(
+            pk_columns: { id: $id }
+            _set: { crossing_id: $crossing_id, name_segment: "25B" }
+          ) {
+            crossing_id
             is_variety
           }
         }
-      }
-    `,
-    variables: {
-      id: resp.data.insert_crossings_one.id,
-    },
+      `,
+      variables: { id, crossing_id },
+    });
+
+  test('refuses a move from a breeding crossing into a variety crossing', async () => {
+    const breeding = await insertBreedingLot('Abcd');
+    const variety = await insertVarietyCrossing();
+
+    const { errors } = await moveLot(breeding.lot_id, variety.crossing_id);
+
+    expect(errors?.[0].extensions.internal.error.message).toBe(
+      'A lot cannot be moved between a breeding crossing and a variety crossing.',
+    );
   });
 
-  expect(updated.data.update_crossings_by_pk.lots[0].is_variety).toBe(true);
-});
+  test('refuses a move from a variety crossing into a breeding crossing', async () => {
+    const breeding = await insertBreedingLot('Abcd');
+    const variety = await insertVarietyCrossing();
 
-test('updating the crossing_id updates is_variety', async () => {
-  const notVariety = await postOrFail({
-    query: insertMutation,
-    variables: {
-      crossing_name: 'Abcd',
-      orchard_name: 'Orchard1',
-      name_segment: '24A',
-      is_variety: false,
-    },
-  });
-  const isVariety = await postOrFail({
-    query: insertMutation,
-    variables: {
-      crossing_name: 'APPLE',
-      orchard_name: 'Orchard2',
-      name_segment: '000',
-      is_variety: true,
-    },
+    const { errors } = await moveLot(variety.lot_id, breeding.crossing_id);
+
+    expect(errors?.[0].extensions.internal.error.message).toBe(
+      'A lot cannot be moved between a breeding crossing and a variety crossing.',
+    );
   });
 
-  const updated = await postOrFail({
-    query: /* GraphQL */ `
-      mutation UpdateLot($id: Int!, $crossing_id: Int!) {
-        update_lots_by_pk(
-          pk_columns: { id: $id }
-          _set: { crossing_id: $crossing_id }
-        ) {
-          id
-          is_variety
-        }
-      }
-    `,
-    variables: {
-      id: notVariety.data.insert_crossings_one.lots[0].id,
-      crossing_id: isVariety.data.insert_crossings_one.id,
-    },
-  });
+  test('accepts a move into another breeding crossing', async () => {
+    const { lot_id } = await insertBreedingLot('Abcd');
+    const { crossing_id } = await insertBreedingLot('Efgh');
 
-  expect(updated.data.update_lots_by_pk.is_variety).toBe(true);
+    const { data } = await moveLot(lot_id, crossing_id);
+
+    expect(data.update_lots_by_pk).toEqual({ crossing_id, is_variety: false });
+  });
 });
 
 test('direct updates on is_variety are impossible', async () => {
@@ -469,7 +454,6 @@ test('direct updates on is_variety are impossible', async () => {
       crossing_name: 'Abcd',
       orchard_name: 'Orchard1',
       name_segment: '24A',
-      is_variety: false,
     },
   });
 
@@ -499,7 +483,6 @@ test('direct inserts of is_variety are impossible', async () => {
       crossing_name: 'Abcd',
       orchard_name: 'Orchard1',
       name_segment: '24A',
-      is_variety: false,
     },
   });
 

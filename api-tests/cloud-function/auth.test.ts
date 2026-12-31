@@ -1127,4 +1127,143 @@ describe('personal access tokens', () => {
     );
     expect(json.data).toBe(undefined);
   });
+
+  describe('delete all personal access tokens of a user', () => {
+    const deletePersonalAccessTokensMutation = /* GraphQL */ `
+      mutation DeletePersonalAccessTokens($user_id: Int!) {
+        delete_user_tokens(
+          where: { user_id: { _eq: $user_id }, type: { _eq: "pat" } }
+        ) {
+          affected_rows
+        }
+      }
+    `;
+    const changePasswordAndDeleteTokensMutation = /* GraphQL */ `
+      mutation ChangePasswordAndDeleteTokens(
+        $user_id: Int!
+        $password: String!
+      ) {
+        ChangePassword(user_id: $user_id, password: $password) {
+          id
+        }
+        delete_user_tokens(
+          where: { user_id: { _eq: $user_id }, type: { _eq: "pat" } }
+        ) {
+          affected_rows
+        }
+      }
+    `;
+
+    async function signIn(email: string, password: string) {
+      const { resp } = await postOrFailRaw({
+        query: signinMutation,
+        variables: { email, password },
+      });
+      return cookieReqHeaderFromRespHeader(resp.headers.get('set-cookie')!);
+    }
+
+    async function createToken(cookies: string, name: string) {
+      const result = await postOrFail(
+        { query: createPersonalAccessTokenMutation, variables: { name } },
+        { Cookie: cookies },
+      );
+      return {
+        Authorization: 'Bearer ' + result.data.CreatePersonalAccessToken.token,
+      };
+    }
+
+    async function expectSignedIn(headers: HeadersInit, email: string) {
+      const json = await postOrFail({ query: meQuery }, headers);
+      expect(json.data.Me.user.email).toBe(email);
+    }
+
+    async function expectAccessDenied(headers: HeadersInit) {
+      const json = await post({ query: meQuery }, headers);
+      expect(json.errors[0].extensions.code).toBe('access-denied');
+    }
+
+    let user1Cookies: string;
+
+    beforeAll(async () => {
+      await postOrFail(
+        {
+          query: deletePersonalAccessTokensMutation,
+          variables: { user_id: user1Id },
+        },
+        adminHeaders,
+      );
+      user1Cookies = await signIn(user1.email, user1.password);
+    });
+
+    test('deletes the tokens of another user but keeps the sessions', async () => {
+      const first = await createToken(user1Cookies, 'first');
+      const second = await createToken(user1Cookies, 'second');
+      const ofUser2 = await createToken(user2CookiesReqHeader, 'of user2');
+
+      const result = await postOrFail(
+        {
+          query: deletePersonalAccessTokensMutation,
+          variables: { user_id: user1Id },
+        },
+        { Cookie: user2CookiesReqHeader },
+      );
+
+      expect(result.data.delete_user_tokens.affected_rows).toBe(2);
+      await expectAccessDenied(first);
+      await expectAccessDenied(second);
+      await expectSignedIn({ Cookie: user1Cookies }, user1.email);
+      await expectSignedIn(ofUser2, user2.email);
+    });
+
+    test('does not delete the sessions of another user', async () => {
+      const result = await postOrFail(
+        {
+          query: /* GraphQL */ `
+            mutation DeleteSessions($user_id: Int!) {
+              delete_user_tokens(where: { user_id: { _eq: $user_id } }) {
+                affected_rows
+              }
+            }
+          `,
+          variables: { user_id: user1Id },
+        },
+        { Cookie: user2CookiesReqHeader },
+      );
+
+      expect(result.data.delete_user_tokens.affected_rows).toBe(0);
+      await expectSignedIn({ Cookie: user1Cookies }, user1.email);
+    });
+
+    test('keeps the tokens if the password change of the same request fails', async () => {
+      const token = await createToken(user1Cookies, 'rejected password');
+
+      const json = await post(
+        {
+          query: changePasswordAndDeleteTokensMutation,
+          variables: { user_id: user1Id, password: 'weak' },
+        },
+        { Cookie: user1Cookies },
+      );
+
+      expect(json.errors[0].message).toStartWith(
+        'Bad Request: Make the password longer or more complex.',
+      );
+      await expectSignedIn(token, user1.email);
+    });
+
+    test('deletes the own tokens along with a password change', async () => {
+      const token = await createToken(user1Cookies, 'accepted password');
+
+      await postOrFail(
+        {
+          query: changePasswordAndDeleteTokensMutation,
+          variables: { user_id: user1Id, password: user1.password2 },
+        },
+        { Cookie: user1Cookies },
+      );
+
+      await expectAccessDenied(token);
+      await expectAccessDenied({ Cookie: user1Cookies });
+    });
+  });
 });

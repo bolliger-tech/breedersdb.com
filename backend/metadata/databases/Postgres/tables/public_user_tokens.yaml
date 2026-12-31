@@ -42,9 +42,6 @@ delete_permissions:
   - role: user
     permission:
       filter:
-        _and:
-          - user_id:
-              _eq: X-Hasura-User-Id
-          - type:
-              _eq: pat
-    comment: Users can delete their own personal access tokens
+        type:
+          _eq: pat
+    comment: Users can delete the personal access tokens of all users, e.g. if the account of another user is compromised

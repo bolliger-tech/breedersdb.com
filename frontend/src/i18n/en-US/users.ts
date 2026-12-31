@@ -32,6 +32,6 @@ export const users = {
   },
   changePasswordDeleteTokens: {
     label: 'Also delete all personal access tokens',
-    hint: 'Select this if others may know one of the tokens or had access to the account. All scripts and tools that use one of them lose access immediately.',
+    hint: 'Select this if one of the tokens may have fallen into the wrong hands. All scripts and tools that use a token lose access immediately.',
   },
 };

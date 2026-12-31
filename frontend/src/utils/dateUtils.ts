@@ -99,3 +99,14 @@ export function getLocalDateTime(input: Date | string) {
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${getLocalDate(date)}T${hours}:${minutes}`;
 }
+
+// The database refuses dates outside of this range. The navigation limits don't
+// prevent that a q-date opens in a month outside of them, the options do.
+export const DATE_PICKER_RANGE = {
+  navigationMinYearMonth: '1900/01',
+  navigationMaxYearMonth: '2100/12',
+  options: (date: string) => {
+    const year = parseInt(date);
+    return year >= 1900 && year <= 2100;
+  },
+};

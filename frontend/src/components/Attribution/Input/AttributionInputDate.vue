@@ -4,8 +4,7 @@
     first-day-of-week="1"
     mask="YYYY-MM-DD"
     :default-year-month="defaultYearMonth"
-    :navigation-min-year-month="MIN_YEAR_MONTH"
-    :navigation-max-year-month="MAX_YEAR_MONTH"
+    v-bind="DATE_PICKER_RANGE"
     minimal
     @update:model-value="(val) => updateModelValue(val?.toString() ?? null)"
   />
@@ -20,8 +19,7 @@
 import { useQuasar } from 'quasar';
 import { watch, computed } from 'vue';
 import { useI18n } from 'src/composables/useI18n';
-import { getLocalDate } from 'src/utils/dateUtils';
-import { MAX_YEAR_MONTH, MIN_YEAR_MONTH } from 'src/utils/constants';
+import { DATE_PICKER_RANGE, getLocalDate } from 'src/utils/dateUtils';
 import BaseMessage from 'src/components/Base/BaseMessage.vue';
 
 const STORAGE_KEY = 'breedersdb-attribution-last-date-value';

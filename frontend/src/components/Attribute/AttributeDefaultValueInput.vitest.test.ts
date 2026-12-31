@@ -39,4 +39,15 @@ describe('AttributeDefaultValueInput', () => {
       ).toHaveProperty('disabled');
     }
   });
+
+  it.each(['1899-12-31', '2101-01-01', '0205-06-15'])(
+    'offers no day of the month of %s',
+    (selected) => {
+      const days = mountInput(selected).findAll(
+        '.q-date__calendar-days button',
+      );
+
+      expect(days).toHaveLength(0);
+    },
+  );
 });

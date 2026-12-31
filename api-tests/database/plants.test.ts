@@ -489,6 +489,81 @@ test('label_id is digits only', async () => {
   expect(resp.errors[0].message).toMatch(/Check constraint violation/);
 });
 
+test('label_id refuses digits other than 0-9 on insert', async () => {
+  const resp = await post({
+    query: insertMutationMinimal,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      cultivar_name_segment: '001',
+      label_id: '٩٨٠٠٠٠٠٩',
+    },
+  });
+
+  expect(resp.errors[0].message).toMatch(/Check constraint violation/);
+});
+
+test('label_id refuses digits other than 0-9 on update', async () => {
+  const resp = await postOrFail({
+    query: insertMutationMinimal,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      cultivar_name_segment: '001',
+      label_id: '12345678',
+    },
+  });
+
+  const updated = await post({
+    query: /* GraphQL */ `
+      mutation UpdatePlant($id: Int!, $label_id: citext!) {
+        update_plants_by_pk(
+          pk_columns: { id: $id }
+          _set: { label_id: $label_id }
+        ) {
+          id
+        }
+      }
+    `,
+    variables: {
+      id: resp.data.insert_crossings_one.lots[0].cultivars[0].plant_groups[0]
+        .plants[0].id,
+      label_id: '٩٨٠٠٠٠٠٩',
+    },
+  });
+
+  expect(updated.errors[0].message).toMatch(/Check constraint violation/);
+});
+
+test('label_id is above 0', async () => {
+  const resp = await post({
+    query: insertMutationMinimal,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      cultivar_name_segment: '001',
+      label_id: '00000000',
+    },
+  });
+
+  expect(resp.errors[0].message).toMatch(/Check constraint violation/);
+});
+
+test('label_id of an eliminated plant is above 0', async () => {
+  const resp = await post({
+    query: insertMutationMinimal,
+    variables: {
+      crossing_name: 'Abcd',
+      lot_name_segment: '24A',
+      cultivar_name_segment: '001',
+      label_id: '#00000000',
+      date_eliminated: '2024-03-23',
+    },
+  });
+
+  expect(resp.errors[0].message).toMatch(/Check constraint violation/);
+});
+
 test('updated cultivar_name on cultivar mod', async () => {
   const resp = await postOrFail({
     query: insertMutationMinimal,

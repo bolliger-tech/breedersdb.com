@@ -125,6 +125,19 @@ test('throws on not digits only input', async () => {
   );
 });
 
+test('throws on digits other than 0-9', async () => {
+  const resp = await post({
+    query,
+    variables: {
+      label_id: '٠٠٠٠٠٠٠٥',
+    },
+  });
+
+  expect(resp.errors[0].extensions.internal.error.message).toMatch(
+    /input_label_id must be a string of digits/,
+  );
+});
+
 test('empty table', async () => {
   const resp = await postOrFail({
     query,

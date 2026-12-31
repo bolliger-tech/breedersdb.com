@@ -91,7 +91,7 @@ delete_permissions:
       filter: {}
     comment: ""
 configuration:
-  comment: 'An attribution always needs at least one attribution_value. Insert both in the same request, otherwise nothing is saved. The API then reports only "postgres tx error", so if you get this error, check that each new attribution has a value. If the last value is deleted, replaced (UNIQUE_REPLACE) or moved to another attribution, the attribution is deleted too.'
+  comment: 'An attribution always needs at least one attribution_value. Insert both in the same request, otherwise nothing is saved. If the last value is deleted, replaced (UNIQUE_REPLACE) or moved to another attribution, the attribution is deleted too.'
   column_config:
     geo_location:
       comment: SRID:4326

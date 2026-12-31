@@ -1951,6 +1951,8 @@ async function insertValueOfDataType(
             data_type,
             attribute_type: 'OBSERVATION',
             validation_rule: attributeValidationRules[data_type],
+            enum_options:
+              data_type === 'ENUM' ? { data: [{ label: 'Round' }] } : undefined,
           },
         },
         attribution_id: attribution.data.insert_attributions_one.id,

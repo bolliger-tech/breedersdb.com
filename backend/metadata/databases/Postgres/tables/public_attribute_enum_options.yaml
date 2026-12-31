@@ -47,3 +47,5 @@ delete_permissions:
     permission:
       filter: {}
     comment: ""
+configuration:
+  comment: 'The choices of an attribute with the data_type ENUM. Such an attribute always needs at least one option. Attributes with another data_type can''t have options.'

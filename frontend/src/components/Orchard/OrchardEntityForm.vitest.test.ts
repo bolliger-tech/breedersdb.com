@@ -1,8 +1,9 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import OrchardEntityForm from './OrchardEntityForm.vue';
 import {
   addQuasarPlugins,
   getField,
+  mockConsoleError,
   mountEntityForm,
   startValidation,
   urqlFailure,
@@ -17,8 +18,7 @@ const CHECK_FAILED_MESSAGE =
 
 describe('OrchardEntityForm', () => {
   it('says that the check of the name failed until a later check succeeds', async () => {
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => logError.mockRestore());
+    mockConsoleError();
     const executeQuery = vi.fn<MockQuery>(urqlFailure());
     const form = mountEntityForm(OrchardEntityForm, {
       props: { orchard: { name: 'Hillside', disabled: false } },

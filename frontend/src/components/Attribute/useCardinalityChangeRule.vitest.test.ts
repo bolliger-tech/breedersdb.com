@@ -1,6 +1,7 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fromValue } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
   urqlFailure,
   urqlResp,
@@ -92,8 +93,7 @@ describe('useCardinalityChangeRule', () => {
     ['the query fails', urqlFailure()],
     ['the response has no data', () => fromValue({ data: undefined })],
   ])('says that the check failed if %s', async (_, response) => {
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => logError.mockRestore());
+    const logError = mockConsoleError();
     const { cardinalityChangeRule } = mountRule({
       attributeId: 1,
       initialCardinality: 'REPEATABLE',

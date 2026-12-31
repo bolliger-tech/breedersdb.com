@@ -1,6 +1,7 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { fromValue, makeSubject } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
   urqlFailure,
   type MockQuery,
@@ -141,8 +142,7 @@ describe('useIsUnique', () => {
     ['the query fails', urqlFailure()],
     ['the response has no data', () => fromValue({ data: undefined })],
   ])('returns the message of a failed check if %s', async (_, response) => {
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => logError.mockRestore());
+    const logError = mockConsoleError();
     const { isUnique } = mountIsUnique(response as MockQuery<Orchards>);
 
     expect(await isUnique('free')).toBe(

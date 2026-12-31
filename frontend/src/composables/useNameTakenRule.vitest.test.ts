@@ -1,6 +1,7 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { fromValue, never } from 'wonka';
 import {
+  mockConsoleError,
   mountComposable,
   urqlFailure,
   type MockQuery,
@@ -129,8 +130,7 @@ describe('useNameTakenRule', () => {
     ['the query fails', urqlFailure()],
     ['the response has no data', () => fromValue({ data: undefined })],
   ])('says that the check failed if %s', async (_, response) => {
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => logError.mockRestore());
+    const logError = mockConsoleError();
     const { nameTakenRule } = mountNameTakenRule(response, 'plantGroup');
 
     expect(await nameTakenRule('TopRes')).toBe(

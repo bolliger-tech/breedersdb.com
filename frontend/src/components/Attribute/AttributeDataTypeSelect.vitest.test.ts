@@ -1,10 +1,11 @@
-import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { fromValue, makeSubject } from 'wonka';
 import AttributeDataTypeSelect from './AttributeDataTypeSelect.vue';
 import type { AttributeDataTypes } from 'src/graphql';
 import {
   addQuasarPlugins,
+  mockConsoleError,
   mount,
   startValidation,
   urqlFailure,
@@ -61,8 +62,7 @@ describe('AttributeDataTypeSelect', () => {
     ['the query fails', urqlFailure()],
     ['the response has no data', () => fromValue({ data: undefined })],
   ])('says that the check failed if %s', async (_, response) => {
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onTestFinished(() => logError.mockRestore());
+    const logError = mockConsoleError();
     const { select } = mountSelect({
       attributeId: 1,
       dataType: 'TEXT',

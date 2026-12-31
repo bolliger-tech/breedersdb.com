@@ -1,6 +1,6 @@
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { makeSubject } from 'wonka';
+import { fromValue, makeSubject } from 'wonka';
 import AttributeDataTypeSelect from './AttributeDataTypeSelect.vue';
 import type { AttributeDataTypes } from 'src/graphql';
 import {
@@ -57,17 +57,23 @@ describe('AttributeDataTypeSelect', () => {
     expect(select.text()).toContain(notAllowedMessage);
   });
 
-  it('rejects a change if the query fails', async () => {
+  it.each<[string, MockQuery]>([
+    ['the query fails', urqlFailure()],
+    ['the response has no data', () => fromValue({ data: undefined })],
+  ])('says that the check failed if %s', async (_, response) => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
     onTestFinished(() => logError.mockRestore());
     const { select } = mountSelect({
       attributeId: 1,
       dataType: 'TEXT',
-      response: urqlFailure(),
+      response,
     });
 
     expect((await startValidation(select)).result).toBe(false);
-    expect(select.find('.q-field--error').exists()).toBe(true);
+    expect(select.text()).toContain(
+      'Could not check this value. It is checked again when you save.',
+    );
+    expect(logError).toHaveBeenCalled();
   });
 
   it('accepts a change if the attribute has no values', async () => {

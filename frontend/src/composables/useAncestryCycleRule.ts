@@ -1,6 +1,7 @@
 import { graphql } from 'src/graphql';
 import { useI18n } from 'src/composables/useI18n';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
+import { useFailedCheckMessage } from 'src/composables/useFailedCheckMessage';
 
 // A cultivar can't be its own ancestor. The database enforces this too, but
 // its message doesn't reach the user in production, so check it upfront.
@@ -52,30 +53,31 @@ export function useAncestryCycleRule({
   entityId: number | undefined;
 }) {
   const { query: queryOnce, fetching } = useOneShotQuery();
+  const { withFailedCheckMessage } = useFailedCheckMessage();
   const { t } = useI18n();
 
-  async function ancestryCycleRule(
-    candidate: { id: number } | null | undefined,
-  ) {
-    // a new crossing, lot or cultivar has no descendants yet
-    if (!entityId || !candidate) return true;
+  const ancestryCycleRule = withFailedCheckMessage(
+    async (candidate: { id: number } | null | undefined) => {
+      // a new crossing, lot or cultivar has no descendants yet
+      if (!entityId || !candidate) return true;
 
-    const { query, message } = checks[link];
-    const result = await queryOnce(
-      query,
-      { id: entityId, candidateId: candidate.id },
-      { requestPolicy: 'network-only' },
-    );
+      const { query, message } = checks[link];
+      const result = await queryOnce(
+        query,
+        { id: entityId, candidateId: candidate.id },
+        { requestPolicy: 'network-only' },
+      );
 
-    // torn down mid-check: there is no form left to keep from saving
-    if (!result) return true;
+      // torn down mid-check: there is no form left to keep from saving
+      if (!result) return true;
 
-    // deleted meanwhile (e.g. in another tab): there are no descendants left
-    const entity = result.data!.entity;
-    if (!entity) return true;
+      // deleted meanwhile (e.g. in another tab): there are no descendants left
+      const entity = result.data!.entity;
+      if (!entity) return true;
 
-    return !entity.hasDescendant || t(message);
-  }
+      return !entity.hasDescendant || t(message);
+    },
+  );
 
   return { ancestryCycleRule, fetching };
 }

@@ -1,6 +1,7 @@
 import { graphql } from 'src/graphql';
 import { type Ref } from 'vue';
 import { useOneShotQuery } from 'src/composables/useOneShotQuery';
+import { useFailedCheckMessage } from 'src/composables/useFailedCheckMessage';
 
 type TableName = string;
 
@@ -24,8 +25,11 @@ export function useIsUnique({
   `);
 
   const { query: queryOnce, fetching } = useOneShotQuery();
+  const { withFailedCheckMessage } = useFailedCheckMessage();
 
-  async function isUnique(newName: string) {
+  // Resolves to a message if the check failed. It is truthy, so that a rule can
+  // use `(await isUnique(name)) || notUniqueMessage`.
+  const isUnique = withFailedCheckMessage(async (newName: string) => {
     const result = await queryOnce(
       query,
       {
@@ -50,7 +54,7 @@ export function useIsUnique({
     return (
       data[tableName].length === 0 || data[tableName][0]?.id === existingId
     );
-  }
+  });
 
   return {
     isUnique,

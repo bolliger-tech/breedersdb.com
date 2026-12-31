@@ -1,5 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useRoute } from 'vue-router';
+import { describe, it, expect } from 'vitest';
 import AnalyzeView from './AnalyzeView.vue';
 import AnalyzeContainer from './AnalyzeContainer.vue';
 import BaseNotFound from 'src/components/Base/BaseNotFound.vue';
@@ -7,6 +6,7 @@ import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import { BaseTable } from 'src/components/Analyze/Filter/filterNode';
 import type { AnalysisBaseTables } from 'src/graphql';
 import {
+  makeRouter,
   mountAsync,
   mockQueries,
   urqlFailure,
@@ -14,8 +14,6 @@ import {
   addQuasarPlugins,
   type MockQuery,
 } from 'src/utils/testHelpers';
-
-vi.mock('vue-router');
 
 addQuasarPlugins();
 
@@ -54,6 +52,7 @@ async function mountView({
       }),
     },
     props: { analysisId, baseTable },
+    plugins: [makeRouter()],
   });
   return {
     showsNotFound: wrapper.findComponent(BaseNotFound).exists(),
@@ -63,13 +62,6 @@ async function mountView({
 }
 
 describe('AnalyzeView', () => {
-  beforeEach(() => {
-    vi.mocked(useRoute).mockReturnValue({
-      path: '',
-      query: {},
-    } as ReturnType<typeof useRoute>);
-  });
-
   it('shows not found for an analysis of another entity', async () => {
     expect(
       await mountView({

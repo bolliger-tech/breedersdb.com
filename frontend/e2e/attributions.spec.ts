@@ -1,6 +1,7 @@
 import { expect, test } from './support/fixtures';
 import { saveAttribution, walkToForm } from './support/attribute-flow';
 import {
+  confirmDialog,
   expectDialogClosed,
   expectRowGone,
   formField,
@@ -53,11 +54,7 @@ test('attributions can be viewed, edited and deleted', async ({
   // delete (from the view modal, with confirmation dialog)
   await row.click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
+  await confirmDialog(page, 'Delete');
   await expectDialogClosed(page);
   await expectRowGone(
     page,
@@ -93,11 +90,7 @@ test('deleting one of several values of an attribution keeps the others', async 
   await page.goto(listUrl(deleted.name));
   await listRow(page, deleted.name).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
+  await confirmDialog(page, 'Delete');
   await expectDialogClosed(page);
 
   await expectRowGone(page, listUrl(deleted.name), deleted.name);

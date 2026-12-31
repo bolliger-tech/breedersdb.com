@@ -1,6 +1,6 @@
 import { expect, test } from './support/fixtures';
 import { openAnalyzePage, saveNameDialog } from './support/analyze';
-import { expectRowGone, listRow } from './support/locators';
+import { confirmDialog, expectRowGone, listRow } from './support/locators';
 
 // The saved-analyses index on cultivars: create via the "Save as …" dialog on
 // a new analysis, find it in the list, open it again and delete it through
@@ -36,11 +36,7 @@ test('saved analyses can be created, listed, opened and deleted', async ({
     .locator('.q-fab__actions')
     .getByText('Delete', { exact: true })
     .click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
+  await confirmDialog(page, 'Delete');
   await expectRowGone(
     page,
     `/#/cultivars/analyze?s=${encodeURIComponent(name)}`,

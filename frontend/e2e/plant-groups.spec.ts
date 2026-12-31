@@ -3,6 +3,7 @@ import { expect, test } from './support/fixtures';
 import type { Page } from '@playwright/test';
 import type { Seeder } from './support/seed';
 import {
+  confirmDialog,
   expectDialogClosed,
   expectLocked,
   expectRowGone,
@@ -59,11 +60,7 @@ test('plant groups can be created, viewed, edited and deleted', async ({
   // delete (from the view modal, with confirmation dialog)
   await listRow(page, renamed).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
+  await confirmDialog(page, 'Delete');
   await expectDialogClosed(page);
   await expectRowGone(
     page,

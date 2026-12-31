@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures';
 import {
+  confirmDialog,
   expectDialogClosed,
   expectRowGone,
   formField,
@@ -42,11 +43,7 @@ test('personal access tokens can be created and revoked', async ({
 
   // revoke (delete with confirmation dialog)
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Delete', exact: true })
-    .click();
+  await confirmDialog(page, 'Delete');
   await expectDialogClosed(page);
   await expectRowGone(
     page,

@@ -113,6 +113,19 @@ export async function save(scope: Page | Locator): Promise<void> {
   await saveButton(scope).click();
 }
 
+// The confirmation opens on top of the entity's modal, whose button can have
+// the same name.
+export async function confirmDialog(
+  page: Page,
+  buttonName: 'Delete' | 'Eliminate',
+): Promise<void> {
+  await page
+    .locator('.q-dialog')
+    .last()
+    .getByRole('button', { name: buttonName, exact: true })
+    .click();
+}
+
 // Entity saves show no toast - the dialog closing is the success signal (this
 // also covers the delete confirmation).
 export async function expectDialogClosed(page: Page): Promise<void> {

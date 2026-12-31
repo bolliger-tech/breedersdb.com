@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures';
 import {
+  confirmDialog,
   expectDialogClosed,
   expectNotLoading,
   expectRowGone,
@@ -68,11 +69,7 @@ test('plants can be created, viewed, edited and eliminated', async ({
   // eliminate (button on the view modal, with confirmation dialog; the view
   // modal itself stays open)
   await page.getByRole('button', { name: 'Eliminate', exact: true }).click();
-  await page
-    .locator('.q-dialog')
-    .last()
-    .getByRole('button', { name: 'Eliminate', exact: true })
-    .click();
+  await confirmDialog(page, 'Eliminate');
   await expect(page.locator('.q-dialog')).toHaveCount(1);
 
   // eliminating prefixes the label id with # and moves the plant from the

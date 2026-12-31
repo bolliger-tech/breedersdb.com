@@ -1,3 +1,4 @@
+import { MAILPIT_URL } from './config';
 import { expect, test } from './support/fixtures';
 
 // Auth flows run without the shared storage state — signing out with the
@@ -7,6 +8,18 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const emailInput = 'input[autocomplete="username"]';
 const passwordInput = 'input[autocomplete="current-password"]';
+
+async function getResetToken(email: string) {
+  let token: string | undefined;
+  await expect(async () => {
+    const resp = await fetch(
+      `${MAILPIT_URL}/view/latest.txt?query=${encodeURIComponent(`to:${email}`)}`,
+    );
+    token = (await resp.text()).match(/token=([\w.-]+)/)?.[1];
+    expect(token).toBeDefined();
+  }).toPass({ timeout: 10_000 });
+  return token;
+}
 
 test('sign-in rejects wrong credentials and accepts correct ones', async ({
   page,
@@ -64,6 +77,41 @@ test('forgot-password accepts a submission', async ({ page, seed }) => {
   await expect(
     page.getByText('Follow the instructions in the email'),
   ).toBeVisible();
+});
+
+test('a signed-in user can reset the password with the mailed link', async ({
+  page,
+  seed,
+}) => {
+  const user = await seed.user();
+  const newPassword = `${user.password}.changed`;
+
+  await page.goto('/#/sign-in');
+  await page.fill(emailInput, user.email);
+  await page.fill(passwordInput, user.password);
+  await page.click('button[type="submit"]');
+  await expect(page).toHaveURL(/#\/plants$/);
+
+  await page.goto('/#/forgot-password');
+  await page.fill(emailInput, user.email);
+  await page
+    .getByRole('button', { name: 'Reset password', exact: true })
+    .click();
+  await expect(
+    page.getByText('Follow the instructions in the email'),
+  ).toBeVisible();
+
+  await page.goto(`/#/reset-password?token=${await getResetToken(user.email)}`);
+  await page.fill('input[autocomplete="new-password"]', newPassword);
+  await page.getByRole('button', { name: 'Set password', exact: true }).click();
+  await expect(page.getByText('Password changed.')).toBeVisible();
+
+  // the reset cleared the session, so the form opens and not the start page
+  await page.getByRole('link', { name: 'Sign In', exact: true }).click();
+  await page.fill(emailInput, user.email);
+  await page.fill(passwordInput, newPassword);
+  await page.click('button[type="submit"]');
+  await expect(page).toHaveURL(/#\/plants$/);
 });
 
 test('unauthenticated visitors are redirected to sign-in', async ({ page }) => {

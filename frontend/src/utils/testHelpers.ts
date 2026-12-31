@@ -35,6 +35,7 @@ export async function mountAsync(
   options: {
     urqlMock?: Parameters<typeof createUrqlMockClient>[0];
     props?: Record<string, unknown>;
+    plugins?: Plugin[];
   } = {},
 ): Promise<AsyncComponentWrapper> {
   const TestComponent = defineComponent({
@@ -43,7 +44,10 @@ export async function mountAsync(
     template: '<Suspense><AsyncComponent v-bind="props" /></Suspense>',
   });
 
-  const asyncWrapper = mount(TestComponent, { urqlMock: options.urqlMock });
+  const asyncWrapper = mount(TestComponent, {
+    urqlMock: options.urqlMock,
+    plugins: options.plugins ?? [],
+  });
   await waitUntilMounted(asyncWrapper, AsyncComponent);
   return asyncWrapper.getComponent(AsyncComponent);
 }

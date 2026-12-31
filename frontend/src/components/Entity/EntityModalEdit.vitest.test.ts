@@ -2,13 +2,13 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { captureException } from '@sentry/vue';
 import { QItem, SessionStorage } from 'quasar';
-import { makeSubject } from 'wonka';
 import OrchardModalEdit from 'src/components/Orchard/OrchardModalEdit.vue';
 import {
   addQuasarPlugins,
   getButton,
   getField,
   mockConsoleError,
+  mockPendingQueries,
   mockQueries,
   mountModal,
   urqlResp,
@@ -21,11 +21,12 @@ addQuasarPlugins();
 // the save button remembers the last action
 afterEach(() => SessionStorage.clear());
 
-type CheckResponse = { data: { orchards: { id: number }[] } };
-
-// Mounts the form of a new orchard. The check of its name waits for an answer.
+// Mounts the form of a new orchard. The check of its name waits for a response.
 async function mountNewOrchard(props: Record<string, unknown> = {}) {
-  const checks: { name: string; answer: (r: CheckResponse) => void }[] = [];
+  const { executeQuery, requests: checks } = mockPendingQueries<
+    { where: { name: { _eq: string } } },
+    { data: { orchards: { id: number }[] } }
+  >();
   const executeMutation = vi.fn(
     urqlResp({ insert_orchards_one: { id: 1, name: 'saved' } }),
   );
@@ -33,17 +34,7 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
     props: { orchard: { name: '', disabled: false }, ...props },
     urqlMock: {
       executeQuery: mockQueries({
-        UniqueQueryFor_orchards: (request) => {
-          const { where } = request.variables as {
-            where: { name: { _eq: string } };
-          };
-          const response = makeSubject<CheckResponse>();
-          checks.push({
-            name: where.name._eq,
-            answer: (result) => response.next(result),
-          });
-          return response.source;
-        },
+        UniqueQueryFor_orchards: executeQuery,
       }),
       executeMutation,
     },
@@ -72,12 +63,13 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
         .trigger('click');
       await flushPromises();
     },
-    answerCheck: async (name: string, result: 'free' | 'taken') => {
-      const pending = checks.filter((check) => check.name === name);
+    respondToCheck: async (name: string, result: 'free' | 'taken') => {
+      const pending = checks.filter(
+        ({ variables }) => variables.where.name._eq === name,
+      );
       if (!pending.length) throw new Error(`No check of the name: ${name}`);
       const orchards = result === 'taken' ? [{ id: 99 }] : [];
-      pending.forEach(({ answer }) => answer({ data: { orchards } }));
-      await flushPromises();
+      for (const { respond } of pending) await respond({ data: { orchards } });
     },
     isSaving: () => getButton(modal, 'Save').props('loading'),
   };
@@ -85,15 +77,15 @@ async function mountNewOrchard(props: Record<string, unknown> = {}) {
 
 describe('EntityModalEdit', () => {
   it('does not save a taken value that was entered during the validation', async () => {
-    const { modal, executeMutation, enterName, clickSave, answerCheck } =
+    const { modal, executeMutation, enterName, clickSave, respondToCheck } =
       await mountNewOrchard();
     await enterName('first');
     await clickSave();
     await enterName('second');
-    await answerCheck('first', 'free');
+    await respondToCheck('first', 'free');
     expect(executeMutation).not.toHaveBeenCalled();
 
-    await answerCheck('second', 'taken');
+    await respondToCheck('second', 'taken');
 
     expect(executeMutation).not.toHaveBeenCalled();
     expect(getField(modal, 'Name').text()).toContain(
@@ -102,16 +94,16 @@ describe('EntityModalEdit', () => {
   });
 
   it('saves another free value that was entered during the validation, after its check', async () => {
-    const { executeMutation, enterName, clickSave, answerCheck, isSaving } =
+    const { executeMutation, enterName, clickSave, respondToCheck, isSaving } =
       await mountNewOrchard();
     await enterName('first');
     await clickSave();
     await enterName('second');
-    await answerCheck('first', 'free');
+    await respondToCheck('first', 'free');
     expect(executeMutation).not.toHaveBeenCalled();
     expect(isSaving()).toBe(true);
 
-    await answerCheck('second', 'free');
+    await respondToCheck('second', 'free');
 
     expect(executeMutation).toHaveBeenCalledOnce();
     expect(executeMutation).toHaveBeenCalledWith(

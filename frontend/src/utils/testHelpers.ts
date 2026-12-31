@@ -8,6 +8,7 @@ import {
   never,
   fromValue,
   filter,
+  makeSubject,
   take,
   toPromise,
   pipe,
@@ -282,6 +283,30 @@ export function mockQueries(responses: Record<string, MockQuery>): MockQuery {
     if (!response) throw new Error(`missing query mock for: ${name}`);
     return response(request, opts);
   };
+}
+
+// Each query waits until the test responds to it, so the test decides on the
+// order of the responses.
+export function mockPendingQueries<Variables, Response>() {
+  const requests: {
+    variables: Variables;
+    respond: (response: Response) => Promise<void>;
+  }[] = [];
+
+  const executeQuery = ((request) => {
+    const subject = makeSubject<Response>();
+    requests.push({
+      variables: request.variables as Variables,
+      respond: async (response) => {
+        subject.next(response);
+        subject.complete();
+        await flushPromises();
+      },
+    });
+    return subject.source;
+  }) as MockQuery;
+
+  return { executeQuery, requests };
 }
 
 // The response of useMotherPlantsCount().

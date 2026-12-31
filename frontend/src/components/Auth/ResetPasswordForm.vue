@@ -45,7 +45,7 @@
     </div>
     <UserPasswordChangeWarning
       :is-me="true"
-      class="rounded-borders q-pt-md q-px-md"
+      class="rounded-borders q-pa-md"
       style="background: color-mix(in srgb, var(--q-warning) 10%, transparent)"
     />
   </form>

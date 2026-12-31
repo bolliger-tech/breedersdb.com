@@ -30,6 +30,17 @@ begin
     _value_count := num_nonnulls(new.integer_value, new.float_value, new.text_value, new.boolean_value, new.date_value,
                                  new.attribute_enum_option_id);
 
+    -- The share lock keeps a concurrent transaction from changing the validation rule (check_validation_rule_change).
+    select data_type, validation_rule
+    into _data_type, _validation_rule
+    from attributes
+    where id = new.attribute_id
+    for share;
+
+    if _data_type = 'PHOTO' and new.photo_note is not null then
+        raise exception 'A value of a PHOTO attribute must not have a photo note.';
+    end if;
+
     -- a not attributable value has no data, so there is no value to check against the attribute
     if new.not_attributable then
         if _value_count <> 0 then
@@ -37,12 +48,6 @@ begin
         end if;
         return new;
     end if;
-
-    select data_type, validation_rule
-    into _data_type, _validation_rule
-    from attributes
-    where id = new.attribute_id
-    for share;
 
     -- check that exactly one value is set
     if _value_count <> 1 then
@@ -80,3 +85,11 @@ begin
     return new;
 end;
 $$ language plpgsql;
+
+drop trigger sanitize_and_validate_attribution_value on attribution_values;
+create trigger sanitize_and_validate_attribution_value
+    before insert or update of integer_value, float_value, text_value, boolean_value, date_value,
+        attribute_enum_option_id, not_attributable, attribute_id, photo_note
+    on attribution_values
+    for each row
+execute function sanitize_and_validate_attribution_value();

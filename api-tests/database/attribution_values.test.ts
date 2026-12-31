@@ -1437,20 +1437,23 @@ describe('not attributable', () => {
     });
   });
 
-  test.each(allDataTypes)('insert %s with notes', async (data_type) => {
-    const resp = await insertValueOfDataType(data_type, {
-      not_attributable: true,
-      text_note: 'No fruit',
-      photo_note: `${attachmentHash}.jpg`,
-    });
+  test.each(allDataTypes.filter((data_type) => data_type !== 'PHOTO'))(
+    'insert %s with notes',
+    async (data_type) => {
+      const resp = await insertValueOfDataType(data_type, {
+        not_attributable: true,
+        text_note: 'No fruit',
+        photo_note: `${attachmentHash}.jpg`,
+      });
 
-    expect(resp.errors).toBeUndefined();
-    expect(resp.data.insert_attribution_values_one).toMatchObject({
-      not_attributable: true,
-      text_note: 'No fruit',
-      photo_note: `${attachmentHash}.jpg`,
-    });
-  });
+      expect(resp.errors).toBeUndefined();
+      expect(resp.data.insert_attribution_values_one).toMatchObject({
+        not_attributable: true,
+        text_note: 'No fruit',
+        photo_note: `${attachmentHash}.jpg`,
+      });
+    },
+  );
 
   test.each([
     ['RATING', { integer_value: 1 }],
@@ -1542,6 +1545,48 @@ describe('not attributable', () => {
       'An attribution value must populate exactly one column of: integer_value, float_value, text_value, boolean_value, date_value or attribute_enum_option_id.',
     );
   });
+});
+
+describe.each([
+  ['PHOTO value', { text_value: `${attachmentHash}.jpg` }],
+  ['not attributable PHOTO value', { not_attributable: true }],
+])('photo note on a %s', (_, value) => {
+  const message = 'A value of a PHOTO attribute must not have a photo note.';
+  const photo_note = `${attachmentHash}.jpg`;
+
+  test('reject on insert', async () => {
+    const resp = await insertValueOfDataType('PHOTO', { ...value, photo_note });
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(message);
+  });
+
+  test('reject on an update of only photo_note', async () => {
+    const inserted = await insertValueOfDataType('PHOTO', value);
+
+    const resp = await updateValue(
+      inserted.data.insert_attribution_values_one.id,
+      { photo_note },
+    );
+
+    expect(resp.errors[0].extensions.internal.error.message).toBe(message);
+  });
+});
+
+test.each([
+  ['value', { integer_value: 1 }],
+  ['not attributable value', { not_attributable: true }],
+])('update only photo_note of an INTEGER %s', async (_, value) => {
+  const inserted = await insertValueOfDataType('INTEGER', value);
+
+  const resp = await updateValue(
+    inserted.data.insert_attribution_values_one.id,
+    { photo_note: `${attachmentHash}.jpg` },
+  );
+
+  expect(resp.errors).toBeUndefined();
+  expect(resp.data.update_attribution_values_by_pk.photo_note).toBe(
+    `${attachmentHash}.jpg`,
+  );
 });
 
 test('reject an update of the attribute to one of another data type', async () => {

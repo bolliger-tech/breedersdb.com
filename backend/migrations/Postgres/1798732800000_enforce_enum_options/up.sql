@@ -2,7 +2,8 @@
 -- An ENUM attribute has at least one option, any other attribute has none (#522)
 --
 -- Deferred to the end of the transaction, because options are inserted after their attribute, and a change of the
--- data_type comes with a change of the options. Existing rows are not checked.
+-- data_type comes with a change of the options. Existing rows are not checked: leftover options have no effect, and
+-- only a user can choose the missing ones.
 ------------------------------------------------------------------------------------------------------------------------
 
 create function check_attribute_has_matching_enum_options() returns trigger as
@@ -43,7 +44,8 @@ create constraint trigger check_attribute_has_matching_enum_options
     for each row
 execute function check_attribute_has_matching_enum_options();
 
--- no insert: check_enum_option_attribute refuses an option of an attribute that is not ENUM
+-- only checks the attribute that loses the option: check_enum_option_attribute refuses to insert an option into, or to
+-- move it to, an attribute that is not ENUM
 create constraint trigger check_attribute_has_matching_enum_options
     after delete or update of attribute_id
     on attribute_enum_options

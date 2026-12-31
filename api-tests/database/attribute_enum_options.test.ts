@@ -91,18 +91,26 @@ async function createAttribution() {
   return resp.data.insert_attributions_one.id;
 }
 
-async function recordFirstOption(labels: string[]) {
-  const attr = await postOrFail({
+async function insertEnumAttribute(name: string, labels: string[]) {
+  const { data } = await postOrFail({
     query: insertEnumAttributeMutation,
     variables: {
-      name: 'Fruit shape',
+      name,
       attribute_type: 'OBSERVATION',
       options: labels.map((label, position) => ({ label, position })),
     },
   });
-  const attributeId = attr.data.insert_attributes_one.id;
-  const optionIds = attr.data.insert_attributes_one.enum_options.map(
-    (o: { id: number }) => o.id,
+  const { id, enum_options } = data.insert_attributes_one;
+  return {
+    id,
+    optionIds: enum_options.map((o: { id: number }) => o.id) as number[],
+  };
+}
+
+async function recordFirstOption(labels: string[]) {
+  const { id: attributeId, optionIds } = await insertEnumAttribute(
+    'Fruit shape',
+    labels,
   );
   const attributionId = await createAttribution();
   const resp = await postOrFail({
@@ -296,16 +304,10 @@ test('insert ENUM attribution value and cache the label', async () => {
 });
 
 test('ENUM attribution value rejects a typed value column', async () => {
-  const attr = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Fruit shape',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'Round' }],
-    },
-  });
-  const attributeId = attr.data.insert_attributes_one.id;
-  const optionId = attr.data.insert_attributes_one.enum_options[0].id;
+  const {
+    id: attributeId,
+    optionIds: [optionId],
+  } = await insertEnumAttribute('Fruit shape', ['Round']);
   const attributionId = await createAttribution();
 
   const resp = await post({
@@ -329,15 +331,9 @@ test('ENUM attribution value rejects a typed value column', async () => {
 });
 
 test('ENUM attribution value requires an option', async () => {
-  const attr = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Fruit shape',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'Round' }],
-    },
-  });
-  const attributeId = attr.data.insert_attributes_one.id;
+  const { id: attributeId } = await insertEnumAttribute('Fruit shape', [
+    'Round',
+  ]);
   const attributionId = await createAttribution();
 
   const resp = await post({
@@ -356,32 +352,17 @@ test('ENUM attribution value requires an option', async () => {
 });
 
 test('an option from another attribute is rejected (composite FK)', async () => {
-  const attrA = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Attr A',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'A1' }],
-    },
-  });
-  const attrB = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name: 'Attr B',
-      attribute_type: 'OBSERVATION',
-      options: [{ label: 'B1' }],
-    },
-  });
+  const attrA = await insertEnumAttribute('Attr A', ['A1']);
+  const attrB = await insertEnumAttribute('Attr B', ['B1']);
   const attributionId = await createAttribution();
 
   const resp = await post({
     query: insertEnumValueMutation,
     variables: {
-      attribute_id: attrA.data.insert_attributes_one.id,
+      attribute_id: attrA.id,
       attribution_id: attributionId,
       // option that belongs to attribute B
-      attribute_enum_option_id:
-        attrB.data.insert_attributes_one.enum_options[0].id,
+      attribute_enum_option_id: attrB.optionIds[0],
     },
   });
   expect(resp.errors).toBeDefined();
@@ -512,47 +493,7 @@ test('a recorded value can be saved again while its option is disabled', async (
   ]);
 });
 
-const optionRequiredError =
-  'An attribute with data_type ENUM must have at least one enum option.';
-const optionForbiddenError =
-  'Only an attribute with data_type ENUM can have enum options.';
-
-async function insertEnumAttribute(name: string, labels: string[]) {
-  const { data } = await postOrFail({
-    query: insertEnumAttributeMutation,
-    variables: {
-      name,
-      attribute_type: 'OBSERVATION',
-      options: labels.map((label, position) => ({ label, position })),
-    },
-  });
-  const { id, enum_options } = data.insert_attributes_one;
-  return {
-    id,
-    optionIds: enum_options.map((o: { id: number }) => o.id) as number[],
-  };
-}
-
-async function insertTextAttribute() {
-  const { data } = await postOrFail({
-    query: /* GraphQL */ `
-      mutation InsertTextAttribute {
-        insert_attributes_one(
-          object: {
-            name: "Fruit shape"
-            data_type: TEXT
-            attribute_type: OBSERVATION
-          }
-        ) {
-          id
-        }
-      }
-    `,
-  });
-  return data.insert_attributes_one.id as number;
-}
-
-/** Changes the attribute first and then its options, like the frontend. */
+/** The attribute changes first, so a check before the end of the transaction would refuse it. */
 function updateAttribute(variables: {
   id: number;
   data_type: string;
@@ -657,7 +598,10 @@ test('an ENUM attribute without options is refused', async () => {
       options: [],
     },
   });
-  expectRefused(resp, optionRequiredError);
+  expectRefused(
+    resp,
+    'An attribute with data_type ENUM must have at least one enum option.',
+  );
   expect(await fetchAttributes()).toEqual([]);
 });
 
@@ -682,7 +626,10 @@ test('the last option cannot be deleted, one of several can', async () => {
   const deleteOne = await deleteOptions([optionIds[0]!]);
   expect(deleteOne.errors).toBeUndefined();
 
-  expectRefused(await deleteOptions([optionIds[1]!]), optionRequiredError);
+  expectRefused(
+    await deleteOptions([optionIds[1]!]),
+    'An attribute with data_type ENUM must have at least one enum option.',
+  );
   expect(await fetchAttributes()).toEqual([
     { data_type: 'ENUM', labels: ['Oblong'] },
   ]);
@@ -718,7 +665,7 @@ test('ENUM can only change to TEXT if the same request deletes all options', asy
       data_type: 'TEXT',
       deleteOptionIds: [optionIds[0]!],
     }),
-    optionForbiddenError,
+    'Only an attribute with data_type ENUM can have enum options.',
   );
   expect(await fetchAttributes()).toEqual([
     { data_type: 'ENUM', labels: ['Oblong', 'Round'] },
@@ -734,11 +681,26 @@ test('ENUM can only change to TEXT if the same request deletes all options', asy
 });
 
 test('TEXT can only change to ENUM if the same request inserts an option', async () => {
-  const id = await insertTextAttribute();
+  const { data } = await postOrFail({
+    query: /* GraphQL */ `
+      mutation InsertTextAttribute {
+        insert_attributes_one(
+          object: {
+            name: "Fruit shape"
+            data_type: TEXT
+            attribute_type: OBSERVATION
+          }
+        ) {
+          id
+        }
+      }
+    `,
+  });
+  const id = data.insert_attributes_one.id;
 
   expectRefused(
     await updateAttribute({ id, data_type: 'ENUM' }),
-    optionRequiredError,
+    'An attribute with data_type ENUM must have at least one enum option.',
   );
   expect(await fetchAttributes()).toEqual([{ data_type: 'TEXT', labels: [] }]);
 
@@ -760,7 +722,10 @@ test('the last option cannot be moved to another attribute, one of several can',
   const moveOne = await moveOption(a.optionIds[0]!, b.id);
   expect(moveOne.errors).toBeUndefined();
 
-  expectRefused(await moveOption(a.optionIds[1]!, b.id), optionRequiredError);
+  expectRefused(
+    await moveOption(a.optionIds[1]!, b.id),
+    'An attribute with data_type ENUM must have at least one enum option.',
+  );
   expect(await fetchAttributes()).toEqual([
     { data_type: 'ENUM', labels: ['A2'] },
     { data_type: 'ENUM', labels: ['A1', 'B1'] },

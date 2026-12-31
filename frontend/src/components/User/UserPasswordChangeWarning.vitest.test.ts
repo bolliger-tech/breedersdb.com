@@ -1,17 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import UserPasswordChangeWarning from './UserPasswordChangeWarning.vue';
-import { i18n } from 'src/boot/i18n';
-import { addQuasarPlugins, mount } from 'src/utils/testHelpers';
+import { addQuasarPlugins, mount, setLocale } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
 describe('UserPasswordChangeWarning', () => {
-  const initialLocale = i18n.global.locale.value;
-
-  afterEach(() => {
-    i18n.global.locale.value = initialLocale;
-  });
-
   it.each([
     ['en-US', true, 'Your personal access tokens stay valid.'],
     ['en-US', false, 'The personal access tokens of this user stay valid.'],
@@ -24,7 +17,7 @@ describe('UserPasswordChangeWarning', () => {
   ] as const)(
     'says in %s that the tokens stay valid (own password: %s)',
     (locale, isMe, message) => {
-      i18n.global.locale.value = locale;
+      setLocale(locale);
       const warning = mount(UserPasswordChangeWarning, { props: { isMe } });
       expect(warning.text()).toContain(message);
     },

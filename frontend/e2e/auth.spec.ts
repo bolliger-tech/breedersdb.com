@@ -1,13 +1,11 @@
 import { MAILPIT_URL } from './config';
 import { expect, test } from './support/fixtures';
+import { emailInput, passwordInput, signIn } from './support/sign-in';
 
 // Auth flows run without the shared storage state — signing out with the
 // shared session cookie would kill every parallel spec — and against a user
 // created by the test, never the shared tester account.
 test.use({ storageState: { cookies: [], origins: [] } });
-
-const emailInput = 'input[autocomplete="username"]';
-const passwordInput = 'input[autocomplete="current-password"]';
 
 async function getResetToken(email: string) {
   let token: string | undefined;
@@ -37,19 +35,14 @@ test('sign-in rejects wrong credentials and accepts correct ones', async ({
   await expect(page).toHaveURL(/#\/sign-in/);
 
   // correct password
-  await page.fill(passwordInput, user.password);
-  await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(/#\/plants$/);
+  await signIn(page, user);
 });
 
 test('sign-out ends the session', async ({ page, seed }) => {
   const user = await seed.user();
 
   await page.goto('/#/sign-in');
-  await page.fill(emailInput, user.email);
-  await page.fill(passwordInput, user.password);
-  await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(/#\/plants$/);
+  await signIn(page, user);
 
   await page.goto('/#/sign-out');
   await expect(
@@ -87,10 +80,7 @@ test('a signed-in user can reset the password with the mailed link', async ({
   const newPassword = `${user.password}.changed`;
 
   await page.goto('/#/sign-in');
-  await page.fill(emailInput, user.email);
-  await page.fill(passwordInput, user.password);
-  await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(/#\/plants$/);
+  await signIn(page, user);
 
   await page.goto('/#/forgot-password');
   await page.fill(emailInput, user.email);
@@ -108,10 +98,7 @@ test('a signed-in user can reset the password with the mailed link', async ({
 
   // the reset cleared the session, so the form opens and not the start page
   await page.getByRole('link', { name: 'Sign In', exact: true }).click();
-  await page.fill(emailInput, user.email);
-  await page.fill(passwordInput, newPassword);
-  await page.click('button[type="submit"]');
-  await expect(page).toHaveURL(/#\/plants$/);
+  await signIn(page, { email: user.email, password: newPassword });
 });
 
 test('unauthenticated visitors are redirected to sign-in', async ({ page }) => {

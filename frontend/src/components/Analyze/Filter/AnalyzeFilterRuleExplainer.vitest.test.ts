@@ -1,23 +1,15 @@
-import { afterEach, describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import AnalyzeFilterRuleExplainer from './AnalyzeFilterRuleExplainer.vue';
 import { BaseTable } from './filterNode';
 import { FilterRule } from './filterRule';
 import { FilterRuleColumn } from './filterRuleColumn';
 import { FilterOperatorValue, FilterRuleOperator } from './filterRuleOperator';
 import { FilterRuleTerm } from './filterRuleTerm';
-import { i18n } from 'src/boot/i18n';
 import type { Locale } from 'src/composables/useI18n';
 import { ColumnTypes } from 'src/utils/columnTypes';
-import { addQuasarPlugins, mount } from 'src/utils/testHelpers';
+import { addQuasarPlugins, mount, setLocale } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
-
-const locale = i18n.global.locale as unknown as { value: Locale };
-const initialLocale = locale.value;
-
-afterEach(() => {
-  locale.value = initialLocale;
-});
 
 function createNameRule(tableName: string) {
   return new FilterRule({
@@ -71,7 +63,7 @@ function createAttributionDateRule() {
 }
 
 function explain(rule: FilterRule, baseTable: BaseTable, language: Locale) {
-  locale.value = language;
+  setLocale(language);
   const wrapper = mount(AnalyzeFilterRuleExplainer, {
     props: { rule, baseTable },
   });

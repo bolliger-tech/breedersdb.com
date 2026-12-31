@@ -1,29 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { CombinedError } from '@urql/vue';
 import ForgotPasswordForm from './ForgotPasswordForm.vue';
-import { i18n } from 'src/boot/i18n';
 import {
   addQuasarPlugins,
   makeRouter,
   mount,
+  setLocale,
   urqlResp,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
 
 describe('ForgotPasswordForm', () => {
-  const initialLocale = i18n.global.locale.value;
-
-  beforeEach(() => {
-    // the router of the app sets the state, the memory history does not
-    history.replaceState({}, '');
-  });
-
-  afterEach(() => {
-    i18n.global.locale.value = initialLocale;
-  });
-
   it.each([
     [
       'en-US',
@@ -36,7 +25,7 @@ describe('ForgotPasswordForm', () => {
   ])(
     'says in %s that there were too many requests',
     async (locale, message) => {
-      i18n.global.locale.value = locale;
+      setLocale(locale);
       const form = mount(ForgotPasswordForm, {
         plugins: [makeRouter()],
         urqlMock: {

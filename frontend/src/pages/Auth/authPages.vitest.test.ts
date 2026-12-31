@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Component } from 'vue';
 import ForgotPasswordPage from './ForgotPasswordPage.vue';
 import ResetPasswordPage from './ResetPasswordPage.vue';
@@ -8,6 +8,7 @@ import {
   getField,
   makeRouter,
   mountAsync,
+  setSignedInUser,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
@@ -21,13 +22,7 @@ async function openPage(Page: Component, path: string) {
 
 describe('auth pages for a signed-in user', () => {
   beforeEach(() => {
-    // the router of the app sets the state, the memory history does not
-    history.replaceState({}, '');
-    document.cookie = 'breedersdb.user={"id":1,"email":"me@example.com"}';
-  });
-
-  afterEach(() => {
-    document.cookie = 'breedersdb.user=; Max-Age=0';
+    setSignedInUser(1);
   });
 
   it('opens the form for the new password', async () => {

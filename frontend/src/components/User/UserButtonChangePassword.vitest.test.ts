@@ -8,6 +8,7 @@ import {
   getButton,
   getField,
   mountModal,
+  setSignedInUser,
   urqlFailure,
   urqlResp,
   type MockMutation,
@@ -25,12 +26,11 @@ describe('UserButtonChangePassword', () => {
   let wrapper: VueWrapper;
 
   beforeEach(() => {
-    document.cookie = `breedersdb.user={"id":${me},"email":"me@example.com"}`;
+    setSignedInUser(me);
   });
 
   afterEach(() => {
     wrapper.unmount();
-    document.cookie = 'breedersdb.user=; Max-Age=0';
   });
 
   async function changePassword(userId: number, response: MockMutation) {

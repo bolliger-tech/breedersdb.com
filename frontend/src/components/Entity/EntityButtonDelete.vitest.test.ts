@@ -4,7 +4,7 @@ import { QBtn, QCard } from 'quasar';
 import { CombinedError } from '@urql/vue';
 import EntityButtonDelete from './EntityButtonDelete.vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
-import { addQuasarPlugins } from 'src/utils/testHelpers';
+import { addQuasarPlugins, setLocale } from 'src/utils/testHelpers';
 import { i18n } from 'src/boot/i18n';
 
 addQuasarPlugins();
@@ -49,10 +49,6 @@ async function openDialog(options: {
 }
 
 describe('EntityButtonDelete', () => {
-  afterEach(() => {
-    i18n.global.locale.value = 'en-US';
-  });
-
   it('shows the foreign key error in place of a filled message slot', async () => {
     const { card, buttonLabels } = await openDialog({
       error: foreignKeyError,
@@ -127,7 +123,7 @@ describe('EntityButtonDelete', () => {
   ] as const)(
     'asks to change the plants if they block deleting $table ($locale)',
     async ({ locale, table, constraint, message }) => {
-      i18n.global.locale.value = locale;
+      setLocale(locale);
 
       const { card, buttonLabels } = await openDialog({
         error: plantsForeignKeyError(table, constraint),

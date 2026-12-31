@@ -143,4 +143,6 @@ const foreignKeyError = computed(() => {
 });
 
 const confirm = ref(false);
+
+defineExpose({ close: () => (confirm.value = false) });
 </script>

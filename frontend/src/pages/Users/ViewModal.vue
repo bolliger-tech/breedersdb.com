@@ -39,6 +39,11 @@
         <div v-else class="text-caption q-mx-md">
           {{ t('personalAccessTokens.visibility.others') }}
         </div>
+        <PersonalAccessTokenButtonDeleteAll
+          v-if="!isMe || user.user_tokens.length > 0"
+          :user-id="user.id"
+          :email="user.email"
+        />
       </template>
 
       <template #action-left>
@@ -62,6 +67,7 @@ import { useI18n } from 'src/composables/useI18n';
 import { useRoute, useRouter } from 'vue-router';
 import EntityFetchWrapper from 'src/components/Entity/EntityFetchWrapper.vue';
 import UserEntityTable from 'src/components/User/UserEntityTable.vue';
+import PersonalAccessTokenButtonDeleteAll from 'src/components/PersonalAccessToken/PersonalAccessTokenButtonDeleteAll.vue';
 import { personalAccessTokenFragment } from 'src/components/PersonalAccessToken/personalAccessTokenFragment';
 import { useLocalizedSort } from 'src/composables/useLocalizedSort';
 import EntityRelatedTable from 'src/components/Entity/EntityRelatedTable.vue';
@@ -86,7 +92,13 @@ const query = graphql(
 const { data, error, fetching } = await useQuery({
   query,
   variables: { id: parseInt(props.entityId.toString()) },
-  context: { additionalTypenames: ['users'] },
+  context: {
+    additionalTypenames: [
+      'users',
+      'user_tokens',
+      'CreatePersonalAccessTokenOutput',
+    ],
+  },
 });
 
 const user = computed(() => data.value?.users_by_pk);

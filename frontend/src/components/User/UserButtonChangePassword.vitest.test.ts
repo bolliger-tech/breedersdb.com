@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
+import { QCheckbox } from 'quasar';
 import UserButtonChangePassword from './UserButtonChangePassword.vue';
 import EntityModalContent from 'src/components/Entity/EntityModalContent.vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
@@ -73,5 +74,67 @@ describe('UserButtonChangePassword', () => {
     await changePassword(me, success);
 
     expect(getPath()).toBe('/users');
+  });
+
+  describe('checkbox to delete the tokens', () => {
+    async function openDialog() {
+      await getButton(wrapper, 'Change Password').trigger('click');
+    }
+
+    async function save() {
+      await getField(wrapper, 'New Password')
+        .get('input')
+        .setValue(newPassword);
+      await getButton(wrapper, 'Save').trigger('click');
+      await flushPromises();
+    }
+
+    const getCheckbox = () => wrapper.getComponent(QCheckbox);
+
+    async function mountDialog() {
+      const executeMutation = vi.fn<MockMutation>(success);
+      wrapper = await mountModal(UserButtonChangePassword, {
+        props: { userId: otherUser },
+        urqlMock: { executeMutation },
+      });
+      await openDialog();
+      return executeMutation;
+    }
+
+    it('keeps the tokens by default', async () => {
+      const executeMutation = await mountDialog();
+      expect(getCheckbox().text()).toBe(
+        'Also delete all personal access tokens',
+      );
+      await save();
+
+      expect(executeMutation.mock.lastCall?.[0].variables).toEqual({
+        user_id: otherUser,
+        password: newPassword,
+        delete_tokens: false,
+      });
+    });
+
+    it('deletes the tokens if it is selected', async () => {
+      const executeMutation = await mountDialog();
+      await getCheckbox().trigger('click');
+      await save();
+
+      expect(executeMutation.mock.lastCall?.[0].variables).toEqual({
+        user_id: otherUser,
+        password: newPassword,
+        delete_tokens: true,
+      });
+    });
+
+    it('is not selected if the dialog opens again', async () => {
+      await mountDialog();
+      await getCheckbox().trigger('click');
+      expect(getCheckbox().props('modelValue')).toBe(true);
+      await save();
+      await openDialog();
+
+      expect(getCheckbox().props('modelValue')).toBe(false);
+    });
   });
 });

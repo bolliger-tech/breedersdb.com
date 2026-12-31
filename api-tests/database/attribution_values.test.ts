@@ -8,7 +8,7 @@ const insertMutation = /* GraphQL */ `
     $attribute_validation_rule: jsonb
     $attribute_data_type: attribute_data_types_enum
     $attribute_type: attribute_types_enum
-    $attribution_id: Int
+    $attribution: attributions_obj_rel_insert_input!
     $integer_value: Int
     $float_value: float8
     $text_value: citext
@@ -28,7 +28,7 @@ const insertMutation = /* GraphQL */ `
             attribute_type: $attribute_type
           }
         }
-        attribution_id: $attribution_id
+        attribution: $attribution
         integer_value: $integer_value
         float_value: $float_value
         text_value: $text_value
@@ -63,33 +63,20 @@ const insertMutation = /* GraphQL */ `
   }
 `;
 
-const insertAttributionMutation = /* GraphQL */ `
-  mutation InsertAttributions(
-    $author: citext
-    $date_attributed: date
-    $attribution_form_name: citext
-    $lot_name_segment: citext
-    $orchard_name: citext! = "Orchard 1"
-    $crossing_name: citext
-  ) {
-    insert_attributions_one(
-      object: {
-        author: $author
-        date_attributed: $date_attributed
-        attribution_form: { data: { name: $attribution_form_name } }
-        lot: {
-          data: {
-            name_segment: $lot_name_segment
-            orchard: { data: { name: $orchard_name } }
-            crossing: { data: { name: $crossing_name } }
-          }
-        }
-      }
-    ) {
-      id
-    }
-  }
-`;
+const attribution = {
+  data: {
+    author: 'Attribution Author',
+    date_attributed: '2021-01-01',
+    attribution_form: { data: { name: 'Attribution Form 1' } },
+    lot: {
+      data: {
+        name_segment: '24A',
+        orchard: { data: { name: 'Orchard 1' } },
+        crossing: { data: { name: 'Cross1' } },
+      },
+    },
+  },
+};
 
 afterEach(async () => {
   await postOrFail({
@@ -122,24 +109,13 @@ afterEach(async () => {
 });
 
 test('insert', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       attribute_name: 'Attribution Attribute 1',
       attribute_data_type: 'TEXT',
       attribute_type: 'OBSERVATION',
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       text_value: 'Text Value 1',
       text_note: 'Description 1',
       photo_note:
@@ -152,9 +128,9 @@ test('insert', async () => {
   expect(resp.data.insert_attribution_values_one.attribute.name).toBe(
     'Attribution Attribute 1',
   );
-  expect(resp.data.insert_attribution_values_one.attribution_id).toBe(
-    attribution.data.insert_attributions_one.id,
-  );
+  expect(
+    resp.data.insert_attribution_values_one.attribution_id,
+  ).toBeGreaterThan(0);
   expect(resp.data.insert_attribution_values_one.integer_value).toBeNull();
   expect(resp.data.insert_attribution_values_one.float_value).toBeNull();
   expect(resp.data.insert_attribution_values_one.text_value).toBe(
@@ -180,24 +156,13 @@ test('insert', async () => {
 });
 
 test('insert with offline data', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: /* GraphQL */ `
       mutation InsertAttributeValue(
         $attribute_name: citext
         $attribute_data_type: attribute_data_types_enum
         $attribute_type: attribute_types_enum
-        $attribution_id: Int
+        $attribution: attributions_obj_rel_insert_input!
         $text_value: citext
         $offline_id: uuid
         $created: timestamptz
@@ -211,7 +176,7 @@ test('insert with offline data', async () => {
                 attribute_type: $attribute_type
               }
             }
-            attribution_id: $attribution_id
+            attribution: $attribution
             text_value: $text_value
             offline_id: $offline_id
             created: $created
@@ -228,7 +193,7 @@ test('insert with offline data', async () => {
       attribute_name: 'Attribution Attribute 1',
       attribute_data_type: 'TEXT',
       attribute_type: 'OBSERVATION',
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       text_value: 'Text Value 1',
       offline_id: '00000000-0000-0000-0000-000000000000',
       created: '2021-01-01T00:00:00+00:00',
@@ -245,22 +210,11 @@ test('insert with offline data', async () => {
 });
 
 test('insert INTEGER valid low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -274,22 +228,11 @@ test('insert INTEGER valid low', async () => {
 });
 
 test('insert INTEGER valid high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -303,22 +246,11 @@ test('insert INTEGER valid high', async () => {
 });
 
 test('insert INTEGER too low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -333,22 +265,11 @@ test('insert INTEGER too low', async () => {
 });
 
 test('insert INTEGER too high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -363,22 +284,11 @@ test('insert INTEGER too high', async () => {
 });
 
 test('insert INTEGER invalid step', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -393,22 +303,11 @@ test('insert INTEGER invalid step', async () => {
 });
 
 test('insert INTEGER invalid value data type', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -423,22 +322,11 @@ test('insert INTEGER invalid value data type', async () => {
 });
 
 test('insert INTEGER wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'INTEGER',
@@ -453,22 +341,11 @@ test('insert INTEGER wrong column', async () => {
 });
 
 test('insert FLOAT valid low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -482,22 +359,11 @@ test('insert FLOAT valid low', async () => {
 });
 
 test('insert FLOAT valid high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -511,22 +377,11 @@ test('insert FLOAT valid high', async () => {
 });
 
 test('insert FLOAT too low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -541,22 +396,11 @@ test('insert FLOAT too low', async () => {
 });
 
 test('insert FLOAT too high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -571,22 +415,11 @@ test('insert FLOAT too high', async () => {
 });
 
 test('insert FLOAT invalid value data type', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -601,22 +434,11 @@ test('insert FLOAT invalid value data type', async () => {
 });
 
 test('insert FLOAT wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'FLOAT',
@@ -634,22 +456,11 @@ describe('FLOAT step', () => {
   const validation_rule = { min: 3, max: 20, step: 0.2 };
 
   async function insertFloatValue(float_value: number) {
-    const attribution = await postOrFail({
-      query: insertAttributionMutation,
-      variables: {
-        author: 'Attribution Author',
-        date_attributed: '2021-01-01',
-        attribution_form_name: 'Attribution Form 1',
-        lot_name_segment: '24A',
-        crossing_name: 'Cross1',
-      },
-    });
-
     return post({
       query: insertMutation,
       variables: {
         exceptional_attribution: false,
-        attribution_id: attribution.data.insert_attributions_one.id,
+        attribution,
         attribute_name: 'Attribution Attribute 1',
         attribute_type: 'OBSERVATION',
         attribute_data_type: 'FLOAT',
@@ -695,22 +506,11 @@ describe('FLOAT step', () => {
 });
 
 test('insert TEXT valid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -725,22 +525,11 @@ test('insert TEXT valid', async () => {
 });
 
 test('insert TEXT too long', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -752,22 +541,11 @@ test('insert TEXT too long', async () => {
 });
 
 test('insert TEXT empty', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -781,22 +559,11 @@ test('insert TEXT empty', async () => {
 });
 
 test('insert TEXT with only whitespace', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -810,22 +577,11 @@ test('insert TEXT with only whitespace', async () => {
 });
 
 test('insert TEXT wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -839,22 +595,11 @@ test('insert TEXT wrong column', async () => {
 });
 
 test('insert BOOLEAN valid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'BOOLEAN',
@@ -867,22 +612,11 @@ test('insert BOOLEAN valid', async () => {
 });
 
 test('insert BOOLEAN invalid value data type', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'BOOLEAN',
@@ -896,22 +630,11 @@ test('insert BOOLEAN invalid value data type', async () => {
 });
 
 test('insert BOOLEAN wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'BOOLEAN',
@@ -925,22 +648,11 @@ test('insert BOOLEAN wrong column', async () => {
 });
 
 test('insert DATE valid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -953,22 +665,11 @@ test('insert DATE valid', async () => {
 });
 
 test('insert DATE out of range date', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -980,22 +681,11 @@ test('insert DATE out of range date', async () => {
 });
 
 test('insert DATE invalid date format', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -1007,22 +697,11 @@ test('insert DATE invalid date format', async () => {
 });
 
 test('insert DATE timestamp', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -1035,22 +714,11 @@ test('insert DATE timestamp', async () => {
 });
 
 test('insert DATE invalid value data type', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -1062,22 +730,11 @@ test('insert DATE invalid value data type', async () => {
 });
 
 test('insert DATE wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'DATE',
@@ -1091,22 +748,11 @@ test('insert DATE wrong column', async () => {
 });
 
 test('insert PHOTO jpg', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1121,22 +767,11 @@ test('insert PHOTO jpg', async () => {
 });
 
 test('insert PHOTO jpeg', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1151,22 +786,11 @@ test('insert PHOTO jpeg', async () => {
 });
 
 test('insert PHOTO long file name jpeg', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1182,22 +806,11 @@ test('insert PHOTO long file name jpeg', async () => {
 });
 
 test('insert PHOTO avif', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1212,22 +825,11 @@ test('insert PHOTO avif', async () => {
 });
 
 test('insert PHOTO png invalid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1241,22 +843,11 @@ test('insert PHOTO png invalid', async () => {
 });
 
 test('insert PHOTO name invalid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1270,22 +861,11 @@ test('insert PHOTO name invalid', async () => {
 });
 
 test('insert PHOTO empty', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1299,22 +879,11 @@ test('insert PHOTO empty', async () => {
 });
 
 test('insert PHOTO wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1331,22 +900,11 @@ const attachmentHash =
   'b51fd56a7e0528c5c35f2669750e2c65b51fd56a7e0528c5c35f2669750e2c65';
 
 async function insertAttachmentValue(variables: Record<string, unknown>) {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   return post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'ATTACHMENT',
@@ -1411,22 +969,11 @@ test('insert ATTACHMENT with text_note and photo_note', async () => {
 });
 
 test('modified', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'TEXT',
@@ -1461,22 +1008,11 @@ test('modified', async () => {
 });
 
 test('insert photo_note jpg', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1493,22 +1029,11 @@ test('insert photo_note jpg', async () => {
 });
 
 test('insert photo_note jpeg', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1525,22 +1050,11 @@ test('insert photo_note jpeg', async () => {
 });
 
 test('insert photo_note avif', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1557,22 +1071,11 @@ test('insert photo_note avif', async () => {
 });
 
 test('insert photo_note png invalid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1588,22 +1091,11 @@ test('insert photo_note png invalid', async () => {
 });
 
 test('insert photo_note name invalid', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1618,22 +1110,11 @@ test('insert photo_note name invalid', async () => {
 });
 
 test('insert photo_note empty', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1648,22 +1129,11 @@ test('insert photo_note empty', async () => {
 });
 
 test('insert photo_note null', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'PHOTO',
@@ -1676,22 +1146,11 @@ test('insert photo_note null', async () => {
 });
 
 test('insert RATING valid low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1705,22 +1164,11 @@ test('insert RATING valid low', async () => {
 });
 
 test('insert RATING valid high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await postOrFail({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1734,22 +1182,11 @@ test('insert RATING valid high', async () => {
 });
 
 test('insert RATING too low', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1764,22 +1201,11 @@ test('insert RATING too low', async () => {
 });
 
 test('insert RATING too high', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1794,22 +1220,11 @@ test('insert RATING too high', async () => {
 });
 
 test('insert RATING invalid step', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1824,22 +1239,11 @@ test('insert RATING invalid step', async () => {
 });
 
 test('insert RATING invalid value data type', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1854,22 +1258,11 @@ test('insert RATING invalid value data type', async () => {
 });
 
 test('insert RATING wrong column', async () => {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   const resp = await post({
     query: insertMutation,
     variables: {
       exceptional_attribution: false,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution,
       attribute_name: 'Attribution Attribute 1',
       attribute_type: 'OBSERVATION',
       attribute_data_type: 'RATING',
@@ -1923,17 +1316,6 @@ async function insertValueOfDataType(
   data_type: string,
   value: Record<string, unknown>,
 ) {
-  const attribution = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      author: 'Attribution Author',
-      date_attributed: '2021-01-01',
-      attribution_form_name: 'Attribution Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-
   return post({
     query: /* GraphQL */ `
       ${valueFields}
@@ -1955,7 +1337,7 @@ async function insertValueOfDataType(
               data_type === 'ENUM' ? { data: [{ label: 'Round' }] } : undefined,
           },
         },
-        attribution_id: attribution.data.insert_attributions_one.id,
+        attribution,
         ...value,
       },
     },

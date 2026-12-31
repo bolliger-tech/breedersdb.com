@@ -29,48 +29,36 @@ const insertEnumAttributeMutation = /* GraphQL */ `
   }
 `;
 
-const insertAttributionMutation = /* GraphQL */ `
-  mutation InsertAttribution(
-    $author: citext = "Author"
-    $date_attributed: date = "2024-01-01"
-    $attribution_form_name: citext!
-    $lot_name_segment: citext!
-    $orchard_name: citext! = "Orchard 1"
-    $crossing_name: citext!
-  ) {
-    insert_attributions_one(
-      object: {
-        author: $author
-        date_attributed: $date_attributed
-        attribution_form: { data: { name: $attribution_form_name } }
-        lot: {
-          data: {
-            name_segment: $lot_name_segment
-            orchard: { data: { name: $orchard_name } }
-            crossing: { data: { name: $crossing_name } }
-          }
-        }
-      }
-    ) {
-      id
-    }
-  }
-`;
+const attribution = {
+  data: {
+    author: 'Author',
+    date_attributed: '2024-01-01',
+    attribution_form: { data: { name: 'Form 1' } },
+    lot: {
+      data: {
+        name_segment: '24A',
+        orchard: { data: { name: 'Orchard 1' } },
+        crossing: { data: { name: 'Cross1' } },
+      },
+    },
+  },
+};
 
 const insertEnumValueMutation = /* GraphQL */ `
   mutation InsertEnumValue(
     $attribute_id: Int!
-    $attribution_id: Int!
+    $attribution: attributions_obj_rel_insert_input!
     $attribute_enum_option_id: Int!
   ) {
     insert_attribution_values_one(
       object: {
         attribute_id: $attribute_id
-        attribution_id: $attribution_id
+        attribution: $attribution
         attribute_enum_option_id: $attribute_enum_option_id
       }
     ) {
       id
+      attribution_id
       attribute_enum_option_id
       attribute_enum_option {
         label
@@ -78,18 +66,6 @@ const insertEnumValueMutation = /* GraphQL */ `
     }
   }
 `;
-
-async function createAttribution() {
-  const resp = await postOrFail({
-    query: insertAttributionMutation,
-    variables: {
-      attribution_form_name: 'Form 1',
-      lot_name_segment: '24A',
-      crossing_name: 'Cross1',
-    },
-  });
-  return resp.data.insert_attributions_one.id;
-}
 
 async function insertEnumAttribute(name: string, labels: string[]) {
   const { data } = await postOrFail({
@@ -112,15 +88,15 @@ async function recordFirstOption(labels: string[]) {
     'Fruit shape',
     labels,
   );
-  const attributionId = await createAttribution();
   const resp = await postOrFail({
     query: insertEnumValueMutation,
     variables: {
       attribute_id: attributeId,
-      attribution_id: attributionId,
+      attribution,
       attribute_enum_option_id: optionIds[0],
     },
   });
+  const attributionId = resp.data.insert_attribution_values_one.attribution_id;
   return { attributeId, attributionId, optionIds, resp };
 }
 
@@ -308,15 +284,18 @@ test('ENUM attribution value rejects a typed value column', async () => {
     id: attributeId,
     optionIds: [optionId],
   } = await insertEnumAttribute('Fruit shape', ['Round']);
-  const attributionId = await createAttribution();
 
   const resp = await post({
     query: /* GraphQL */ `
-      mutation Insert($a: Int!, $att: Int!, $o: Int!) {
+      mutation Insert(
+        $a: Int!
+        $att: attributions_obj_rel_insert_input!
+        $o: Int!
+      ) {
         insert_attribution_values_one(
           object: {
             attribute_id: $a
-            attribution_id: $att
+            attribution: $att
             attribute_enum_option_id: $o
             text_value: "extra"
           }
@@ -325,7 +304,7 @@ test('ENUM attribution value rejects a typed value column', async () => {
         }
       }
     `,
-    variables: { a: attributeId, att: attributionId, o: optionId },
+    variables: { a: attributeId, att: attribution, o: optionId },
   });
   expect(resp.errors).toBeDefined();
 });
@@ -334,19 +313,18 @@ test('ENUM attribution value requires an option', async () => {
   const { id: attributeId } = await insertEnumAttribute('Fruit shape', [
     'Round',
   ]);
-  const attributionId = await createAttribution();
 
   const resp = await post({
     query: /* GraphQL */ `
-      mutation Insert($a: Int!, $att: Int!) {
+      mutation Insert($a: Int!, $att: attributions_obj_rel_insert_input!) {
         insert_attribution_values_one(
-          object: { attribute_id: $a, attribution_id: $att, text_value: "x" }
+          object: { attribute_id: $a, attribution: $att, text_value: "x" }
         ) {
           id
         }
       }
     `,
-    variables: { a: attributeId, att: attributionId },
+    variables: { a: attributeId, att: attribution },
   });
   expect(resp.errors).toBeDefined();
 });
@@ -354,13 +332,12 @@ test('ENUM attribution value requires an option', async () => {
 test('an option from another attribute is rejected (composite FK)', async () => {
   const attrA = await insertEnumAttribute('Attr A', ['A1']);
   const attrB = await insertEnumAttribute('Attr B', ['B1']);
-  const attributionId = await createAttribution();
 
   const resp = await post({
     query: insertEnumValueMutation,
     variables: {
       attribute_id: attrA.id,
-      attribution_id: attributionId,
+      attribution,
       // option that belongs to attribute B
       attribute_enum_option_id: attrB.optionIds[0],
     },

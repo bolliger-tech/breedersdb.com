@@ -91,6 +91,7 @@ delete_permissions:
       filter: {}
     comment: ""
 configuration:
+  comment: 'An attribution always needs at least one attribution_value. Insert both in one request: an attribution without values is refused at the end of the transaction, with the error "postgres tx error". If the last value is deleted, replaced (UNIQUE_REPLACE) or moved to another attribution, the attribution is deleted too.'
   column_config:
     geo_location:
       comment: SRID:4326

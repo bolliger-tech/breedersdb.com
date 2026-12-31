@@ -5,6 +5,7 @@ Attributes have a cardinality (`REPEATABLE`, `UNIQUE_BLOCK`, `UNIQUE_REPLACE`) s
 ## Consequences
 
 - `UNIQUE_REPLACE` **deletes** the existing attribution value, including its notes, in the same transaction. The newest insert always wins, even if it is back-dated before the existing value. History is not kept.
+- If the replaced value was the last one of its attribution, the attribution is deleted too, because the database allows no attribution without values.
 - An attribute cannot be switched to unique while any entity has more than one value of it. Admins must clean up first, so "unique" is a guaranteed fact about the data, not just an input rule.
 
 ## Considered Options

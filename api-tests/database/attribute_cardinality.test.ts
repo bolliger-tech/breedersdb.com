@@ -46,51 +46,11 @@ const updateCardinality = /* GraphQL */ `
   }
 `;
 
-const insertAttribution = /* GraphQL */ `
-  mutation InsertAttribution(
-    $date_attributed: date! = "2024-01-01"
-    $attribution_form_id: Int!
-    $lot_id: Int
-    $cultivar_id: Int
-    $plant_group_id: Int
-    $plant_id: Int
-  ) {
-    insert_attributions_one(
-      object: {
-        author: "Author"
-        date_attributed: $date_attributed
-        attribution_form_id: $attribution_form_id
-        lot_id: $lot_id
-        cultivar_id: $cultivar_id
-        plant_group_id: $plant_group_id
-        plant_id: $plant_id
-      }
-    ) {
-      id
-    }
-  }
-`;
-
 const insertValue = /* GraphQL */ `
-  mutation InsertValue(
-    $attribution_id: Int!
-    $attribute_id: Int!
-    $text_value: citext!
-    $text_note: String
-    $photo_note: String
-    $exceptional_attribution: Boolean = false
-  ) {
-    insert_attribution_values_one(
-      object: {
-        attribution_id: $attribution_id
-        attribute_id: $attribute_id
-        text_value: $text_value
-        text_note: $text_note
-        photo_note: $photo_note
-        exceptional_attribution: $exceptional_attribution
-      }
-    ) {
+  mutation InsertValue($object: attribution_values_insert_input!) {
+    insert_attribution_values_one(object: $object) {
       id
+      attribution_id
     }
   }
 `;
@@ -245,20 +205,29 @@ async function createAttribute(cardinality: string) {
   return resp.data.insert_attributes_one.id;
 }
 
-async function createAttribution(
+/** An attribution to insert together with its first value. */
+function newAttribution(
   formId: number,
   entity: Entity,
-  date_attributed?: string,
+  date_attributed = '2024-01-01',
 ) {
-  const resp = await postOrFail({
-    query: insertAttribution,
-    variables: { attribution_form_id: formId, date_attributed, ...entity },
-  });
-  return resp.data.insert_attributions_one.id;
+  return {
+    attribution: {
+      data: {
+        author: 'Author',
+        date_attributed,
+        attribution_form_id: formId,
+        ...entity,
+      },
+    },
+  };
 }
 
+type Attribution =
+  { attribution_id: number } | ReturnType<typeof newAttribution>;
+
 async function addValue(
-  attributionId: number,
+  attribution: Attribution,
   attributeId: number,
   text_value: string,
   extra: Record<string, unknown> = {},
@@ -266,22 +235,40 @@ async function addValue(
   return post({
     query: insertValue,
     variables: {
-      attribution_id: attributionId,
-      attribute_id: attributeId,
-      text_value,
-      ...extra,
+      object: {
+        ...attribution,
+        attribute_id: attributeId,
+        text_value,
+        ...extra,
+      },
     },
   });
 }
 
 async function addValueOrFail(
-  attributionId: number,
+  attribution: Attribution,
   attributeId: number,
   text_value: string,
 ) {
-  const resp = await addValue(attributionId, attributeId, text_value);
+  const resp = await addValue(attribution, attributeId, text_value);
   expect(resp.errors).toBeUndefined();
   return resp.data.insert_attribution_values_one.id;
+}
+
+async function createAttributionWithValue(
+  formId: number,
+  entity: Entity,
+  attributeId: number,
+  text_value: string,
+): Promise<{ attributionId: number; valueId: number }> {
+  const resp = await addValue(
+    newAttribution(formId, entity),
+    attributeId,
+    text_value,
+  );
+  expect(resp.errors).toBeUndefined();
+  const { id, attribution_id } = resp.data.insert_attribution_values_one;
+  return { attributionId: attribution_id, valueId: id };
 }
 
 async function getValues(attributeId: number) {
@@ -310,11 +297,13 @@ describe('attribute', () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('REPEATABLE');
     for (const plantId of plantIds) {
-      const attributionId = await createAttribution(formId, {
-        plant_id: plantId,
-      });
-      await addValueOrFail(attributionId, attributeId, 'a');
-      await addValueOrFail(attributionId, attributeId, 'b');
+      const { attributionId } = await createAttributionWithValue(
+        formId,
+        { plant_id: plantId },
+        attributeId,
+        'a',
+      );
+      await addValueOrFail({ attribution_id: attributionId }, attributeId, 'b');
     }
 
     const resp = await post({
@@ -329,10 +318,11 @@ describe('attribute', () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('REPEATABLE');
     for (const plantId of plantIds) {
-      const attributionId = await createAttribution(formId, {
-        plant_id: plantId,
-      });
-      await addValueOrFail(attributionId, attributeId, 'a');
+      await addValueOrFail(
+        newAttribution(formId, { plant_id: plantId }),
+        attributeId,
+        'a',
+      );
     }
 
     const resp = await postOrFail({
@@ -348,10 +338,11 @@ describe('attribute', () => {
   test('switch between unique and back to repeatable is allowed', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    await addValueOrFail(attributionId, attributeId, 'a');
+    await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'a',
+    );
 
     const replace = await postOrFail({
       query: updateCardinality,
@@ -374,21 +365,13 @@ describe('attribute', () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
     const entity = { plant_id: plantIds[0] };
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'a',
-    );
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'a');
 
     await postOrFail({
       query: updateCardinality,
       variables: { id: attributeId, cardinality: 'REPEATABLE' },
     });
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'b',
-    );
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'b');
 
     expect(await getValues(attributeId)).toHaveLength(2);
   });
@@ -425,11 +408,7 @@ describe('duplicated_entities_count', () => {
       { plant_id: plantIds[1] },
       { cultivar_id: cultivarId },
     ]) {
-      await addValueOrFail(
-        await createAttribution(formId, entity),
-        attributeId,
-        'a',
-      );
+      await addValueOrFail(newAttribution(formId, entity), attributeId, 'a');
     }
 
     expect(await getDuplicatedEntitiesCount(attributeId)).toBe(0);
@@ -439,22 +418,24 @@ describe('duplicated_entities_count', () => {
     const { formId, plantIds, cultivarId } = await setup();
     const attributeId = await createAttribute('REPEATABLE');
     // plant 0: two values in one attribution
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    await addValueOrFail(attributionId, attributeId, 'a');
-    await addValueOrFail(attributionId, attributeId, 'b');
+    const { attributionId } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'a',
+    );
+    await addValueOrFail({ attribution_id: attributionId }, attributeId, 'b');
     // plant 1: three values in separate attributions
     for (const value of ['a', 'b', 'c']) {
       await addValueOrFail(
-        await createAttribution(formId, { plant_id: plantIds[1] }),
+        newAttribution(formId, { plant_id: plantIds[1] }),
         attributeId,
         value,
       );
     }
     // cultivar: a single value
     await addValueOrFail(
-      await createAttribution(formId, { cultivar_id: cultivarId }),
+      newAttribution(formId, { cultivar_id: cultivarId }),
       attributeId,
       'a',
     );
@@ -469,16 +450,8 @@ describe('insert', () => {
     const attributeId = await createAttribute('REPEATABLE');
     const entity = { plant_id: plantIds[0] };
 
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'a',
-    );
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'b',
-    );
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'a');
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'b');
 
     expect(await getValues(attributeId)).toHaveLength(2);
   });
@@ -488,13 +461,9 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_BLOCK');
     const entity = { plant_id: plantIds[0] };
 
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'a',
-    );
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'a');
     const resp = await addValue(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'b',
     );
@@ -510,11 +479,11 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_BLOCK');
     const entity = { plant_id: plantIds[0] };
 
-    await addValue(await createAttribution(formId, entity), attributeId, 'a', {
+    await addValue(newAttribution(formId, entity), attributeId, 'a', {
       exceptional_attribution: true,
     });
     const resp = await addValue(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'b',
     );
@@ -527,17 +496,17 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_BLOCK');
 
     await addValueOrFail(
-      await createAttribution(formId, { plant_id: plantIds[0] }),
+      newAttribution(formId, { plant_id: plantIds[0] }),
       attributeId,
       'a',
     );
     await addValueOrFail(
-      await createAttribution(formId, { plant_id: plantIds[1] }),
+      newAttribution(formId, { plant_id: plantIds[1] }),
       attributeId,
       'b',
     );
     await addValueOrFail(
-      await createAttribution(formId, { cultivar_id: cultivarId }),
+      newAttribution(formId, { cultivar_id: cultivarId }),
       attributeId,
       'c',
     );
@@ -550,17 +519,12 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_REPLACE');
     const entity = { plant_id: plantIds[0] };
 
-    await addValue(
-      await createAttribution(formId, entity),
-      attributeId,
-      'old',
-      {
-        text_note: 'old note',
-        photo_note: photoNote,
-      },
-    );
+    await addValue(newAttribution(formId, entity), attributeId, 'old', {
+      text_note: 'old note',
+      photo_note: photoNote,
+    });
     const newId = await addValueOrFail(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'new',
     );
@@ -576,12 +540,12 @@ describe('insert', () => {
     const entity = { plant_id: plantIds[0] };
 
     await addValueOrFail(
-      await createAttribution(formId, entity, '2024-06-01'),
+      newAttribution(formId, entity, '2024-06-01'),
       attributeId,
       'newer date',
     );
     const newId = await addValueOrFail(
-      await createAttribution(formId, entity, '2020-01-01'),
+      newAttribution(formId, entity, '2020-01-01'),
       attributeId,
       'older date',
     );
@@ -596,12 +560,12 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_REPLACE');
 
     await addValueOrFail(
-      await createAttribution(formId, { plant_id: plantIds[0] }),
+      newAttribution(formId, { plant_id: plantIds[0] }),
       attributeId,
       'a',
     );
     await addValueOrFail(
-      await createAttribution(formId, { cultivar_id: cultivarId }),
+      newAttribution(formId, { cultivar_id: cultivarId }),
       attributeId,
       'b',
     );
@@ -626,12 +590,12 @@ describe('insert', () => {
       const entity = getEntity(ids);
 
       await addValueOrFail(
-        await createAttribution(ids.formId, entity),
+        newAttribution(ids.formId, entity),
         attributeId,
         'a',
       );
       const resp = await addValue(
-        await createAttribution(ids.formId, entity),
+        newAttribution(ids.formId, entity),
         attributeId,
         'b',
       );
@@ -646,12 +610,12 @@ describe('insert', () => {
       const entity = getEntity(ids);
 
       await addValueOrFail(
-        await createAttribution(ids.formId, entity),
+        newAttribution(ids.formId, entity),
         attributeId,
         'old',
       );
       const newId = await addValueOrFail(
-        await createAttribution(ids.formId, entity),
+        newAttribution(ids.formId, entity),
         attributeId,
         'new',
       );
@@ -667,13 +631,9 @@ describe('insert', () => {
     const attributeId = await createAttribute('UNIQUE_REPLACE');
     const entity = { plant_id: plantIds[0] };
 
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      attributeId,
-      'old',
-    );
+    await addValueOrFail(newAttribution(formId, entity), attributeId, 'old');
     const newId = await addValueOrFail(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'new',
     );
@@ -689,27 +649,6 @@ describe('insert', () => {
 });
 
 describe('not attributable', () => {
-  const insertNotAttributable = /* GraphQL */ `
-    mutation InsertNotAttributable(
-      $attribution_id: Int!
-      $attribute_id: Int!
-      $text_note: String
-      $photo_note: String
-    ) {
-      insert_attribution_values_one(
-        object: {
-          attribution_id: $attribution_id
-          attribute_id: $attribute_id
-          not_attributable: true
-          text_note: $text_note
-          photo_note: $photo_note
-        }
-      ) {
-        id
-      }
-    }
-  `;
-
   const queryNotAttributable = /* GraphQL */ `
     query Values($attribute_id: Int!) {
       attribution_values(
@@ -726,16 +665,19 @@ describe('not attributable', () => {
   `;
 
   async function addNotAttributable(
-    attributionId: number,
+    attribution: Attribution,
     attributeId: number,
     extra: Record<string, unknown> = {},
   ) {
     return post({
-      query: insertNotAttributable,
+      query: insertValue,
       variables: {
-        attribution_id: attributionId,
-        attribute_id: attributeId,
-        ...extra,
+        object: {
+          ...attribution,
+          attribute_id: attributeId,
+          not_attributable: true,
+          ...extra,
+        },
       },
     });
   }
@@ -754,13 +696,10 @@ describe('not attributable', () => {
     const entity = { plant_id: plantIds[0] };
 
     const naId = (
-      await addNotAttributable(
-        await createAttribution(formId, entity),
-        attributeId,
-      )
+      await addNotAttributable(newAttribution(formId, entity), attributeId)
     ).data.insert_attribution_values_one.id;
     const resp = await addValue(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'b',
     );
@@ -783,12 +722,12 @@ describe('not attributable', () => {
     const entity = { plant_id: plantIds[0] };
 
     const valueId = await addValueOrFail(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'a',
     );
     const resp = await addNotAttributable(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
     );
 
@@ -809,13 +748,12 @@ describe('not attributable', () => {
     const attributeId = await createAttribute('UNIQUE_REPLACE');
     const entity = { plant_id: plantIds[0] };
 
-    await addNotAttributable(
-      await createAttribution(formId, entity),
-      attributeId,
-      { text_note: 'no fruit', photo_note: photoNote },
-    );
+    await addNotAttributable(newAttribution(formId, entity), attributeId, {
+      text_note: 'no fruit',
+      photo_note: photoNote,
+    });
     const newId = await addValueOrFail(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
       'new',
     );
@@ -836,14 +774,12 @@ describe('not attributable', () => {
     const attributeId = await createAttribute('UNIQUE_REPLACE');
     const entity = { plant_id: plantIds[0] };
 
-    await addValue(
-      await createAttribution(formId, entity),
-      attributeId,
-      'old',
-      { text_note: 'old note', photo_note: photoNote },
-    );
+    await addValue(newAttribution(formId, entity), attributeId, 'old', {
+      text_note: 'old note',
+      photo_note: photoNote,
+    });
     const resp = await addNotAttributable(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       attributeId,
     );
 
@@ -887,11 +823,17 @@ describe('update attribution value', () => {
     const { formId, plantIds } = await setup();
     const uniqueId = await createAttribute('UNIQUE_BLOCK');
     const repeatableId = await createAttribute('REPEATABLE');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    await addValueOrFail(attributionId, uniqueId, 'a');
-    const valueId = await addValueOrFail(attributionId, repeatableId, 'b');
+    const { attributionId } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      uniqueId,
+      'a',
+    );
+    const valueId = await addValueOrFail(
+      { attribution_id: attributionId },
+      repeatableId,
+      'b',
+    );
 
     const resp = await post({
       query: updateAttributeId,
@@ -906,13 +848,9 @@ describe('update attribution value', () => {
     const uniqueId = await createAttribute('UNIQUE_REPLACE');
     const repeatableId = await createAttribute('REPEATABLE');
     const entity = { plant_id: plantIds[0] };
-    await addValueOrFail(
-      await createAttribution(formId, entity),
-      uniqueId,
-      'a',
-    );
+    await addValueOrFail(newAttribution(formId, entity), uniqueId, 'a');
     const valueId = await addValueOrFail(
-      await createAttribution(formId, entity),
+      newAttribution(formId, entity),
       repeatableId,
       'b',
     );
@@ -930,14 +868,17 @@ describe('update attribution value', () => {
   test('changing attribution_id to another entity is blocked', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attribution1 = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const attribution2 = await createAttribution(formId, {
-      plant_id: plantIds[1],
-    });
-    await addValueOrFail(attribution1, attributeId, 'a');
-    const valueId = await addValueOrFail(attribution2, attributeId, 'b');
+    const { attributionId: attribution1 } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'a',
+    );
+    const valueId = await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[1] }),
+      attributeId,
+      'b',
+    );
 
     const resp = await post({
       query: updateAttributionId,
@@ -950,10 +891,18 @@ describe('update attribution value', () => {
   test('UNIQUE_REPLACE rejects moving a value into an attribution that has one', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
-    const source = await createAttribution(formId, { plant_id: plantIds[0] });
-    const target = await createAttribution(formId, { plant_id: plantIds[1] });
-    const movedId = await addValueOrFail(source, attributeId, 'moved');
-    const existingId = await addValueOrFail(target, attributeId, 'existing');
+    const movedId = await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'moved',
+    );
+    const { attributionId: target, valueId: existingId } =
+      await createAttributionWithValue(
+        formId,
+        { plant_id: plantIds[1] },
+        attributeId,
+        'existing',
+      );
 
     const resp = await post({
       query: updateAttributionId,
@@ -971,13 +920,22 @@ describe('update attribution value', () => {
   test('UNIQUE_REPLACE replaces when moving a value to an attribution of another entity', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
-    const source = await createAttribution(formId, { plant_id: plantIds[1] });
-    const withValue = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const target = await createAttribution(formId, { plant_id: plantIds[0] });
-    const movedId = await addValueOrFail(source, attributeId, 'moved');
-    await addValueOrFail(withValue, attributeId, 'existing');
+    const movedId = await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[1] }),
+      attributeId,
+      'moved',
+    );
+    await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'existing',
+    );
+    const { attributionId: target } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      await createAttribute('REPEATABLE'),
+      'other',
+    );
 
     await postOrFail({
       query: updateAttributionId,
@@ -999,10 +957,11 @@ describe('update attribution value', () => {
   test('updating a unique value in place is allowed', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const valueId = await addValueOrFail(attributionId, attributeId, 'a');
+    const valueId = await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'a',
+    );
 
     await postOrFail({
       query: updateAttributeId,
@@ -1028,14 +987,17 @@ describe('update attribution entity', () => {
   test('moving onto an entity with a UNIQUE_BLOCK value is blocked', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attribution1 = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const attribution2 = await createAttribution(formId, {
-      plant_id: plantIds[1],
-    });
-    await addValueOrFail(attribution1, attributeId, 'a');
-    await addValueOrFail(attribution2, attributeId, 'b');
+    await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'a',
+    );
+    const { attributionId: attribution2 } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[1] },
+      attributeId,
+      'b',
+    );
 
     const resp = await post({
       query: updatePlantId,
@@ -1048,14 +1010,18 @@ describe('update attribution entity', () => {
   test('moving onto an entity with a UNIQUE_REPLACE value replaces', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
-    const attribution1 = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const attribution2 = await createAttribution(formId, {
-      plant_id: plantIds[1],
-    });
-    await addValueOrFail(attribution1, attributeId, 'a');
-    const movedId = await addValueOrFail(attribution2, attributeId, 'b');
+    await addValueOrFail(
+      newAttribution(formId, { plant_id: plantIds[0] }),
+      attributeId,
+      'a',
+    );
+    const { attributionId: attribution2, valueId: movedId } =
+      await createAttributionWithValue(
+        formId,
+        { plant_id: plantIds[1] },
+        attributeId,
+        'b',
+      );
 
     await postOrFail({
       query: updatePlantId,
@@ -1078,10 +1044,12 @@ describe('update attribution entity', () => {
   test('moving a UNIQUE_REPLACE value onto an entity without a value is allowed', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const valueId = await addValueOrFail(attributionId, attributeId, 'a');
+    const { attributionId, valueId } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'a',
+    );
 
     await postOrFail({
       query: updatePlantId,
@@ -1100,10 +1068,12 @@ describe('update attribution entity', () => {
   test('moving onto an entity without a value is allowed', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    await addValueOrFail(attributionId, attributeId, 'a');
+    const { attributionId } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'a',
+    );
 
     await postOrFail({
       query: updatePlantId,
@@ -1137,12 +1107,17 @@ describe('update attribution entity', () => {
   test('moving from a plant onto a cultivar with a UNIQUE_BLOCK value is blocked', async () => {
     const { formId, plantIds, cultivarId } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const onCultivar = await createAttribution(formId, {
-      cultivar_id: cultivarId,
-    });
-    const onPlant = await createAttribution(formId, { plant_id: plantIds[0] });
-    await addValueOrFail(onCultivar, attributeId, 'a');
-    await addValueOrFail(onPlant, attributeId, 'b');
+    await addValueOrFail(
+      newAttribution(formId, { cultivar_id: cultivarId }),
+      attributeId,
+      'a',
+    );
+    const { attributionId: onPlant } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'b',
+    );
 
     const resp = await post({
       query: updateEntity,
@@ -1158,12 +1133,18 @@ describe('update attribution entity', () => {
   test('moving from a plant onto a cultivar with a UNIQUE_REPLACE value replaces', async () => {
     const { formId, plantIds, cultivarId } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
-    const onCultivar = await createAttribution(formId, {
-      cultivar_id: cultivarId,
-    });
-    const onPlant = await createAttribution(formId, { plant_id: plantIds[0] });
-    await addValueOrFail(onCultivar, attributeId, 'a');
-    const movedId = await addValueOrFail(onPlant, attributeId, 'b');
+    await addValueOrFail(
+      newAttribution(formId, { cultivar_id: cultivarId }),
+      attributeId,
+      'a',
+    );
+    const { attributionId: onPlant, valueId: movedId } =
+      await createAttributionWithValue(
+        formId,
+        { plant_id: plantIds[0] },
+        attributeId,
+        'b',
+      );
 
     await postOrFail({
       query: updateEntity,
@@ -1189,14 +1170,22 @@ describe('update attribution entity', () => {
     const { formId, plantIds } = await setup();
     const blockId = await createAttribute('UNIQUE_BLOCK');
     const replaceId = await createAttribute('UNIQUE_REPLACE');
-    const target = await createAttribution(formId, { plant_id: plantIds[0] });
-    const moved = await createAttribution(formId, { plant_id: plantIds[1] });
-    await addValueOrFail(target, replaceId, 'existing');
-    await addValueOrFail(target, blockId, 'existing');
+    const { attributionId: target } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      replaceId,
+      'existing',
+    );
     // the trigger handles the values in id order, so the replace value (inserted first) deletes the target's value
     // before the block value raises
-    await addValueOrFail(moved, replaceId, 'moved');
-    await addValueOrFail(moved, blockId, 'moved');
+    const { attributionId: moved } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[1] },
+      replaceId,
+      'moved',
+    );
+    await addValueOrFail({ attribution_id: target }, blockId, 'existing');
+    await addValueOrFail({ attribution_id: moved }, blockId, 'moved');
 
     const resp = await post({
       query: updatePlantId,
@@ -1277,9 +1266,12 @@ describe('one statement', () => {
     test(`${cardinality} rejects two values for the same attribution in one insert`, async () => {
       const { formId, plantIds } = await setup();
       const attributeId = await createAttribute(cardinality);
-      const attributionId = await createAttribution(formId, {
-        plant_id: plantIds[0],
-      });
+      const { attributionId } = await createAttributionWithValue(
+        formId,
+        { plant_id: plantIds[0] },
+        await createAttribute('REPEATABLE'),
+        'other',
+      );
 
       const resp = await post({
         query: insertValues,
@@ -1302,16 +1294,17 @@ describe('one statement', () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_REPLACE');
     const entity = { plant_id: plantIds[0] };
-    const attributionIds = [
-      await createAttribution(formId, entity),
-      await createAttribution(formId, entity),
+    const repeatableId = await createAttribute('REPEATABLE');
+    const attributions = [
+      await createAttributionWithValue(formId, entity, repeatableId, 'other'),
+      await createAttributionWithValue(formId, entity, repeatableId, 'other'),
     ];
 
     await postOrFail({
       query: insertValues,
       variables: {
-        objects: attributionIds.map((attribution_id, i) => ({
-          attribution_id,
+        objects: attributions.map(({ attributionId }, i) => ({
+          attribution_id: attributionId,
           attribute_id: attributeId,
           text_value: `v${i}`,
         })),
@@ -1329,10 +1322,12 @@ describe('one statement', () => {
   test('deleting and re-inserting a unique value of the same attribution in one request works', async () => {
     const { formId, plantIds } = await setup();
     const attributeId = await createAttribute('UNIQUE_BLOCK');
-    const attributionId = await createAttribution(formId, {
-      plant_id: plantIds[0],
-    });
-    const oldId = await addValueOrFail(attributionId, attributeId, 'old');
+    const { attributionId, valueId: oldId } = await createAttributionWithValue(
+      formId,
+      { plant_id: plantIds[0] },
+      attributeId,
+      'old',
+    );
 
     await postOrFail({
       query: /* GraphQL */ `

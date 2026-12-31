@@ -1,5 +1,5 @@
 ------------------------------------------------------------------------------------------------------------------------
--- Refuse dates, numbers and names that the forms refuse
+-- Restrict the dates, the counts and distances, and the names
 --
 -- This migration fails if an existing row breaks a new rule. Existing default values of attributes are not checked.
 ------------------------------------------------------------------------------------------------------------------------
@@ -8,8 +8,7 @@
 ------------------------------------------------------------------------------------------------------------------------
 -- Accept only dates from 1900-01-01 to 2100-12-31 (#514)
 --
--- The forms have a narrower range that moves with the current date. It is not enforced here, because an old record could
--- become impossible to save.
+-- The limits are fixed: with limits that move with the current date, an old record could become impossible to save.
 ------------------------------------------------------------------------------------------------------------------------
 
 create function is_date_in_range(value date) returns boolean as
@@ -44,8 +43,6 @@ alter table attributions
 alter table attribution_values
     add constraint attribution_values_date_value_check check ( is_date_in_range(date_value) );
 
--- Redefined to check the range of DATE default values (is_date_in_range); otherwise unchanged from
--- 1797760853922_check_float_step.
 create or replace function check_default_value() returns trigger as
 $$
 begin
@@ -119,13 +116,17 @@ alter table plants
 
 ------------------------------------------------------------------------------------------------------------------------
 -- Accept only the letters of all alphabets, the digits 0-9, dash and underscore in names (#516)
---
--- \w, \d and [[:digit:]] also match non-ASCII digits.
 ------------------------------------------------------------------------------------------------------------------------
+
+-- 0-9, because \w, \d and [[:digit:]] also match non-ASCII digits
+create function is_valid_name(value text, max_length int) returns boolean as
+$$
+select value ~ '^[-_[:alpha:]0-9]+$' and char_length(value) <= max_length;
+$$ language sql immutable;
 
 alter table crossings
     drop constraint crossings_name_check,
-    add constraint crossings_name_check check ( name ~ '^[-_[:alpha:]0-9]{1,8}$' );
+    add constraint crossings_name_check check ( is_valid_name(name, 8) );
 
 -- cast to text: name_segment is citext, whose regex match would ignore case
 alter table lots
@@ -136,13 +137,13 @@ alter table cultivars
     drop constraint cultivars_name_segment_check,
     add constraint cultivars_name_segment_check check (
         case
-            when is_variety then name_segment ~ '^[-_[:alpha:]0-9]{1,25}$'
+            when is_variety then is_valid_name(name_segment, 25)
             else name_segment ~ '^[0-9]{3}$'
             end
         ),
     drop constraint cultivars_acronym_check,
-    add constraint cultivars_acronym_check check ( acronym ~ '^[-_[:alpha:]0-9]{1,8}$' );
+    add constraint cultivars_acronym_check check ( is_valid_name(acronym, 8) );
 
 alter table plant_groups
     drop constraint plant_groups_name_segment_check,
-    add constraint plant_groups_name_segment_check check ( name_segment ~ '^[-_[:alpha:]0-9]{1,25}$' );
+    add constraint plant_groups_name_segment_check check ( is_valid_name(name_segment, 25) );

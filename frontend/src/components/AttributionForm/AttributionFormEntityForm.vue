@@ -21,6 +21,7 @@
     trim
   />
   <EntityInput
+    :ref="(el) => (refs.descriptionRef = el as InputRef | null)"
     v-model.trim="data.description"
     :label="t('attributionForms.columns.description')"
     type="textarea"

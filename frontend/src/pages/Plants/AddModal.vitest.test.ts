@@ -5,7 +5,7 @@ import PlantLabelIdEdit from 'src/components/Plant/PlantLabelIdEdit.vue';
 import {
   addQuasarPlugins,
   getButton,
-  getField,
+  getFieldValue,
   mockQueries,
   mountModal,
   urqlResp,
@@ -47,12 +47,7 @@ async function mountWithTemplate(disabled: { group: boolean; row: boolean }) {
       executeMutation,
     },
   });
-  return {
-    modal,
-    executeMutation,
-    value: (label: string) =>
-      getField(modal, label).get<HTMLInputElement>('input').element.value,
-  };
+  return { modal, executeMutation };
 }
 
 describe('AddModal with a template', () => {
@@ -79,10 +74,8 @@ describe('AddModal with a template', () => {
         }),
       },
     });
-    const input = (label: string) =>
-      getField(modal, label).get<HTMLInputElement>('input').element;
-    expect(input('Group').value).toBe('Topaz.A');
-    expect(input('Date eliminated').value).toBe('');
+    expect(getFieldValue(modal, 'Group')).toBe('Topaz.A');
+    expect(getFieldValue(modal, 'Date eliminated')).toBe('');
   });
 
   it.each([
@@ -92,10 +85,10 @@ describe('AddModal with a template', () => {
   ])(
     'copies only the active references of a plant with %s',
     async (_, group, row, groupName, rowName) => {
-      const { value } = await mountWithTemplate({ group, row });
-      expect(value('Group')).toBe(groupName);
-      expect(value('Row')).toBe(rowName);
-      expect(value('Date planted')).toBe('2020-03-01');
+      const { modal } = await mountWithTemplate({ group, row });
+      expect(getFieldValue(modal, 'Group')).toBe(groupName);
+      expect(getFieldValue(modal, 'Row')).toBe(rowName);
+      expect(getFieldValue(modal, 'Date planted')).toBe('2020-03-01');
     },
   );
 

@@ -213,6 +213,11 @@ export function getField(wrapper: AsyncComponentWrapper, label: string) {
   return field;
 }
 
+export function getFieldValue(wrapper: AsyncComponentWrapper, label: string) {
+  return getField(wrapper, label).get<HTMLInputElement>('input, textarea')
+    .element.value;
+}
+
 // The entity pickers remember the input method that the user chose last.
 export function selectLabelIdInput(
   entityType: EntityPickerProps['entityType'],

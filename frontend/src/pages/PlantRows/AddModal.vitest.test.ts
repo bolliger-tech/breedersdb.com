@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import AddModal from './AddModal.vue';
 import {
   addQuasarPlugins,
-  getField,
+  getFieldValue,
   mockQueries,
   mountModal,
   urqlResp,
@@ -34,11 +34,9 @@ describe('AddModal with a template', () => {
         }),
       },
     });
-    const input = (label: string) =>
-      getField(modal, label).get<HTMLInputElement>('input, textarea').element;
-    expect(input('Orchard').value).toBe('Hillside');
-    expect(input('Date disabled').value).toBe('');
-    expect(input('Notes').value).toBe('');
+    expect(getFieldValue(modal, 'Orchard')).toBe('Hillside');
+    expect(getFieldValue(modal, 'Date disabled')).toBe('');
+    expect(getFieldValue(modal, 'Notes')).toBe('');
   });
 
   it('does not copy a disabled orchard', async () => {
@@ -61,9 +59,7 @@ describe('AddModal with a template', () => {
         }),
       },
     });
-    const input = (label: string) =>
-      getField(modal, label).get<HTMLInputElement>('input').element;
-    expect(input('Orchard').value).toBe('');
-    expect(input('Date created').value).toBe('2020-03-01');
+    expect(getFieldValue(modal, 'Orchard')).toBe('');
+    expect(getFieldValue(modal, 'Date created')).toBe('2020-03-01');
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import AddModal from './AddModal.vue';
 import {
   addQuasarPlugins,
-  getField,
+  getFieldValue,
   mockQueries,
   mountModal,
   urqlResp,
@@ -38,10 +38,8 @@ describe('AddModal with a template', () => {
         }),
       },
     });
-    const input = (label: string) =>
-      getField(modal, label).get<HTMLInputElement>('input, textarea').element;
-    expect(input('Orchard').value).toBe(orchardName);
-    expect(input('Crossing').value).toBe('Abcd');
-    expect(input('Plot').value).toBe('North');
+    expect(getFieldValue(modal, 'Orchard')).toBe(orchardName);
+    expect(getFieldValue(modal, 'Crossing')).toBe('Abcd');
+    expect(getFieldValue(modal, 'Plot')).toBe('North');
   });
 });

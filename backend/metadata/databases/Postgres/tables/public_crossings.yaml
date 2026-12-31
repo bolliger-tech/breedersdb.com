@@ -37,7 +37,6 @@ insert_permissions:
       check: {}
       columns:
         - father_cultivar_id
-        - is_variety
         - mother_cultivar_id
         - name
         - note
@@ -65,7 +64,6 @@ update_permissions:
     permission:
       columns:
         - father_cultivar_id
-        - is_variety
         - mother_cultivar_id
         - name
         - note

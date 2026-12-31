@@ -14,8 +14,6 @@ on:
       - '.github/workflows/api-test.yml'
       - '.github/actions/**'
   pull_request:
-    branches:
-      - main
     paths:
       - 'api-tests/**'
       - 'backend/**'

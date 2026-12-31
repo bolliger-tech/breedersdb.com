@@ -10,8 +10,6 @@ on:
       - '.github/workflows/frontend-test.yml'
       - '.github/actions/**'
   pull_request:
-    branches:
-      - main
     paths:
       - 'frontend/**'
       - '!**/*.md'

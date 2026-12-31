@@ -73,6 +73,20 @@ beforeAll(async () => {
             date_attributed: "2024-03-21"
             lot_id: $lot_id
             attribution_form: { data: { name: "Form 1" } }
+            attribution_values: {
+              data: [
+                {
+                  text_value: "Text"
+                  attribute: {
+                    data: {
+                      name: "Attribute of the attribution"
+                      data_type: TEXT
+                      attribute_type: OBSERVATION
+                    }
+                  }
+                }
+              ]
+            }
           }
         ) {
           id
@@ -185,6 +199,9 @@ const requiredColumns: Record<string, (n: number, columns: Row) => Row> = {
     attribution_form_id: ids.attributionForm,
     author: 'Author',
     date_attributed: '2024-03-21',
+    attribution_values: {
+      data: [{ attribute_id: ids.dateAttribute, date_value: '2024-03-21' }],
+    },
   }),
   attribution_values: () => ({
     attribution_id: ids.attribution,

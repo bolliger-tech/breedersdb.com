@@ -30,22 +30,21 @@ const updateAttribute = /* GraphQL */ `
   }
 `;
 
-const insertValue = /* GraphQL */ `
-  mutation InsertValue(
-    $attribution_id: Int!
-    $attribute_id: Int!
-    $integer_value: Int
-    $float_value: float8
-    $not_attributable: Boolean = false
-  ) {
-    insert_attribution_values_one(
+const insertAttribution = /* GraphQL */ `
+  mutation InsertAttribution($values: [attribution_values_insert_input!]!) {
+    insert_attributions_one(
       object: {
-        attribution_id: $attribution_id
-        attribute_id: $attribute_id
-        integer_value: $integer_value
-        float_value: $float_value
-        not_attributable: $not_attributable
-        exceptional_attribution: false
+        author: "Author"
+        date_attributed: "2024-01-01"
+        attribution_form: { data: { name: "Form 1" } }
+        lot: {
+          data: {
+            name_segment: "24A"
+            crossing: { data: { name: "Cross1" } }
+            orchard: { data: { name: "Orchard1" } }
+          }
+        }
+        attribution_values: { data: $values }
       }
     ) {
       id
@@ -93,32 +92,6 @@ afterEach(async () => {
   });
 });
 
-async function createAttribution() {
-  const resp = await postOrFail({
-    query: /* GraphQL */ `
-      mutation InsertAttribution {
-        insert_attributions_one(
-          object: {
-            author: "Author"
-            date_attributed: "2024-01-01"
-            attribution_form: { data: { name: "Form 1" } }
-            lot: {
-              data: {
-                name_segment: "24A"
-                crossing: { data: { name: "Cross1" } }
-                orchard: { data: { name: "Orchard1" } }
-              }
-            }
-          }
-        ) {
-          id
-        }
-      }
-    `,
-  });
-  return resp.data.insert_attributions_one.id;
-}
-
 type ValidationRule = {
   min: number | null;
   max: number | null;
@@ -138,16 +111,16 @@ async function createAttributeWithValues(
   });
   const attributeId = resp.data.insert_attributes_one.id;
 
-  const attributionId = values.length ? await createAttribution() : null;
-  for (const value of values) {
+  if (values.length) {
     await postOrFail({
-      query: insertValue,
+      query: insertAttribution,
       variables: {
-        attribution_id: attributionId,
-        attribute_id: attributeId,
-        integer_value: data_type === 'FLOAT' ? null : value,
-        float_value: data_type === 'FLOAT' ? value : null,
-        not_attributable: value === null,
+        values: values.map((value) => ({
+          attribute_id: attributeId,
+          integer_value: data_type === 'FLOAT' ? null : value,
+          float_value: data_type === 'FLOAT' ? value : null,
+          not_attributable: value === null,
+        })),
       },
     });
   }

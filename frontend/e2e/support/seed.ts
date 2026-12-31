@@ -433,7 +433,7 @@ export class Seeder {
     lotId?: number;
     author?: string;
     dateAttributed?: string;
-    values?: ((
+    values: ((
       | {
           attributeId: number;
           dataType: Exclude<AttributeDataType, 'PHOTO' | 'ENUM'>;
@@ -443,53 +443,35 @@ export class Seeder {
       | { attributeId: number; notAttributable: true }
     ) & { textNote?: string })[];
   }): Promise<IdRow> {
-    const attribution = await this.insertOne<IdRow>(
-      'attributions',
-      'attributions_insert_input',
-      {
-        attribution_form_id: opts.formId,
-        plant_id: opts.plantId,
-        plant_group_id: opts.plantGroupId,
-        cultivar_id: opts.cultivarId,
-        lot_id: opts.lotId,
-        author: opts.author ?? 'E2E Robot',
-        date_attributed: opts.dateAttributed ?? '2025-01-01',
+    const columnByType: Record<string, string> = {
+      INTEGER: 'integer_value',
+      RATING: 'integer_value',
+      FLOAT: 'float_value',
+      TEXT: 'text_value',
+      BOOLEAN: 'boolean_value',
+      DATE: 'date_value',
+      ATTACHMENT: 'text_value',
+    };
+    return this.insertOne<IdRow>('attributions', 'attributions_insert_input', {
+      attribution_form_id: opts.formId,
+      plant_id: opts.plantId,
+      plant_group_id: opts.plantGroupId,
+      cultivar_id: opts.cultivarId,
+      lot_id: opts.lotId,
+      author: opts.author ?? 'E2E Robot',
+      date_attributed: opts.dateAttributed ?? '2025-01-01',
+      attribution_values: {
+        data: opts.values.map((v) => ({
+          attribute_id: v.attributeId,
+          text_note: v.textNote,
+          ...('notAttributable' in v
+            ? { not_attributable: true }
+            : v.dataType === 'ENUM'
+              ? { attribute_enum_option_id: v.enumOptionId }
+              : { [columnByType[v.dataType] as string]: v.value }),
+        })),
       },
-    );
-    if (opts.values?.length) {
-      const columnByType: Record<string, string> = {
-        INTEGER: 'integer_value',
-        RATING: 'integer_value',
-        FLOAT: 'float_value',
-        TEXT: 'text_value',
-        BOOLEAN: 'boolean_value',
-        DATE: 'date_value',
-        ATTACHMENT: 'text_value',
-      };
-      const data = await adminGql<{ rows: { returning: IdRow[] } }>(
-        `mutation ($objects: [attribution_values_insert_input!]!) {
-          rows: insert_attribution_values(objects: $objects) {
-            returning { id }
-          }
-        }`,
-        {
-          objects: opts.values.map((v) => ({
-            attribution_id: attribution.id,
-            attribute_id: v.attributeId,
-            text_note: v.textNote,
-            ...('notAttributable' in v
-              ? { not_attributable: true }
-              : v.dataType === 'ENUM'
-                ? { attribute_enum_option_id: v.enumOptionId }
-                : { [columnByType[v.dataType] as string]: v.value }),
-          })),
-        },
-      );
-      for (const row of data.rows.returning) {
-        this.track('attribution_values', row.id);
-      }
-    }
-    return attribution;
+    });
   }
 
   // Via the InsertUser action so the password gets hashed; needs the

@@ -47,13 +47,11 @@ const emit = defineEmits<{
   deleted: [];
 }>();
 
+// an attribution can't exist without values, so deleting them is enough
 const mutation = graphql(`
   mutation DeleteAttribution($id: Int!) {
     delete_attribution_values(where: { attribution_id: { _eq: $id } }) {
       affected_rows
-    }
-    delete_attributions_by_pk(id: $id) {
-      id
     }
   }
 `);

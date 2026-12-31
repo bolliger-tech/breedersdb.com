@@ -91,6 +91,7 @@ delete_permissions:
       filter: {}
     comment: ""
 configuration:
+  comment: 'An attribution always needs at least one attribution_value. Insert both in the same request, otherwise nothing is saved. An attribution is deleted automatically when it loses its last value.'
   column_config:
     geo_location:
       comment: SRID:4326

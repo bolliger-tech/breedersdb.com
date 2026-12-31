@@ -454,7 +454,12 @@ function saveEdit(
       })),
     },
     {
-      additionalTypenames: ['attribution_values', 'cached_attributions'],
+      additionalTypenames: [
+        // a replaced value can be the last one of another attribution
+        'attributions',
+        'attribution_values',
+        'cached_attributions',
+      ],
     },
   );
 }

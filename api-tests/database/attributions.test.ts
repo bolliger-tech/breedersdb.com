@@ -25,6 +25,20 @@ const insertMutation = /* GraphQL */ `
         lot_id: $lot_id
         geo_location: $geo_location
         geo_location_accuracy: $geo_location_accuracy
+        attribution_values: {
+          data: [
+            {
+              text_value: "Text"
+              attribute: {
+                data: {
+                  name: "Attribute 1"
+                  data_type: TEXT
+                  attribute_type: OBSERVATION
+                }
+              }
+            }
+          ]
+        }
       }
     ) {
       id
@@ -107,7 +121,13 @@ afterEach(async () => {
   await postOrFail({
     query: /* GraphQL */ `
       mutation DeleteAllAttributions {
+        delete_attribution_values(where: {}) {
+          affected_rows
+        }
         delete_attributions(where: {}) {
+          affected_rows
+        }
+        delete_attributes(where: {}) {
           affected_rows
         }
         delete_attribution_forms(where: {}) {

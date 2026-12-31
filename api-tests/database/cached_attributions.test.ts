@@ -185,39 +185,9 @@ const insertAttributionForm = /* GraphQL */ `
   }
 `;
 
-const insertAttribution = /* GraphQL */ `
-  mutation InsertAttribution(
-    $author: citext!
-    $date_attributed: date!
-    $attribution_form_id: Int!
-    $lot_id: Int
-    $cultivar_id: Int
-    $plant_group_id: Int
-    $plant_id: Int
-    $geo_location: geography
-    $geo_location_accuracy: float8
-  ) {
-    insert_attributions_one(
-      object: {
-        author: $author
-        date_attributed: $date_attributed
-        attribution_form_id: $attribution_form_id
-        lot_id: $lot_id
-        cultivar_id: $cultivar_id
-        plant_group_id: $plant_group_id
-        plant_id: $plant_id
-        geo_location: $geo_location
-        geo_location_accuracy: $geo_location_accuracy
-      }
-    ) {
-      id
-    }
-  }
-`;
-
 const insertAttributeValue = /* GraphQL */ `
   mutation InsertAttributeValue(
-    $attribution_id: Int!
+    $attribution: attributions_obj_rel_insert_input!
     $attribute_id: Int!
     $integer_value: Int
     $float_value: float8
@@ -231,7 +201,7 @@ const insertAttributeValue = /* GraphQL */ `
   ) {
     insert_attribution_values_one(
       object: {
-        attribution_id: $attribution_id
+        attribution: $attribution
         attribute_id: $attribute_id
         integer_value: $integer_value
         float_value: $float_value
@@ -245,6 +215,7 @@ const insertAttributeValue = /* GraphQL */ `
       }
     ) {
       id
+      attribution_id
     }
   }
 `;
@@ -379,28 +350,27 @@ async function insertAttributeValueWithAssociatedData({
     },
   });
 
-  const attribution = await postOrFail({
-    query: insertAttribution,
-    variables: {
-      author: attribution_author,
-      date_attributed: attribution_date_attributed,
-      attribution_form_id: form.data.insert_attribution_forms_one.id,
-      lot_id: is_lot ? lot.data.insert_lots_one.id : null,
-      cultivar_id: is_cultivar ? cultivar.data.insert_cultivars_one.id : null,
-      plant_group_id: is_plant_group
-        ? plant_group.data.insert_plant_groups_one.id
-        : null,
-      plant_id: is_plant ? plant.data.insert_plants_one.id : null,
-      geo_location: attribution_geo_location,
-      geo_location_accuracy: attribution_geo_location_accuracy,
-    },
-  });
-
   const value = await postOrFail({
     query: insertAttributeValue,
     variables: {
       attribute_id: attribute.data.insert_attributes_one.id,
-      attribution_id: attribution.data.insert_attributions_one.id,
+      attribution: {
+        data: {
+          author: attribution_author,
+          date_attributed: attribution_date_attributed,
+          attribution_form_id: form.data.insert_attribution_forms_one.id,
+          lot_id: is_lot ? lot.data.insert_lots_one.id : null,
+          cultivar_id: is_cultivar
+            ? cultivar.data.insert_cultivars_one.id
+            : null,
+          plant_group_id: is_plant_group
+            ? plant_group.data.insert_plant_groups_one.id
+            : null,
+          plant_id: is_plant ? plant.data.insert_plants_one.id : null,
+          geo_location: attribution_geo_location,
+          geo_location_accuracy: attribution_geo_location_accuracy,
+        },
+      },
       ...(not_attributable
         ? {}
         : {
@@ -428,7 +398,7 @@ async function insertAttributeValueWithAssociatedData({
     plant_id: plant.data.insert_plants_one.id,
     form_id: form.data.insert_attribution_forms_one.id,
     attribute_id: attribute.data.insert_attributes_one.id,
-    attribution_id: attribution.data.insert_attributions_one.id,
+    attribution_id: value.data.insert_attribution_values_one.attribution_id,
     value_id: value.data.insert_attribution_values_one.id,
   };
 }

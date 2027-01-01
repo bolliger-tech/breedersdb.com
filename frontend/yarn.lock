@@ -1049,129 +1049,130 @@
     estree-walker "^2.0.2"
     picomatch "^4.0.2"
 
-"@sentry/browser-utils@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/browser-utils/-/browser-utils-11.20.0.tgz#6acb61afb483fcdbc968f1cd09276fea942bcdcb"
-  integrity sha512-ALt8CFcORiVF+HnYq5lD6an++DMaCpzIe0PzwbnIbRqLw83JdQOJP1LetYNlXPsGArHxa/QY5CVHqT/24PP7EA==
+"@sentry/browser-utils@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/browser-utils/-/browser-utils-11.30.0.tgz#f7353211005a826341b63ebe9b0a76e88a1261a3"
+  integrity sha512-RDtZIP4dg0mocyVzWz69usuOhh7CG0dKQ7nag3jqAAd2wbSm3C61kaYsxXynDfQ9gYbfOWF+ZUoTvxjbjqtpKw==
   dependencies:
-    "@sentry/conventions" "^0.36.0"
-    "@sentry/core" "11.20.0"
+    "@sentry/conventions" "^0.39.0"
+    "@sentry/core" "11.30.0"
     web-vitals "^6.2.3"
 
-"@sentry/browser@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/browser/-/browser-11.20.0.tgz#7fc661dd5c975f288d5e845a2d245976c2188bc7"
-  integrity sha512-+1cHZo3HhUKNnCM3f8Tz+rzRPBe9Yb+fMeAUE53PAg3rea6H0H32kUPz4VXibbVyu85w83uny/x4wRl3mcmSxw==
+"@sentry/browser@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/browser/-/browser-11.30.0.tgz#78737be445adc3d0060e43f480d24c1e540875d2"
+  integrity sha512-sDKqv5H5LGef0xfG97xZverlAMbyx3GaHFVC0ISKWFtRz4MPBrX9+YINoX/n3wbHTKMgu2qMEwXnWrJjIq334Q==
   dependencies:
-    "@sentry/browser-utils" "11.20.0"
-    "@sentry/conventions" "^0.36.0"
-    "@sentry/core" "11.20.0"
-    "@sentry/feedback" "11.20.0"
-    "@sentry/replay" "11.20.0"
-    "@sentry/replay-canvas" "11.20.0"
+    "@sentry/browser-utils" "11.30.0"
+    "@sentry/conventions" "^0.39.0"
+    "@sentry/core" "11.30.0"
+    "@sentry/feedback" "11.30.0"
+    "@sentry/replay" "11.30.0"
+    "@sentry/replay-canvas" "11.30.0"
 
-"@sentry/cli-darwin@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-darwin/-/cli-darwin-3.8.2.tgz#02b9915b2e95c3805d9b60cf0fbba1b8955d4fe5"
-  integrity sha512-S9xIhtpPk5uU0J0dMLz5VCtlBn+OHjG7En8HkZNGYsleNACQOwcG5wcfAnGuq+7x643KrEOubtd1VPtGfrBHsQ==
+"@sentry/cli-darwin@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-darwin/-/cli-darwin-3.8.4.tgz#3abb6f8ef45bba10c7c39f05e107936dbb513a9e"
+  integrity sha512-qY+bgWa85aCHrQrxMgG+V/N4jq1OZmKZ93Ht2HeSx3ph3THmCZA4IfP68wV/sKyzy2tfTcVjWavaDnkWoPmcdQ==
 
-"@sentry/cli-linux-arm64@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-arm64/-/cli-linux-arm64-3.8.2.tgz#18056c4989a8ca69f263b255eb0e28c5fa42cd71"
-  integrity sha512-sWKkGTSOqRmGW8d2Q6ir1gBEkvfXWNbDxcf/dF0MJt8q9p594k+04GOm5mZ/VAePKGzs9W8fXE1xfmZ/UNCLcQ==
+"@sentry/cli-linux-arm64@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-arm64/-/cli-linux-arm64-3.8.4.tgz#395764dd6183fc737d78146b1b22b5d30d202b69"
+  integrity sha512-RnAIpZsVbzMbCMTls6HllE/16SctjRrrUqDmPePTyyvOFI46yMWK5Y62FlsWk6k9LHTCvrHeY34F7xCUyvOS7w==
 
-"@sentry/cli-linux-arm@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-arm/-/cli-linux-arm-3.8.2.tgz#ba7655828f950d2daf74038b183747dbb35dbfec"
-  integrity sha512-maj9TXsnyWqNKs+UTHc+/gpsvXPVlCbheH+QHaBx8FD9u0B56REVDfxKUSCzeC9eTGDf0eKAFxbxWiMXKG4B5Q==
+"@sentry/cli-linux-arm@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-arm/-/cli-linux-arm-3.8.4.tgz#409e7d936a23f415bb2fdc0a32b326cbf692353a"
+  integrity sha512-9dT3chlDN0Phcej67JCk0UtazAC63gVhRXfjQq9egyLDNGojTxf5TNzCTTPzONYeWplTG0i/GAUQ8S+/RkezQQ==
 
-"@sentry/cli-linux-i686@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-i686/-/cli-linux-i686-3.8.2.tgz#23c5068c25975b5bfd25e36c5b782066c79becc9"
-  integrity sha512-6aOKjTWGl5XEYCOOha4GO3aq5C7ISmYB8QECec8mFLWx0L3QoXdKtaNQoLUYslsSN0jEmFeOgA0U27Tp5OEBww==
+"@sentry/cli-linux-i686@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-i686/-/cli-linux-i686-3.8.4.tgz#75ab6ad5cd9b46cdd29b74dd3311c0a0f38301f8"
+  integrity sha512-DpyT8V5iyhShGxx5WSbceTfSS0C8mhKC4ZDLn73grwkqTuHFgs3SUwpD6K18cWzfnkxFgn/LojEVRJTzbf6zZw==
 
-"@sentry/cli-linux-x64@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-x64/-/cli-linux-x64-3.8.2.tgz#6a4a75083e2e08de521351927837f721c0b63e99"
-  integrity sha512-icx2NoqaxuE4H5khIoRCB/MDX76/kKbDZFvJe/UYloGp9aucxi6c7mk8oDxFvskMFqLfbprQ6RzKH7iILmODQg==
+"@sentry/cli-linux-x64@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-linux-x64/-/cli-linux-x64-3.8.4.tgz#3988dba8438cdb605631439bd9b97383dbb5fd09"
+  integrity sha512-JDOUSjVLOJ5UtL02K8B9/QxP3xLFxdzHEXiykqGipa3k49ruWqDzHsQHOXfoCtyS9+WyqmBUYR1004p9dlEUFg==
 
-"@sentry/cli-win32-arm64@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-arm64/-/cli-win32-arm64-3.8.2.tgz#2ede13b1fdec7f67d6e65735f11b6e559bfbc8ce"
-  integrity sha512-lSzj1ywih1madjyMrTHSjJKPhvErozSsSrG7QF6yIt7dMLYX4Qh9X3puVReh1YB5mOPCX8MJPtur67YJmR1S+w==
+"@sentry/cli-win32-arm64@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-arm64/-/cli-win32-arm64-3.8.4.tgz#8efc9b2591053d996ceca74c1a4fc459560f421b"
+  integrity sha512-d3ByzBqYo1PUp3fE3KkCU2+qYbKiZ8sqFq/mMbn1h4i4tGHssAx5OgPpLCsz5/TVBa6azqXqEJjqRqHDPYayzg==
 
-"@sentry/cli-win32-i686@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-i686/-/cli-win32-i686-3.8.2.tgz#84c32fe4a1ee6e03850de4e5734b32d488ccaa4a"
-  integrity sha512-k4dPGNNliNY46G/4hSeJygHlMoyMoL292IO+YP3MasBqyqPEy9hz6Py3FjUVW/Ckso52eoAVtGgb6DntFBjIWA==
+"@sentry/cli-win32-i686@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-i686/-/cli-win32-i686-3.8.4.tgz#a0f258feaca8fc0954dd89a78544c2ce144d3d00"
+  integrity sha512-loGLo45B0+Y6VGfdSQYq/L1+NBdm15wy+d4vJD/u3zGTGdeMzoQ/igA1g6a+9ER+UeQ6FmiNNPZhMIMvkaoaEQ==
 
-"@sentry/cli-win32-x64@3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-x64/-/cli-win32-x64-3.8.2.tgz#75948ecd8a7dee9c7422bec3e225e210088728f3"
-  integrity sha512-IBX5W2M3Zckpg3zOXfnNoayWTKhVlZN/b7ifO7dRArkOsNRzVa2lNB5M7L28O0/ZYu/8V+SnzCoHVGN9bxRdwg==
+"@sentry/cli-win32-x64@3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli-win32-x64/-/cli-win32-x64-3.8.4.tgz#f1aee5da131b4c85c57cbcf5ada2e6e8e4f08091"
+  integrity sha512-+i0aPdegVWKa0eJFNQP41YQ6hj8sU7rKi3swzXH14rR1zhOIB2pD2oRWl7FhK/fluCfqyoskvPC4fpILs05fGQ==
 
-"@sentry/cli@^3.8.2":
-  version "3.8.2"
-  resolved "https://registry.yarnpkg.com/@sentry/cli/-/cli-3.8.2.tgz#f334cf2096c5d097c55e6770670b66042a16e9bf"
-  integrity sha512-JbB/UTBPRQREkI6CaxD8Cs0ppNc3YT8CROgRV7WeaqPn7mZOAgTYqtcxiW/OF7OquOIHUd0u6gu2vL+g5ITdHQ==
+"@sentry/cli@^3.8.4":
+  version "3.8.4"
+  resolved "https://registry.yarnpkg.com/@sentry/cli/-/cli-3.8.4.tgz#1c947379653d9389cbd7fbe76fe6064aa2bd9548"
+  integrity sha512-fKA79pWpN+okwFlfIaQPEAtCz/3UbW7YSYZ8ECB4M8Kf6gbt+jTe2HI/1oa+5tSkL5MZ7lTdpnSQFLWTxFR9Og==
   dependencies:
     progress "^2.0.3"
     proxy-from-env "^1.1.0"
     undici "^6.22.0"
     which "^2.0.2"
   optionalDependencies:
-    "@sentry/cli-darwin" "3.8.2"
-    "@sentry/cli-linux-arm" "3.8.2"
-    "@sentry/cli-linux-arm64" "3.8.2"
-    "@sentry/cli-linux-i686" "3.8.2"
-    "@sentry/cli-linux-x64" "3.8.2"
-    "@sentry/cli-win32-arm64" "3.8.2"
-    "@sentry/cli-win32-i686" "3.8.2"
-    "@sentry/cli-win32-x64" "3.8.2"
+    "@sentry/cli-darwin" "3.8.4"
+    "@sentry/cli-linux-arm" "3.8.4"
+    "@sentry/cli-linux-arm64" "3.8.4"
+    "@sentry/cli-linux-i686" "3.8.4"
+    "@sentry/cli-linux-x64" "3.8.4"
+    "@sentry/cli-win32-arm64" "3.8.4"
+    "@sentry/cli-win32-i686" "3.8.4"
+    "@sentry/cli-win32-x64" "3.8.4"
 
-"@sentry/conventions@^0.36.0":
-  version "0.36.0"
-  resolved "https://registry.yarnpkg.com/@sentry/conventions/-/conventions-0.36.0.tgz#4bcdfa35d1676792165e0c12fdb402f9f8d41cca"
-  integrity sha512-FedIjtJSiTZa3VARAds2ok7Q9Xt2LjrZJ1SeaxMvGhRgMw4V+eOaECGa/JbJWe30tw6yehE1W7T4HmgK5XJRTQ==
+"@sentry/conventions@^0.39.0":
+  version "0.39.0"
+  resolved "https://registry.yarnpkg.com/@sentry/conventions/-/conventions-0.39.0.tgz#b0bd96ea96b0fc0bd52a236a92e8094a4d25b3e5"
+  integrity sha512-w1PE4ItpDwltvbxpmy8gHSwZwgKAt6z1+xJboFSPbHcnL71oeFDDKVQxXmzQiP09UDwOVxu4WIZl74fI/+NwBQ==
 
-"@sentry/core@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/core/-/core-11.20.0.tgz#bce16a0c61dc5e837751bc314f83e7a613c2aebd"
-  integrity sha512-ay0RpDFVsFzaRBeX8mGDygWkaNVoQbepz+pYu7t3aBP/E6+wFsQnP56bQjAonlHfPR/5zvgYCKUphLznnFiY+Q==
+"@sentry/core@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/core/-/core-11.30.0.tgz#92f75069e60efcd57a7f3b532f29b333bbe89541"
+  integrity sha512-QlL8EeFfzXjFUir2rxZj3FwrXMCCePgmqZ6me9Q/2eu0j1FhGUXC/A2CT2K58kgyHQTwTy8L0gu4cCjVTQr3uA==
   dependencies:
-    "@sentry/conventions" "^0.36.0"
+    "@sentry/conventions" "^0.39.0"
 
-"@sentry/feedback@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/feedback/-/feedback-11.20.0.tgz#f60304dc85efb16d37c2c6affadf7f69b2b2b2ce"
-  integrity sha512-EyMxgWWGI8Q4FdXbiY0cpdxlNMmjMX5UXMFJzGT/EvwRyC4dzyd2fugkVeuOcUGFM4PSIMcw21sMadHj8a3RMQ==
+"@sentry/feedback@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/feedback/-/feedback-11.30.0.tgz#c5280c02a8e05426213f3f89693a63ccc5656ca8"
+  integrity sha512-zh0fmbBP7kjzqjPRXC78Jiq+10RL+LZ0fqlsqkL7fq/pjdE+KhunhdaZIBUU4feIrAnJXC/2dd4GpfsLhoE5HQ==
   dependencies:
-    "@sentry/core" "11.20.0"
+    "@sentry/core" "11.30.0"
 
-"@sentry/replay-canvas@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/replay-canvas/-/replay-canvas-11.20.0.tgz#a76a0cb09cc3636b099191daa066909ff32a5629"
-  integrity sha512-iViVT8oogsPcLf8npmyaqQgsE+xFTHC8YXdosZXUTJWgfcJqTe90x9r6K9bR0Ye3H2I9pHUi8HDorL1dEL4SMA==
+"@sentry/replay-canvas@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/replay-canvas/-/replay-canvas-11.30.0.tgz#37ab61c2aacfa30ed70a7d52d339aed0ed0727ca"
+  integrity sha512-fAfqsUY1zXc8gHpMipIZKHyTqGGns0xwg0gy/vCAT7eMilcnjUxFztitbEgi9FwU49P7uaLzhp8062tfFPZRaQ==
   dependencies:
-    "@sentry/core" "11.20.0"
-    "@sentry/replay" "11.20.0"
+    "@sentry/browser-utils" "11.30.0"
+    "@sentry/core" "11.30.0"
+    "@sentry/replay" "11.30.0"
 
-"@sentry/replay@11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/replay/-/replay-11.20.0.tgz#07503490506b1bab3bcf86edf13706465e9546c3"
-  integrity sha512-jvIFcLrU/ZBnaFz13xoKBJUtBjVrjWhfND5uBKWejTPEqcnVWt0KvjpoPfqNQtHjCH5jnChqiXawplDXAwp/HQ==
+"@sentry/replay@11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/replay/-/replay-11.30.0.tgz#505112a9851fb55224398e068dc107cee77f0f4f"
+  integrity sha512-C1+f0NS+dgPs7prajQDi1z7NyCGtX69njOamMcxuXaMGo5oo6tREl+4kSpW3HkjuknWepM2O1c+1votUKgV84w==
   dependencies:
-    "@sentry/browser-utils" "11.20.0"
-    "@sentry/core" "11.20.0"
+    "@sentry/browser-utils" "11.30.0"
+    "@sentry/core" "11.30.0"
 
-"@sentry/vue@^11.20.0":
-  version "11.20.0"
-  resolved "https://registry.yarnpkg.com/@sentry/vue/-/vue-11.20.0.tgz#91e4a9e7d70ed8c1f7fb2bdae27dc370d3dce3e8"
-  integrity sha512-EO60z67PnxPCs4JOMpa98FmI0+3Tg25T0H0R+8ld+VRN2sxPj9UJg6PLeMx3oWvS0IGwFBkzdsPtEnMg355ZYA==
+"@sentry/vue@^11.30.0":
+  version "11.30.0"
+  resolved "https://registry.yarnpkg.com/@sentry/vue/-/vue-11.30.0.tgz#7e4787ba31afa76a238fd8cfce16dcd06a2d9d59"
+  integrity sha512-9s1FpZqHpzthML7/8M0Hwgwfvuhub8/Ck2RN5eKMkg+0V4kyRmmBZFaCpveMqGbNFe/xbb2OFw8D8JAjrF0jIA==
   dependencies:
-    "@sentry/browser" "11.20.0"
-    "@sentry/conventions" "^0.36.0"
-    "@sentry/core" "11.20.0"
+    "@sentry/browser" "11.30.0"
+    "@sentry/conventions" "^0.39.0"
+    "@sentry/core" "11.30.0"
 
 "@types/blueimp-load-image@^5.16.6":
   version "5.16.6"

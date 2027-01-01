@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@quasar/extras": "^2.1.0",
-    "@sentry/vue": "^11.20.0",
+    "@sentry/vue": "^11.30.0",
     "@urql/exchange-request-policy": "^2.0.0",
     "@urql/exchange-retry": "^2.0.0",
     "@urql/vue": "^2.1.1",
@@ -48,7 +48,7 @@
     "@quasar/app-vite": "^3.11.0",
     "@quasar/cli": "^5.0.10",
     "@quasar/quasar-app-extension-testing-unit-vitest": "^3.0.1",
-    "@sentry/cli": "^3.8.2",
+    "@sentry/cli": "^3.8.4",
     "@types/blueimp-load-image": "^5.16.6",
     "@types/node": "^26.6.12",
     "@vue/eslint-config-prettier": "^10.2.0",

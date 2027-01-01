@@ -21,7 +21,7 @@ describe('PlantSelect', () => {
     const response = makeSubject<{ data: unknown }>();
     const select = driveSelect(
       mount(PlantSelect, {
-        props: { modelValue: null, includeId: 1, rules: [] },
+        props: { modelValue: null, includeId: 1 },
         urqlMock: {
           executeQuery: mockQueries({ Plants: () => response.source }),
         },

@@ -18,7 +18,7 @@
         (includeId && v?.id === includeId) ||
         !v.disabled ||
         t('plants.errors.eliminatedNotAllowed'),
-      ...rules,
+      ...(rules ?? []),
     ]"
     :hint="hint"
   >

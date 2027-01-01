@@ -171,14 +171,23 @@ watch([saveCultivarError, savePlantGropupError], () => {
   emit('saveError', saveCultivarError.value || savePlantGropupError.value);
 });
 
-watch([savingCultivar, savingPlantGropup], () => {
-  emit('saving', savingCultivar.value || savingPlantGropup.value);
-});
+type Proposition = NonNullable<typeof propositions.value>[0];
 
-async function select(proposition: NonNullable<typeof propositions.value>[0]) {
+async function select(proposition: Proposition) {
   // the menu stays open while saving, so enter or a click may come again
   if (savingCultivar.value || savingPlantGropup.value) return;
 
+  emit('saving', true);
+  try {
+    await save(proposition);
+  } finally {
+    // must follow the select event: the end of the save may unmount this
+    // component, which then no longer emits
+    emit('saving', false);
+  }
+}
+
+async function save(proposition: Proposition) {
   const resp =
     'cultivar' in proposition.entity
       ? await urqlCultivarMutation.executeMutation({

@@ -1,9 +1,10 @@
 import {
+  DOMWrapper,
   flushPromises,
   mount as VTUmount,
   type VueWrapper,
 } from '@vue/test-utils';
-import { onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import {
   never,
   fromValue,
@@ -217,6 +218,52 @@ export function getFieldValue(wrapper: AsyncComponentWrapper, label: string) {
   return getField(wrapper, label).get<HTMLInputElement>('input, textarea')
     .element.value;
 }
+
+export function fakeSetTimeout() {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+// Drives the select in the wrapper like a user. Needs fakeSetTimeout(),
+// because q-select debounces the typed text.
+export function driveSelect(wrapper: Pick<VueWrapper, 'get'>) {
+  const input = wrapper.get('input');
+  const body = new DOMWrapper(document.body);
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+    await flushPromises();
+  };
+  return {
+    input,
+    settle,
+    open: async () => {
+      await input.trigger('focusin');
+      await wrapper.get('.q-field__control').trigger('click');
+      await settle();
+    },
+    type: async (term: string) => {
+      await input.trigger('focusin');
+      await input.setValue(term);
+      await settle();
+    },
+    press: async (key: keyof typeof keyCodes) => {
+      await input.trigger('keydown', { key, keyCode: keyCodes[key] });
+      await input.trigger('keyup', { key, keyCode: keyCodes[key] });
+      await settle();
+    },
+    isOpen: () => body.find('.q-menu').exists(),
+    menu: () => body.get('.q-menu').text(),
+    options: () => body.findAll('[role="option"]').map((o) => o.text()),
+    highlighted: () =>
+      body.findAll('.q-menu .q-manual-focusable--focused').map((o) => o.text()),
+  };
+}
+
+const keyCodes = { Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
 
 // The entity pickers remember the input method that the user chose last.
 export function selectLabelIdInput(

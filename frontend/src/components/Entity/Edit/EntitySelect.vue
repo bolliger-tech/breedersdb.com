@@ -38,7 +38,12 @@
         <slot name="no-option" v-bind="noOptionProps">
           <q-item>
             <q-item-section class="text-grey">
-              {{ noOptionText || t('base.noResults') }}
+              <div v-if="loading && !filterFn">
+                <q-spinner color="primary" />&nbsp;{{ t('base.loading') }}
+              </div>
+              <template v-else>
+                {{ noOptionText || t('base.noResults') }}
+              </template>
             </q-item-section>
           </q-item>
         </slot>
@@ -68,7 +73,14 @@ import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
 import type { QSelectProps, QSelectSlots } from 'quasar';
 import { QSelect } from 'quasar';
 import { useI18n } from 'src/composables/useI18n';
-import { computed, ref, type Slot, type ShallowRef } from 'vue';
+import {
+  computed,
+  nextTick,
+  ref,
+  watch,
+  type Slot,
+  type ShallowRef,
+} from 'vue';
 import { useInputBackground } from 'src/composables/useInputBackground';
 import type { FilterSelectOptionsUpdateFn } from 'src/utils/selectOptionFilter';
 import { filterSelectOptions } from 'src/utils/selectOptionFilter';
@@ -162,7 +174,10 @@ const options = computed(() => {
         );
 });
 
+const selectRef = ref<QSelect | null>(null);
+const searchTerm = ref('');
 const filteredOptions = shallowRef([...options.value]);
+
 function filterOptions(
   searchValue: string,
   update: FilterSelectOptionsUpdateFn,
@@ -171,18 +186,57 @@ function filterOptions(
   if (props.filterFn) {
     props.filterFn(searchValue, update, filteredOptions);
   } else {
-    filterSelectOptions({
-      searchValue,
-      update,
-      allOptions: Object.freeze([...options.value]),
-      filteredOptions,
-      valueExtractorFn: (item) => item[props.optionLabel],
-      withWildcardsAroundDots: props.filterWithWildcardsAroundDots,
-    });
+    searchTerm.value = searchValue;
+    applySearchTerm(update);
   }
 }
 
-const selectRef = ref<QSelect | null>(null);
+function applySearchTerm(update: FilterSelectOptionsUpdateFn) {
+  filterSelectOptions({
+    searchValue: searchTerm.value,
+    update,
+    allOptions: Object.freeze([...options.value]),
+    filteredOptions,
+    valueExtractorFn: (item) => item[props.optionLabel],
+    withWildcardsAroundDots: props.filterWithWildcardsAroundDots,
+  });
+}
+
+watch(options, () => {
+  if (props.filterFn) return;
+  applySearchTerm((...args) => void updateOptionsAndKeepHighlight(...args));
+});
+
+// the highlight of q-select is an index, which may point to another option in
+// the changed list
+async function updateOptionsAndKeepHighlight(
+  ...[updateOptions, selectFirst]: Parameters<FilterSelectOptionsUpdateFn>
+) {
+  const select = selectRef.value;
+  const hadOptions = filteredOptions.value.length > 0;
+  const highlighted = filteredOptions.value[select?.getOptionIndex() ?? -1];
+
+  updateOptions();
+  if (!select || (hadOptions && !highlighted)) return;
+
+  // q-select changes its highlight one tick after it received the options
+  await nextTick();
+  await nextTick();
+
+  const index = filteredOptions.value.findIndex(
+    (o) => o[props.optionValue] === highlighted?.[props.optionValue],
+  );
+  // the user may have scrolled away from an unchanged highlight
+  if (index !== -1 && index === select.getOptionIndex()) return;
+
+  select.setOptionIndex(index);
+  if (index === -1) {
+    selectFirst(select);
+  } else {
+    select.scrollTo(index);
+  }
+}
+
 const labelRef = ref<InstanceType<typeof BaseInputLabel> | null>(null);
 const labelEl = computed(() => labelRef.value?.$el);
 defineExpose({

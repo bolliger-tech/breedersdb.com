@@ -18,7 +18,7 @@
     "dotenv": "^18.0.10",
     "graphql": "^17.2.0",
     "jose": "^6.3.1",
-    "libsodium-wrappers-sumo": "^0.8.2",
+    "libsodium-wrappers-sumo": "^0.9.0",
     "nodemailer": "^11.4.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"

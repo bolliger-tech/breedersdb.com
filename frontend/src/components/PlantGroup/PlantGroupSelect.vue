@@ -99,7 +99,15 @@ const { data, error, fetching } = useQuery({
   context: { additionalTypenames: ['plant_groups'] },
 });
 
-const plantGroupOptions = computed(() => data.value?.plant_groups ?? []);
+type PlantGroupOption = NonNullable<typeof data.value>['plant_groups'][number];
+const savingAutocreate = ref(false);
+// new options may unmount the propositions, which would lose the result of a
+// running save
+const plantGroupOptions = computed<PlantGroupOption[]>((current) =>
+  savingAutocreate.value && current
+    ? current
+    : (data.value?.plant_groups ?? []),
+);
 
 const plantGroup = computed({
   get: () => plantGroupOptions.value.find((o) => o.id === modelValue.value),
@@ -110,7 +118,6 @@ const { t } = useI18n();
 
 const searchValue = ref('');
 const renderKey = ref(0);
-const savingAutocreate = ref(false);
 const saveAutocreateError = ref<CombinedError | undefined>(undefined);
 type AutocreateInstance = InstanceType<typeof PlantGroupSelectAutocreate>;
 // without existing options, the select renders no-option, else after-options

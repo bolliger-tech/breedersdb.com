@@ -36,13 +36,14 @@
   </div>
   <BaseGraphqlError v-if="saveError" :error="saveError" />
   <AnalyzeHeaderNote ref="noteRef" v-model="note" />
-  <AnalyzeHeaderNameDialog
-    v-model:show="showNameDialog"
-    v-model:name="name"
-    :analysis-id="analysisId"
-    :base-table="baseTable"
-    @save="save"
-  />
+  <q-dialog v-model="showNameDialog">
+    <AnalyzeHeaderNameForm
+      :name="name"
+      :analysis-id="analysisId"
+      :base-table="baseTable"
+      @save="saveWithName"
+    />
+  </q-dialog>
 </template>
 
 <script lang="ts" setup>
@@ -59,7 +60,7 @@ import { analysisFragment } from 'src/components/Analyze/analysisFragment';
 import { analysisBaseTables } from 'src/components/Analyze/analysisBaseTables';
 import { ref, computed, nextTick } from 'vue';
 import BaseGraphqlError from 'src/components/Base/BaseGraphqlError.vue';
-import AnalyzeHeaderNameDialog from './AnalyzeHeaderNameDialog.vue';
+import AnalyzeHeaderNameForm from './AnalyzeHeaderNameForm.vue';
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router';
 import AnalyzeHeaderNote from './AnalyzeHeaderNote.vue';
 import type { InitialAnalyzeData } from 'src/components/Analyze/AnalyzeView.vue';
@@ -230,6 +231,12 @@ async function save() {
       });
     }
   }
+}
+
+async function saveWithName(newName: string) {
+  showNameDialog.value = false;
+  name.value = newName;
+  await save();
 }
 
 const saving = computed(() => savingInsert.value || savingEdit.value);

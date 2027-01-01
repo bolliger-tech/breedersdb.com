@@ -1,19 +1,18 @@
 <template>
-  <q-dialog v-model="show">
-    <q-card style="min-width: 300px">
+  <q-card style="min-width: 300px">
+    <q-form @submit="emit('save', enteredName)">
       <q-card-section class="row items-center q-py-sm">
         <h2 class="q-ma-none nowrap-ellipsis" style="width: calc(100% - 34px)">
           {{ t('analyze.header.addName') }}
         </h2>
-        <q-btn icon="close" flat round dense @click="onCancel" />
+        <q-btn v-close-popup icon="close" flat round dense />
       </q-card-section>
 
       <q-separator />
 
       <q-card-section>
         <EntityInput
-          ref="inputRef"
-          v-model="name"
+          v-model="enteredName"
           :rules="[
             (v: string | null | undefined) =>
               !!v ||
@@ -31,27 +30,16 @@
           :label="t('entity.commonColumns.name')"
           trim
           debounce="300"
-          @keydown.enter="validateNameAndSave"
         />
       </q-card-section>
 
       <q-separator />
       <q-card-actions align="right">
-        <q-btn
-          flat
-          :label="t('base.cancel')"
-          color="primary"
-          @click="onCancel"
-        />
-        <q-btn
-          flat
-          :label="t('base.save')"
-          color="primary"
-          @click="validateNameAndSave"
-        />
+        <q-btn v-close-popup flat :label="t('base.cancel')" color="primary" />
+        <q-btn flat :label="t('base.save')" color="primary" type="submit" />
       </q-card-actions>
-    </q-card>
-  </q-dialog>
+    </q-form>
+  </q-card>
 </template>
 
 <script setup lang="ts">
@@ -61,18 +49,16 @@ import { ref, computed } from 'vue';
 import type { AnalysisBaseTables } from 'src/graphql';
 import { useIsUnique } from 'src/composables/useIsUnique';
 
-export interface AnalyzeHeaderNameDialogProps {
+export interface AnalyzeHeaderNameFormProps {
+  name: string;
   analysisId: 'new' | number;
   baseTable: AnalysisBaseTables;
 }
 
-const props = defineProps<AnalyzeHeaderNameDialogProps>();
-const name = defineModel<string>('name', { required: true });
-const show = defineModel<boolean>('show', { required: true });
-const emit = defineEmits<{ save: [] }>();
+const props = defineProps<AnalyzeHeaderNameFormProps>();
+const emit = defineEmits<{ save: [name: string] }>();
 
-const inputRef = ref<InstanceType<typeof EntityInput> | null>(null);
-const oldName = ref(name.value);
+const enteredName = ref(props.name);
 
 const additionalWhere = computed(() => ({
   base_table: { _eq: props.baseTable },
@@ -84,20 +70,6 @@ const { isUnique, fetching: isUniqueFetching } = useIsUnique({
     typeof props.analysisId === 'number' ? props.analysisId : undefined,
   additionalWhere,
 });
-
-async function validateNameAndSave() {
-  await Promise.resolve(inputRef.value?.validate()).then((valid) => {
-    if (valid) {
-      show.value = false;
-      emit('save');
-    }
-  });
-}
-
-function onCancel() {
-  name.value = oldName.value;
-  show.value = false;
-}
 
 const { t } = useI18n();
 </script>

@@ -31,7 +31,7 @@
     "@urql/exchange-retry": "^2.0.0",
     "@urql/vue": "^2.1.1",
     "blueimp-load-image": "^5.16.0",
-    "gql.tada": "^1.11.6",
+    "gql.tada": "^1.11.7",
     "quasar": "^2.37.0",
     "quircs-wasm": "^0.1.1",
     "uuid": "^14.0.3",
@@ -41,7 +41,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@0no-co/graphqlsp": "^1.18.0",
+    "@0no-co/graphqlsp": "^1.20.0",
     "@eslint/js": "^10.0.1",
     "@intlify/unplugin-vue-i18n": "^11.3.0",
     "@playwright/test": "^1.65.1",
@@ -67,7 +67,7 @@
     "vue-component-type-helpers": "^3.4.5",
     "vue-eslint-parser": "^10.4.2",
     "vue-tsc": "^3.4.5",
-    "wonka": "^6.3.2"
+    "wonka": "^6.3.6"
   },
   "engines": {
     "node": ">= 26",

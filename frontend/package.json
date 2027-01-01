@@ -62,7 +62,7 @@
     "prettier": "^3.10.3",
     "type-fest": "^6.0.3",
     "typescript": "~6.0.3",
-    "vite-plugin-checker": "^0.14.5",
+    "vite-plugin-checker": "^1.2.0",
     "vitest": "^5.1.2",
     "vue-component-type-helpers": "^3.4.5",
     "vue-eslint-parser": "^10.5.1",

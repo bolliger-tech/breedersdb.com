@@ -1,15 +1,17 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { makeSubject } from 'wonka';
 import CultivarSelect from 'src/components/Cultivar/CultivarSelect.vue';
 import {
   addQuasarPlugins,
   driveSelect,
+  fakeSetTimeout,
   mockQueries,
   mount,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
+fakeSetTimeout();
 enableAutoUnmount(afterEach);
 
 const elstar = { id: 1, display_name: 'Elstar' };
@@ -37,13 +39,6 @@ function mountSelect() {
 }
 
 describe('EntitySelect', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('shows the matches of the typed term if the options load before', async () => {
     const select = mountSelect();
     await select.load([elstar, topaz]);

@@ -1,16 +1,18 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { makeSubject } from 'wonka';
 import PlantGroupSelect from './PlantGroupSelect.vue';
 import {
   addQuasarPlugins,
   driveSelect,
+  fakeSetTimeout,
   mockQueries,
   mount,
   urqlResp,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
+fakeSetTimeout();
 enableAutoUnmount(afterEach);
 
 const topazB1 = { id: 1, display_name: 'Topaz.B1', cultivar_id: 1 };
@@ -55,13 +57,6 @@ function mountSelect() {
 }
 
 describe('PlantGroupSelect', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('shows the proposals while the plant groups load', async () => {
     const select = mountSelect();
     await select.type('Topaz.B');

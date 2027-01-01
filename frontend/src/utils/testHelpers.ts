@@ -4,7 +4,7 @@ import {
   mount as VTUmount,
   type VueWrapper,
 } from '@vue/test-utils';
-import { onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 import {
   never,
   fromValue,
@@ -219,8 +219,17 @@ export function getFieldValue(wrapper: AsyncComponentWrapper, label: string) {
     .element.value;
 }
 
-// Drives the select in the wrapper like a user. Needs fake timers for
-// setTimeout, because q-select debounces the typed text.
+export function fakeSetTimeout() {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+// Drives the select in the wrapper like a user. Needs fakeSetTimeout(),
+// because q-select debounces the typed text.
 export function driveSelect(wrapper: Pick<VueWrapper, 'get'>) {
   const input = wrapper.get('input');
   const body = new DOMWrapper(document.body);

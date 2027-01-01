@@ -1,27 +1,22 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { makeSubject } from 'wonka';
 import PlantSelect from './PlantSelect.vue';
 import {
   addQuasarPlugins,
   driveSelect,
+  fakeSetTimeout,
   mockQueries,
   mount,
 } from 'src/utils/testHelpers';
 
 addQuasarPlugins();
+fakeSetTimeout();
 enableAutoUnmount(afterEach);
 
 const searchHint = 'Type to search by label ID';
 
 describe('PlantSelect', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('asks for a label ID while the included plant loads and after', async () => {
     const response = makeSubject<{ data: unknown }>();
     const select = driveSelect(

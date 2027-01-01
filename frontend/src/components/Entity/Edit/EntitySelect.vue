@@ -204,19 +204,19 @@ function applySearchTerm(update: FilterSelectOptionsUpdateFn) {
 
 watch(options, () => {
   if (props.filterFn) return;
-  applySearchTerm((filterFn, selectFn) => void refilter(filterFn, selectFn));
+  applySearchTerm((...args) => void updateOptionsAndKeepHighlight(...args));
 });
 
 // the highlight of q-select is an index, which may point to another option in
 // the changed list
-async function refilter(
-  ...[filterFn, selectFirst]: Parameters<FilterSelectOptionsUpdateFn>
+async function updateOptionsAndKeepHighlight(
+  ...[updateOptions, selectFirst]: Parameters<FilterSelectOptionsUpdateFn>
 ) {
   const select = selectRef.value;
   const hadOptions = filteredOptions.value.length > 0;
   const highlighted = filteredOptions.value[select?.getOptionIndex() ?? -1];
 
-  filterFn();
+  updateOptions();
   if (!select || (hadOptions && !highlighted)) return;
 
   // q-select changes its highlight one tick after it received the options

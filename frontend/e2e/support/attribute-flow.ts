@@ -82,6 +82,14 @@ export async function saveAttribution(page: Page): Promise<void> {
   await expectAttributionSaved(page);
 }
 
+// Reopens the attribution in the form, through the toast of its save.
+export async function editSavedAttribution(page: Page): Promise<void> {
+  await page
+    .locator('.q-notification')
+    .getByRole('button', { name: 'Edit' })
+    .click();
+}
+
 // The toast of an earlier save can still be visible.
 async function expectAttributionSaved(page: Page): Promise<void> {
   await expect(page.locator('.q-notification').last()).toContainText(

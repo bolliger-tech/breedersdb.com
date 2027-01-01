@@ -191,6 +191,32 @@ describe('AttributionAddForm', () => {
     expect(counter()).toBe('1\u00a0/\u00a03');
   });
 
+  it('sends the same offline ID until the attribution is saved', async () => {
+    mockConsoleError();
+    const saveTwice = async () => {
+      const { field, save, executeMutation } = await mountForm({
+        cardinality: 'REPEATABLE',
+      });
+      executeMutation.mockImplementation(urqlFailure());
+      await field.get('input[type="number"]').setValue('42');
+      await save();
+      await field.get('input[type="number"]').setValue('43');
+      await save();
+      const calls = executeMutation.mock.calls as unknown as [
+        { variables: { offlineId: string } },
+      ][];
+      return calls.map(([{ variables }]) => variables.offlineId);
+    };
+
+    const [firstId, repeatedId] = await saveTwice();
+    expect(firstId).toMatch(/^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-/); // UUIDv7
+    expect(repeatedId).toBe(firstId);
+
+    const [nextFormId] = await saveTwice();
+    expect(nextFormId).toMatch(/^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-/);
+    expect(nextFormId).not.toBe(firstId);
+  });
+
   it('does not count a saved edit', async () => {
     const { field, save, counter, savedEvents, executeMutation } =
       await mountForm({

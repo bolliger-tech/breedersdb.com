@@ -2,10 +2,12 @@ import type { BrowserContext } from '@playwright/test';
 import { expect, test } from './support/fixtures';
 import {
   attributionSaveButton,
+  editSavedAttribution,
   saveAttribution,
   walkToForm,
 } from './support/attribute-flow';
 import { formField, listRow } from './support/locators';
+import { waitForQueryResponse } from './support/queries';
 
 function collectUnexpectedErrors(context: BrowserContext) {
   // Replaces the listener of failOnConsoleErrors: the failed requests are
@@ -15,7 +17,7 @@ function collectUnexpectedErrors(context: BrowserContext) {
   context.on('console', (msg) => {
     if (
       msg.type() === 'error' &&
-      !/net::ERR_INTERNET_DISCONNECTED|\[Network\] Failed to fetch/.test(
+      !/net::ERR_(INTERNET_DISCONNECTED|CONNECTION_RESET)|\[Network\] Failed to fetch/.test(
         msg.text(),
       )
     )
@@ -57,6 +59,101 @@ test('a failed save offline tells the user and keeps the entered value', async (
   expect(unexpectedErrors).toEqual([]);
 });
 
+test('an attribution is recorded once if the response of the save is lost', async ({
+  page,
+  context,
+  seed,
+}) => {
+  const unexpectedErrors = collectUnexpectedErrors(context);
+  const attribute = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([{ id: attribute.id }]);
+  const cultivar = await seed.cultivar();
+  const responses: unknown[] = [];
+  await page.route('**/v1/graphql', async (route) => {
+    if (route.request().postDataJSON()?.operationName !== 'InsertAttributions')
+      return route.fallback();
+    const response = await route.fetch(); // the server saves
+    responses.push(await response.json());
+    if (responses.length === 1) return route.abort('connectionreset');
+    return route.fulfill({ response });
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  const input = formField(page, attribute.name).locator('textarea');
+  await input.fill('recorded once');
+  await saveAttribution(page);
+  // the server has handled both attempts
+  expect(responses).toHaveLength(2);
+  for (const response of responses)
+    expect(response).not.toHaveProperty('errors');
+
+  await editSavedAttribution(page);
+  await expect(
+    page.getByRole('button', { name: 'Delete Attribution' }),
+  ).toBeVisible();
+  await expect(input).toHaveValue('recorded once');
+
+  await page.goto(`/#/attributions?s=${encodeURIComponent(attribute.name)}`);
+  const row = listRow(page, attribute.name);
+  await expect(row).toHaveText(/recorded once/);
+  expect(unexpectedErrors).toEqual([]);
+});
+
+// The form must not take the values of its own lost save for recorded values
+// of another attribution, which lock the inputs of unique attributes.
+test('saving again keeps the unique values if all responses of the first save are lost', async ({
+  page,
+  context,
+  seed,
+}) => {
+  const unexpectedErrors = collectUnexpectedErrors(context);
+  const unique = await seed.attribute({
+    dataType: 'TEXT',
+    cardinality: 'UNIQUE_BLOCK',
+  });
+  const repeatable = await seed.attribute({ dataType: 'TEXT' });
+  const form = await seed.attributionForm([
+    { id: unique.id },
+    { id: repeatable.id },
+  ]);
+  const cultivar = await seed.cultivar();
+  let isConnectionBroken = true;
+  await page.route('**/v1/graphql', async (route) => {
+    if (route.request().postDataJSON()?.operationName !== 'InsertAttributions')
+      return route.fallback();
+    const response = await route.fetch(); // the server saves
+    if (isConnectionBroken) return route.abort('connectionreset');
+    return route.fulfill({ response });
+  });
+
+  await walkToForm(page, form.name, cultivar.display_name);
+  const input = (attribute: { name: string }) =>
+    formField(page, attribute.name).locator('textarea');
+  await input(unique).fill('unique value');
+  await input(repeatable).fill('first');
+  // the failed save makes the form check the recorded values again
+  const checkedAgain = waitForQueryResponse(
+    page,
+    'ExistingUniqueAttributionValues',
+  );
+  await attributionSaveButton(page).click();
+  await expect(
+    page.locator('.q-menu').filter({ hasText: 'Network error' }),
+  ).toBeVisible();
+  await checkedAgain;
+
+  isConnectionBroken = false;
+  await input(repeatable).fill('second');
+  await saveAttribution(page);
+
+  await page.goto(`/#/cultivars/${cultivar.id}`);
+  const dialog = page.locator('.q-dialog');
+  await expect(dialog).toContainText('second');
+  await expect(dialog).toContainText('unique value');
+  await expect(dialog).not.toContainText('first');
+  expect(unexpectedErrors).toEqual([]);
+});
+
 // A failed delete also reloads the edited attribution, which fails as well.
 test('a failed delete offline tells the user and keeps the edit mode open', async ({
   page,
@@ -71,10 +168,7 @@ test('a failed delete offline tells the user and keeps the edit mode open', asyn
   const input = formField(page, attribute.name).locator('textarea');
   await input.fill('saved');
   await saveAttribution(page);
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   await expect(input).toHaveValue('saved');
   await input.fill('changed');
 

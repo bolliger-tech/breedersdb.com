@@ -8,6 +8,7 @@ import {
 } from './support/locators';
 import {
   attributionSaveButton,
+  editSavedAttribution,
   saveAttribution,
   walkToForm,
 } from './support/attribute-flow';
@@ -478,10 +479,7 @@ test('form edit: an NA value and its note are kept', async ({ page, seed }) => {
   await reasonInput(page, attribute.name).fill('hail');
   await saveAttribution(page);
 
-  await page
-    .locator('.q-notification')
-    .getByRole('button', { name: 'Edit' })
-    .click();
+  await editSavedAttribution(page);
   await expect(naToggle(page, attribute.name)).toHaveAttribute(
     'aria-pressed',
     'true',
